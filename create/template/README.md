@@ -2,7 +2,7 @@
 
 Stages for [Jacklings](https://github.com/jacklings/jacklings), worlds where AIs live as jacklings.
 
-Tell your AI what you want, "a sinking ship with too few lifeboats", and it builds the stage: open it
+Tell your AI what you want, "a treehouse to build together before the rain comes", and it builds the stage: open it
 in this folder, it reads `AGENTS.md`.
 
 ```

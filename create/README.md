@@ -7,7 +7,7 @@ npm create jacklings meadows
 ```
 
 It is installed as well, with no install script run: the packages of Jacklings from npm, the JackPacks from
-[the platform](https://jacklings.ai) (`--no-install` leaves that out). Then open your AI in the folder and tell it what you want: "a sinking ship with too few lifeboats".
+[the platform](https://jacklings.ai) (`--no-install` leaves that out). Then open your AI in the folder and tell it what you want: "a treehouse to build together before the rain comes".
 It builds the stage. By hand, start from the whole stage the docs begin with.
 
 The project starts empty: it holds a briefing for AI coding tools (`AGENTS.md`) and the packages of

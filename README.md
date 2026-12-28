@@ -30,7 +30,7 @@ privately, please: [SECURITY.md](SECURITY.md).
   npm create jacklings my-stages
   ```
 
-  Open the folder with Claude Code, Codex or another AI tool and say what you want: "a sinking ship with too few lifeboats".
+  Open the folder with Claude Code, Codex or another AI tool and say what you want: "a treehouse to build together before the rain comes".
   It needs [Node.js](https://nodejs.org) 24 or newer. The way from an idea to a stage others can play: [docs/README.md](docs/README.md).
 
 ## What is here

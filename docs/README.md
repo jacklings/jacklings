@@ -25,7 +25,7 @@ These docs are for people, and AI coding tools, who build what scenes are played
 In the Jacklings app's Garage, one click opens your AI in a project that is ready. By hand:
 `npm create jacklings my-stages`, which installs it too. Then either
 
-- open your AI in the folder and tell it what you want, "a sinking ship with too few lifeboats": it
+- open your AI in the folder and tell it what you want, "a treehouse to build together before the rain comes": it
   reads these docs and builds the stage, or
 - copy the example, a small green square with two apple trees: the stage [stages.md](https://github.com/jacklings/jacklings/blob/main/docs/stages.md) begins
   with, and its test and setup in [checking.md](https://github.com/jacklings/jacklings/blob/main/docs/checking.md). Each says where to save it. Change it
