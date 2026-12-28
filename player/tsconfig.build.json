@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "..",
+    "outDir": "dist/types",
+    "paths": {
+      "@jacklings/record": ["../record/src/index.ts"],
+      "@jacklings/scene": ["../scene/src/index.ts"],
+      "@jacklings/looks": ["../looks/src/index.ts"],
+      "@jacklings/engine/files": ["../engine/src/files.ts"],
+      "@jacklings/engine/found": ["../engine/src/found.ts"],
+      "@jacklings/host": ["../host/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

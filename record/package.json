@@ -1,0 +1,25 @@
+{
+  "name": "@jacklings/record",
+  "version": "0.2.1",
+  "description": "The record of a Jacklings scene: its lines, and the pure reading of them.",
+  "license": "MIT",
+  "homepage": "https://jacklings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklings/jacklings.git",
+    "directory": "record"
+  },
+  "bugs": "https://github.com/jacklings/jacklings/issues",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && tsc --noEmit -p test",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@jacklings/looks",
+  "version": "0.2.1",
+  "description": "What a Jacklings stage looks like, as data: the shape language, the looks a scene carries, and their checks.",
+  "license": "MIT",
+  "homepage": "https://jacklings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklings/jacklings.git",
+    "directory": "looks"
+  },
+  "bugs": "https://github.com/jacklings/jacklings/issues",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@jacklings/record": "^0.2.1"
+  }
+}

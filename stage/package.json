@@ -1,0 +1,35 @@
+{
+  "name": "@jacklings/stage",
+  "version": "0.2.1",
+  "description": "The Jacklings stage SDK: defineStage, the block world behind it, and prompts.",
+  "license": "MIT",
+  "homepage": "https://jacklings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklings/jacklings.git",
+    "directory": "stage"
+  },
+  "bugs": "https://github.com/jacklings/jacklings/issues",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./builtin": "./src/builtin.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && tsc --noEmit -p test",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@jacklings/host": "^0.2.1",
+    "@jacklings/looks": "^0.2.1",
+    "@jacklings/record": "^0.2.1",
+    "@jacklings/scene": "^0.2.1"
+  },
+  "sideEffects": false,
+  "devDependencies": {
+    "@jacklings/engine": "^0.2.1"
+  }
+}

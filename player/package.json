@@ -1,0 +1,76 @@
+{
+  "name": "@jacklings/player",
+  "version": "0.2.1",
+  "description": "Plays Jacklings scenes from their data, in 3D.",
+  "license": "FSL-1.1-MIT",
+  "homepage": "https://jacklings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklings/jacklings.git",
+    "directory": "player"
+  },
+  "bugs": "https://github.com/jacklings/jacklings/issues",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/types/player/src/index.d.ts",
+      "default": "./dist/player.js"
+    },
+    "./file": {
+      "types": "./dist/types/player/src/file.d.ts",
+      "default": "./dist/file.js"
+    },
+    "./shared": {
+      "types": "./dist/types/player/src/shared.d.ts",
+      "default": "./dist/shared.js"
+    },
+    "./portrait": {
+      "types": "./dist/types/player/src/portrait.d.ts",
+      "default": "./dist/portrait.js"
+    },
+    "./files": {
+      "types": "./dist/types/player/src/files.d.ts",
+      "default": "./dist/files.js"
+    },
+    "./notices": {
+      "types": "./dist/types/player/src/notices.d.ts",
+      "default": "./dist/notices.js"
+    },
+    "./player.css": "./player.css"
+  },
+  "files": [
+    "dist",
+    "player.css",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "example": "node build.ts && node examples/serve.ts",
+    "prepare": "node build.ts"
+  },
+  "peerDependencies": {
+    "three": ">=0.187.0"
+  },
+  "dependencies": {
+    "lucide": "^1.70.0"
+  },
+  "devDependencies": {
+    "@jacklings/engine": "^0.2.1",
+    "@jacklings/host": "^0.2.1",
+    "@jacklings/looks": "^0.2.1",
+    "@jacklings/record": "^0.2.1",
+    "@jacklings/scene": "^0.2.1",
+    "@lobehub/icons-static-svg": "^1.107.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

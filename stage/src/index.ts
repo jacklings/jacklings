@@ -1,0 +1,19 @@
+// The stage SDK. A stage is one file that imports from here and from the JackPacks whose traits it picks, and
+// exports its stage by default: `export default defineStage({ … })`. A trait is made with `trait.verb()` and the like.
+
+export { defineStage, type Definition, type HostOf, type HostTool, type PhaseOf, type RoleOf } from './define.ts';
+export { trait, type Effect, type JacklingPart, type Maker, type Needs, type PhaseMaker, type PhaseTrait, type ShapeTrait, type Sight, type SightDefinition, type ThingDefinition, type ThingTrait, type Trait, type VerbDefinition } from './trait.ts';
+export { SEES, isBody, isJackling, withArticle } from './sdk.ts';
+export { POSITION, WHERE } from './aim.ts';
+export { inDisc } from './world.ts';
+export { allDid, quiet } from './phases.ts';
+export { answer, leave, wait } from './builtin.ts';
+export { BLOCK, CREATURE, ITEM, JACKLING, MARK, SIDES, STAGE, WAYS, cellKey, cellOf, sideOf, wayOf } from '@jacklings/record';
+export { timeSaid } from './time.ts';
+
+export type {
+  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Option, Place, Pointed, Pointing, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbLook,
+} from './sdk.ts';
+export type { Position, Side, Way } from '@jacklings/record';
+export { MOST_NAME } from '@jacklings/host';
+export type { Actor, Arg, Args, Chosen, Given, Setting, Settings, StageDefinition, StageText } from '@jacklings/host';

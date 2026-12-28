@@ -1,0 +1,37 @@
+{
+  "name": "@jacklings/create",
+  "version": "0.2.1",
+  "description": "Makes a project to write Jacklings stages in, from its template: what `npm create jacklings <name>` runs, and what the recorder makes a project with.",
+  "license": "MIT",
+  "homepage": "https://jacklings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklings/jacklings.git",
+    "directory": "create"
+  },
+  "bugs": "https://github.com/jacklings/jacklings/issues",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./create.d.ts",
+      "default": "./create.js"
+    },
+    "./cli": "./cli.js"
+  },
+  "bin": {
+    "jacklings-create": "./cli.js"
+  },
+  "files": [
+    "create.js",
+    "create.d.ts",
+    "cli.js",
+    "template"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

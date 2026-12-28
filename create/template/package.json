@@ -1,0 +1,34 @@
+{
+  "name": "{name}",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "{written}/*"
+  ],
+  "scripts": {
+    "garage": "jacklings garage",
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "tsc --noEmit"
+  },
+  "jacklings": {
+    "jackpacks": [
+      "@jacklings/body",
+      "@jacklings/nature",
+      "@jacklings/orientation"
+    ]
+  },
+  "dependencies": {
+    "@jacklings/body": "*",
+    "@jacklings/nature": "*",
+    "@jacklings/orientation": "*",
+    "@jacklings/stage": "^{version}"
+  },
+  "devDependencies": {
+    "@jacklings/docs": "^{version}",
+    "@jacklings/engine": "^{version}",
+    "@jacklings/pack": "^{version}",
+    "@jacklings/recorder": "^{version}",
+    "@types/node": "^26.6.10",
+    "typescript": "^7.0.2"
+  }
+}

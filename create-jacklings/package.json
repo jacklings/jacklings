@@ -1,0 +1,30 @@
+{
+  "name": "create-jacklings",
+  "version": "0.2.1",
+  "description": "npm create jacklings <name>: makes a project to write Jacklings stages in, with @jacklings/create.",
+  "license": "MIT",
+  "homepage": "https://jacklings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklings/jacklings.git",
+    "directory": "create-jacklings"
+  },
+  "bugs": "https://github.com/jacklings/jacklings/issues",
+  "type": "module",
+  "bin": {
+    "create-jacklings": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@jacklings/create": "^0.2.1"
+  }
+}
