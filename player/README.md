@@ -40,6 +40,10 @@ a click goes to what lies under it, and a screen reader passes it by, so the pag
 pauses it with `play()` and `pause()`, which every player has; `onPlay` and `onStop` say when it starts and stops, also
 at its end, from where `play()` starts over. Give people a way to pause it.
 
+Full screen is the system's where it offers that for an element. Where it does not, as on an iPhone, the player fills the
+window, above the page, whose scrolling rests meanwhile. The same button leaves it, and so do Escape and the way back: for
+that the player adds a step to the page's history, at the same address. Where neither is possible there is no button.
+
 A page adds its own buttons to the bar (`buttons`), something under the player (`below`), and to
 the panel about the scene (`more`). A scene that is going grows with `grow(about, events, jacklings)`;
 new layers come with `update({ layers })`.

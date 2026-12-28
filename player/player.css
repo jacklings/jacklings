@@ -35,6 +35,8 @@
   & .view { flex: none; width: 100%; height: min(100cqw * 9 / 16, 100vh - var(--top, 0px) - 110px); min-height: 260px;
             position: relative; border-radius: 14px; overflow: hidden; background: var(--soft); }
   & .view:fullscreen { border-radius: 0; }
+  & .view.fills { position: fixed; inset: 0; width: 100vw; height: 100dvh; min-height: 0; max-width: none; margin: 0; padding: 0; border-radius: 0; color: inherit; overscroll-behavior: contain;
+                  border: 0 solid #000; border-width: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
   & .theatre, & .theatre canvas, & .labels { position: absolute; inset: 0; }
   & .labels { z-index: 0; }
   & .part { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; }

@@ -10,6 +10,7 @@ import { billed, jacklingsIn, type Billed, type JacklingShown } from './jackling
 import { Conversation } from './conversation.ts';
 import { Drawn, button, clock, el } from './dom.ts';
 import { comes, FilmWords, shownNode } from './film-words.ts';
+import { FullScreen } from './full-screen.ts';
 import { madeWith, presents } from './maker.ts';
 import { BEGINNING, Opening } from './opener.ts';
 import { icon } from './icons.ts';
@@ -85,6 +86,7 @@ export class Player {
   private readonly liveCamera = new LiveCamera();
   private readonly drawn = new Drawn();
   private readonly closing = new AbortController();
+  private readonly fullScreen: FullScreen;
   private readonly made = new Map<string, { key: string; value: unknown }>();
   private layered = 0;
 
@@ -169,6 +171,7 @@ export class Player {
     this.listen();
     this.drawSide();
     this.drawSound();
+    this.fullScreen = new FullScreen(this.view, () => this.drawFull(), this.closing.signal);
     this.drawFull();
     this.direct(true);
     let before = performance.now();
@@ -459,7 +462,7 @@ export class Player {
     else this.seek(this.playback.lines[step]?.t ?? 0);
     this.focus = { step, goal: this.goal, clicked };
     this.markScript(true);
-    if (!document.fullscreenElement && matchMedia(PHONE).matches) this.view.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!this.fullScreen.on && matchMedia(PHONE).matches) this.view.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   private tick(passed: number): void {
@@ -689,7 +692,8 @@ export class Player {
   }
 
   private drawFull(): void {
-    const full = document.fullscreenElement === this.view;
+    const full = this.fullScreen.on;
+    this.bits.full.hidden = !this.fullScreen.offered;
     this.bits.full.replaceChildren(icon(full ? 'minimize' : 'maximize'));
     this.bits.full.title = full ? 'Leave the full screen (F)' : 'Full screen (F)';
   }
@@ -758,10 +762,6 @@ export class Player {
     this.draw();
   }
 
-  private toggleFull(): void {
-    void (document.fullscreenElement ? document.exitFullscreen() : this.view.requestFullscreen());
-  }
-
   private listen(): void {
     const b = this.bits, view = this.view;
     b.play.onclick = () => this.togglePlay();
@@ -776,7 +776,7 @@ export class Player {
       this.redraw();
       this.drawInfo();
     };
-    b.full.onclick = () => this.toggleFull();
+    b.full.onclick = () => this.fullScreen.toggle();
     this.opener.skip.onclick = () => this.skipOpener();
     this.openerNode.onclick = click => { if (click.target === this.openerNode || this.opener.words.contains(click.target as Node)) this.skipOpener(); };
     b.speed.onclick = () => {
@@ -794,9 +794,6 @@ export class Player {
     };
     view.addEventListener('pointermove', () => this.showControls());
     view.addEventListener('pointerdown', () => this.showControls());
-    document.addEventListener('fullscreenchange', () => {
-      this.drawFull();
-    }, { signal: this.closing.signal });
     if (!this.options.picture) this.takeKeys();
   }
 
@@ -819,12 +816,13 @@ export class Player {
       else if (pressed === 'ArrowRight') this.go(this.where() + step);
       else if (pressed === 'Home') this.go(0);
       else if (pressed === 'End') { if (this.going()) this.goLive(); else this.go(this.span()); }
-      else if (pressed === 'f') this.toggleFull();
+      else if (pressed === 'f') this.fullScreen.toggle();
       else if (pressed === 'i') this.bits.info.click();
       else if (pressed === 'c') this.bits.camera.click();
       else if (pressed === 'd' && this.screened.shots.length) this.bits.directed.click();
       else if (pressed === 'Escape' && this.notes.readingOne) this.notes.close();
       else if (pressed === 'Escape' && this.info) this.info = false;
+      else if (pressed === 'Escape' && this.fullScreen.on) this.fullScreen.leave();
       else return;
       key.preventDefault();
     }, { signal: this.closing.signal });
