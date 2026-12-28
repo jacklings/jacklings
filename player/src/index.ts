@@ -3,8 +3,7 @@
 
 export { Player, type PlayerOptions } from './player.ts';
 export type { More } from './info/shown.ts';
-export { brand, logo, makerOf, MIND_BRANDS, type Brand } from './brands.ts';
-export { MARKS_NOTICE } from './marks.ts';
+export { brand, logo, makerOf, MARKS_NOTICE, MIND_BRANDS, type Brand } from './brands.ts';
 export { EXTENSION, FORMAT, isLive, pack, unpack, checkedBundle,
          filmOf, filmSeconds, MOST_FOCUS, MOST_TEASER, MOST_TITLE, named, ownWords, teaser, wordsOf } from '@jacklings/scene';
 export type * from '@jacklings/scene';

@@ -49,6 +49,9 @@ with `unpack` (which checks a file, and stops at a size), `pack` and `checkedBun
 A page that shows a jackling where no stage is takes `@jacklings/player/portrait`: `portrait(look)` gives its
 picture as a data URL (three.js comes from the page), `jacklingLook(name, taken)` the look a name gives, its colour apart
 from the colours `taken` by the others before it, and `UNNAMED` is the look of one that has no name yet.
+A page that says which AI played, and shows no scene, takes `@jacklings/player/brands`: `makerOf(model)` names the maker,
+`brand(maker, title)` gives its title, and `logo(maker, title, size)` its logo as an element; it brings no three.js. Where a page
+names the licences of what it holds, `MARKS_NOTICE` belongs there too.
 
 The licences of what is built into the player are in `dist/player.js.LEGAL.txt`. A build that bundles the player adds them to
 its own with `@jacklings/player/notices`, which runs in Node.js: `noticesOf(files)` gives the licences of the packages

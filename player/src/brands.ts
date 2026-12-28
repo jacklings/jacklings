@@ -1,7 +1,9 @@
-// Names and logos of the makers of AIs. Only branding lives here: which models there are is asked
+// The entry `@jacklings/player/brands`: names and logos of the makers of AIs, without the player. Only branding lives here: which models there are is asked
 // of each AI tool as it runs. A mark names a file of Lobe Icons (MIT); the build copies the named ones into marks.json.
 
 import marks from './marks.json' with { type: 'json' };
+
+export { MARKS_NOTICE } from './marks.ts';
 
 const MARKS: Record<string, string> = marks;
 

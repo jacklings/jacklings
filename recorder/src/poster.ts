@@ -18,7 +18,7 @@ const PLAYER = folderOf('@jacklings/player'), THREE = folderOf('three');
 /** The player and three.js, as the poster's page asks for them. */
 function playerFile(path: string): [file: string, type: string] | null {
   if (!PLAYER || !THREE) return null;
-  if (path === '/player.js') return [join(PLAYER, 'player.js'), 'text/javascript'];
+  if (path === '/player.js' || path === '/brands.js') return [join(PLAYER, path), 'text/javascript'];
   if (path === '/player.css') return [join(PLAYER, '..', 'player.css'), 'text/css'];
   const three = /^\/three\/((?:addons\/)?[a-zA-Z0-9_/.-]+\.js)$/.exec(path);
   if (three && !three[1]!.includes('..')) return [join(THREE, three[1]!.replace(/^addons\//, '../examples/jsm/')), 'text/javascript'];

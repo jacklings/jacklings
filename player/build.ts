@@ -1,13 +1,13 @@
 // Builds the package into dist/: the player as one module, with three.js left for the page to bring,
-// the `./file` and `./shared` entries for servers, `./portrait` for pages, and `./files` for what writes files and starts programs in Node.js. Record, looks, scene and host's reading of shared files are built in.
+// the `./file` and `./shared` entries for servers, `./portrait` and `./brands` for pages (the player takes its brands from there), and `./files` for what writes files and starts programs in Node.js. Record, looks, scene and host's reading of shared files are built in.
 // First it copies the Lobe Icons marks that brands.ts names into src/marks.json. Beside the modules it writes the licences
-// of what is built in (notices.ts): as data, and as the text player.js points to.
+// of what is built in (notices.ts): as data, and as the text each module points to.
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 import { BRANDS } from './src/brands.ts';
 import { asText, filesBuiltIn, noticesOf, NOTICES } from './src/notices.ts';
 
@@ -21,11 +21,18 @@ const ICONS = join(dirname(require.resolve('@lobehub/icons-static-svg/package.js
 const marks = Object.fromEntries(BRANDS.flatMap(([, { mark }]) => (mark ? [[mark, readFileSync(join(ICONS, `${mark}.svg`), 'utf8')]] : [])));
 writeFileSync(join(HERE, 'src', 'marks.json'), `${JSON.stringify(marks, null, 2)}\n`);
 
+/** The brands and their marks are in one module, brands.js, which the others import. */
+const brandsApart: Plugin = {
+  name: 'brands-apart',
+  setup: ({ onResolve }) => onResolve({ filter: /\/brands\.ts$/ }, ({ kind }) => (kind === 'entry-point' ? undefined : { path: './brands.js', external: true })),
+};
+
 rmSync(DIST, { recursive: true, force: true });
 const { metafile } = await build({
   metafile: true, absWorkingDir: HERE,
-  entryPoints: { player: join(HERE, 'src', 'index.ts'), file: join(HERE, 'src', 'file.ts'), shared: join(HERE, 'src', 'shared.ts'), portrait: join(HERE, 'src', 'portrait.ts') }, outdir: DIST, bundle: true, format: 'esm',
-  target: 'es2022', external: ['three', 'three/*'], minify: true, legalComments: 'linked',
+  entryPoints: { player: join(HERE, 'src', 'index.ts'), file: join(HERE, 'src', 'file.ts'), shared: join(HERE, 'src', 'shared.ts'), portrait: join(HERE, 'src', 'portrait.ts'), brands: join(HERE, 'src', 'brands.ts') }, outdir: DIST, bundle: true, format: 'esm',
+  target: 'es2022', external: ['three', 'three/*'], minify: true, plugins: [brandsApart],
+  legalComments: 'none', footer: { js: '/*! For license information please see player.js.LEGAL.txt */' },
 });
 await build({ entryPoints: ['notices.ts', 'files.ts'].map(name => join(HERE, 'src', name)), outdir: DIST, bundle: true, platform: 'node', format: 'esm', target: 'node24' });
 const notices = noticesOf([...filesBuiltIn(metafile, HERE), join(ICONS, 'package.json')]);

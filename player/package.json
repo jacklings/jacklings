@@ -28,6 +28,10 @@
       "types": "./dist/types/player/src/portrait.d.ts",
       "default": "./dist/portrait.js"
     },
+    "./brands": {
+      "types": "./dist/types/player/src/brands.d.ts",
+      "default": "./dist/brands.js"
+    },
     "./files": {
       "types": "./dist/types/player/src/files.d.ts",
       "default": "./dist/files.js"
