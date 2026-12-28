@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/host",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "The Jacklings host interface: what a built stage or lens and whoever runs it ask of each other.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",
@@ -24,8 +24,8 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/looks": "^0.2.1",
-    "@jacklings/record": "^0.2.1",
-    "@jacklings/scene": "^0.2.1"
+    "@jacklings/looks": "^0.2.2",
+    "@jacklings/record": "^0.2.2",
+    "@jacklings/scene": "^0.2.2"
   }
 }

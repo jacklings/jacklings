@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/player",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Plays Jacklings scenes from their data, in 3D.",
   "license": "FSL-1.1-MIT",
   "homepage": "https://jacklings.ai",
@@ -63,11 +63,11 @@
     "lucide": "^1.70.0"
   },
   "devDependencies": {
-    "@jacklings/engine": "^0.2.1",
-    "@jacklings/host": "^0.2.1",
-    "@jacklings/looks": "^0.2.1",
-    "@jacklings/record": "^0.2.1",
-    "@jacklings/scene": "^0.2.1",
+    "@jacklings/engine": "^0.2.2",
+    "@jacklings/host": "^0.2.2",
+    "@jacklings/looks": "^0.2.2",
+    "@jacklings/record": "^0.2.2",
+    "@jacklings/scene": "^0.2.2",
     "@lobehub/icons-static-svg": "^1.107.0",
     "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",

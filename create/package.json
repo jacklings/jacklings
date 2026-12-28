@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/create",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Makes a project to write Jacklings stages in, from its template: what `npm create jacklings <name>` runs, and what the recorder makes a project with.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",

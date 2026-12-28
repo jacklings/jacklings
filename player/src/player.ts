@@ -38,6 +38,11 @@ export interface PlayerOptions {
   onInfo?: (open: boolean) => void;
   /** Playback starts: each time it goes from not playing to playing, never while it keeps playing. */
   onPlay?: () => void;
+  /** Playback stops: it was paused, or it is at its end. */
+  onStop?: () => void;
+  /** It plays as a picture on a page about something else: silent, without controls or opener, and it takes no key and no
+   *  pointer, which goes to what is under it. The page plays and pauses it. */
+  picture?: boolean;
 }
 
 const EASE = 0.07;
@@ -63,7 +68,7 @@ export class Player {
     side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
   };
   private readonly theatre: Theatre;
-  private readonly sound = new Sound(remembered());
+  private readonly sound: Sound;
   private readonly conversation: Conversation;
   private readonly timeline: Timeline;
   private readonly legend = new Legend(body => this.pick(body));
@@ -115,6 +120,7 @@ export class Player {
 
   constructor(root: HTMLElement, options: PlayerOptions = {}) {
     this.options = options;
+    this.sound = new Sound(options.picture ? 'mute' : remembered());
     const b = this.bits, stage = el('div', 'theatre');
     b.live.hidden = b.directed.hidden = b.films.hidden = true;
     b.films.title = 'Which film plays';
@@ -145,6 +151,8 @@ export class Player {
       madeWith(), top, this.controls);
     options.below?.classList.add('below');
     root.classList.add('tk-player');
+    root.classList.toggle('picture', !!options.picture);
+    root.inert = !!options.picture;
     root.replaceChildren(this.view, ...options.below ? [options.below] : []);
 
     this.theatre = new Theatre(stage);
@@ -180,11 +188,29 @@ export class Player {
   /** Seconds of the record. */
   get at(): number { return this.goal; }
 
+  /** Plays on from where it is; at its end, from the beginning. */
+  play(): void {
+    if (!this.bundle || this.playing) return;
+    if (this.where() >= this.span() && !this.going()) this.go(0);
+    this.playing = true;
+    this.live = false;
+    this.draw();
+  }
+
+  pause(): void {
+    if (!this.playing) return;
+    this.playing = this.live = false;
+    this.draw();
+  }
+
   private get playing(): boolean { return this.plays; }
   private set playing(plays: boolean) {
-    const starts = plays && !this.plays;
+    if (plays === this.plays) return;
     this.plays = plays;
-    if (!starts) return;
+    if (!plays) {
+      this.options.onStop?.();
+      return;
+    }
     this.open();
     this.options.onPlay?.();
   }
@@ -679,7 +705,7 @@ export class Player {
 
   /** The scene is put at its beginning or elsewhere; where it plays, it plays on from there. */
   private put(atBeginning: boolean): void {
-    this.opening.put(atBeginning);
+    this.opening.put(atBeginning && !this.options.picture);
     this.open();
   }
 
@@ -722,12 +748,8 @@ export class Player {
   }
 
   private togglePlay(): void {
-    const about = this.bundle?.about;
-    if (!about) return;
-    if (!this.playing && this.where() >= this.span() && !this.going()) this.go(0);
-    this.playing = !this.playing;
-    this.live = false;
-    this.draw();
+    if (this.playing) this.pause();
+    else this.play();
   }
 
   private goLive(): void {
@@ -775,6 +797,10 @@ export class Player {
     document.addEventListener('fullscreenchange', () => {
       this.drawFull();
     }, { signal: this.closing.signal });
+    if (!this.options.picture) this.takeKeys();
+  }
+
+  private takeKeys(): void {
     document.addEventListener('keydown', key => {
       if (!this.active || !this.bundle || key.metaKey || key.ctrlKey || key.altKey) return;
       const target = key.target instanceof HTMLElement ? key.target : null;
@@ -794,9 +820,9 @@ export class Player {
       else if (pressed === 'Home') this.go(0);
       else if (pressed === 'End') { if (this.going()) this.goLive(); else this.go(this.span()); }
       else if (pressed === 'f') this.toggleFull();
-      else if (pressed === 'i') b.info.click();
-      else if (pressed === 'c') b.camera.click();
-      else if (pressed === 'd' && this.screened.shots.length) b.directed.click();
+      else if (pressed === 'i') this.bits.info.click();
+      else if (pressed === 'c') this.bits.camera.click();
+      else if (pressed === 'd' && this.screened.shots.length) this.bits.directed.click();
       else if (pressed === 'Escape' && this.notes.readingOne) this.notes.close();
       else if (pressed === 'Escape' && this.info) this.info = false;
       else return;

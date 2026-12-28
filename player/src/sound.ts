@@ -41,14 +41,15 @@ export class Sound {
   set mode(voice: Voice) {
     this.voice = voice;
     this.hush();
+    if (this.playing && voice !== 'mute') this.wake();
     this.music();
   }
 
   play(playing: boolean): void {
     if (playing !== this.playing) {
       this.playing = playing;
-      if (playing) this.wake();
-      else this.hush();
+      if (!playing) this.hush();
+      else if (this.voice !== 'mute') this.wake();
       this.music();
     }
     if (playing && this.voice !== 'mute') this.compose();
