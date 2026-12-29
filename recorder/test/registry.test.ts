@@ -127,6 +127,24 @@ test('a package that is not there, or not in the version asked for, is said firs
   await assert.rejects(installProject(projectWanting({ '@mia/oxlips': '*' })), /^Error: @mia\/oxlips is not among the JackPacks/, 'npm is not asked for one the platform lacks');
 });
 
+test('a version that cannot be read, as an older packer made it, keeps no other from being installed; where only such would do, it is said what to do', async () => {
+  toPlatform('@mia/larches', 1, { files: ['dist'] });
+  toPlatform('@mia/larches', 2);
+  const any = projectWanting({ '@mia/larches': '*' });
+  await installProject(any);
+  assert.equal(installed(any, '@mia/larches'), '@mia/larches 2.0.0');
+  assert.equal(await behindIn(any), false);
+  toPlatform('@mia/yews', 1, { files: ['dist'] });
+  for (const [name, wanted] of [['@mia/larches', '^1.0.0'], ['@mia/yews', '*']] as const) {
+    await assert.rejects(installProject(projectWanting({ [name]: wanted })), (error: Error) => {
+      const [said, why] = error.message.split('\n');
+      assert.equal(said, `${name} cannot be installed in the version asked for: its author has to publish it again. To go on without it, take it out of your package.json.`);
+      assert.equal(why, `${name} v1: This JackPack is not as \`jacklings pack\` makes one: its package.json says "files". Its author packs it again.`);
+      return true;
+    });
+  }
+});
+
 test('where the platform cannot be asked, npm is not asked in its place for what may be a JackPack', async () => {
   process.env.JACKLINGS_PLATFORM = NO_PLATFORM;
   toNpm('@mia/pines', '9.0.0');

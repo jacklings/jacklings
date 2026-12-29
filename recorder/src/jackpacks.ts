@@ -175,10 +175,11 @@ const QUIET = ['--ignore-scripts', '--no-audit', '--no-fund'];
 const MISSING = /404 Not Found - GET \S+\/(@[^/\s]+(?:%2f|\/)[^/\s]+)|No matching version found for (\S+)@/i;
 
 /** npm's error, with a sentence first where a package is not there in the version asked for. */
-function missingFrom(error: Error, project: string, { unnamed }: Registry): never {
+function missingFrom(error: Error, project: string, { unnamed, refused }: Registry): never {
   const [, escaped, name = escaped && decodeURIComponent(escaped)] = MISSING.exec(error.message) ?? [];
   if (!name) throw error;
-  const by = unnamed.get(name);
+  const by = unnamed.get(name), unread = refused.get(name) ?? [];
+  if (unread.length) throw new Error([`${name} cannot be installed in the version asked for: its author has to publish it again. To go on without it, take it out of your package.json.`, ...unread, error.message].join('\n'));
   throw new Error(`${by ? `${by} now needs the JackPack ${name}, which this project does not name. To take it:  npx jacklings add ${name}`
     : namedOf(project).includes(name) ? `${name} is not among the JackPacks on ${there().address} in the version asked for.`
     : `${name} is not on npm in the version asked for. If it is a JackPack:  npx jacklings add ${name}`}\n${error.message}`);

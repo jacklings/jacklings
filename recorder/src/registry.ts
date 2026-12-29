@@ -6,7 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { jackpackOf, namedIn, packageJsonOf } from '@jacklings/host';
+import { jackpackOf, namedIn, packageJsonOf, versionSaid } from '@jacklings/host';
 import { fileThere, versionsThere, type Platform } from '@jacklings/pack';
 import { hasToken, hostsOf } from './serving.ts';
 
@@ -17,9 +17,9 @@ const TOLD = ['name', 'version', 'dependencies', 'peerDependencies'];
 interface Packed { about: { name: string; version: string; [key: string]: unknown }; bytes: Buffer; hash: Buffer }
 
 /** A JackPack's file, read as whoever publishes or adds one has it read. Throws for one that is none. */
-async function packedOf(bytes: Buffer, from: string): Promise<Packed> {
+async function packedOf(bytes: Buffer): Promise<Packed> {
   const file = new Blob([new Uint8Array(bytes)]);
-  await jackpackOf(file).catch((error: Error) => { throw new Error(`${from}: ${error.message}`); });
+  await jackpackOf(file);
   return { about: await packageJsonOf(file) as Packed['about'], bytes, hash: createHash('sha512').update(bytes).digest() };
 }
 
@@ -44,20 +44,23 @@ export interface Registry {
   args: string[]; env: NodeJS.ProcessEnv;
   /** What a JackPack served calls a JackPack and the project does not name: by its name, which JackPack does. */
   unnamed: Map<string, string>;
+  /** The versions of JackPacks on the platform that are not served, as they cannot be read: by name, why, the newest first. */
+  refused: Map<string, string[]>;
   close(): void;
 }
 
-/** The files of JackPacks read from a platform, by where they are: a version there never changes. */
-const read = new Map<string, Packed>();
+/** The files of JackPacks read from a platform, or why one cannot be, by where they are: a version there never changes. */
+const read = new Map<string, Packed | Error>();
 
-/** A JackPack's versions on the platform; none where it is no JackPack there. */
-async function jackpackThere(platform: Platform, name: string): Promise<Packed[]> {
-  const versions = await Promise.all((await versionsThere(platform, 'jackpack', name)).map(async version => {
+/** A JackPack's versions on the platform, and why those are refused that cannot be read, as one an older packer made: the others
+ * install all the same. None where it is no JackPack there. */
+async function jackpackThere(platform: Platform, name: string): Promise<{ served: Packed[]; refused: string[] }> {
+  const versions = (await Promise.all((await versionsThere(platform, 'jackpack', name)).map(async version => {
     const at = `${platform.address} ${name} ${version}`, file = read.has(at) ? null : await fileThere(platform, 'jackpack', name, version);
-    if (file) read.set(at, await packedOf(file, `${name} on the platform`));
+    if (file) read.set(at, await packedOf(file).catch((error: Error) => new Error(`${name} ${versionSaid(version)}: ${error.message}`)));
     return read.get(at) ?? [];
-  }));
-  return versions.flat();
+  }))).flat();
+  return { served: versions.filter((one): one is Packed => !(one instanceof Error)), refused: versions.flatMap(one => (one instanceof Error ? [one.message] : [])) };
 }
 
 /** What a package needs installed beside it, by its package.json. */
@@ -65,11 +68,12 @@ export const neededBy = (about: Record<string, unknown>): string[] =>
   [about.dependencies, about.peerDependencies].flatMap(section => Object.keys((section ?? {}) as object));
 
 /** Serves the JackPacks a project names from the platform, and no other name: a package's packument at `/<name>`, every
- * version there with its file at `/-/<sha512 of the file, hex>.tgz` and its integrity. npm asks it for their scopes;
+ * version there that can be read with its file at `/-/<sha512 of the file, hex>.tgz` and its integrity. npm asks it for their scopes;
  * whatever else is in such a scope, as the SDK's packages are, it sends on to `npms`, npm's own registry, but for what a
  * JackPack served calls one and the project does not name: that is nowhere, or npm would give what someone else may hold there. */
 export async function servedRegistry(npms: string, platform: Platform, names: string[]): Promise<Registry> {
-  const token = randomBytes(32).toString('base64url'), byName = new Map(await Promise.all([...new Set(names)].map(async name => [name, await jackpackThere(platform, name)] as const)));
+  const token = randomBytes(32).toString('base64url'), there = await Promise.all([...new Set(names)].map(async name => [name, await jackpackThere(platform, name)] as const));
+  const byName = new Map(there.map(([name, { served }]) => [name, served])), refused = new Map(there.map(([name, { refused }]) => [name, refused]));
   const byPath = new Map([...byName.values()].flat().map(one => [`/-/${one.hash.toString('hex')}.tgz`, one])), unnamed = new Map<string, string>();
   for (const { about } of byPath.values()) for (const name of namedIn(about) ?? []) if (!byName.has(name)) unnamed.set(name, about.name);
   const scopes = new Set([...byName.keys(), ...unnamed.keys()].map(scopeOf));
@@ -100,6 +104,7 @@ export async function servedRegistry(npms: string, platform: Platform, names: st
     args: [...scopes].sort().map(scope => `--${scope}:registry=${url}`),
     env: { [`npm_config_//127.0.0.1:${port}/:_authToken`]: token },
     unnamed,
+    refused,
     close() {
       server.close();
       server.closeAllConnections();
