@@ -14,8 +14,8 @@ with to `setups/`.
 Pieces others made come as JackPacks, from the platform, https://jacklings.ai, with no account. In this folder:
 
 ```
-npx jacklings add @jacklings/jacktions       # adds it in its newest version, installs it, and says what is in it
-npx jacklings remove @jacklings/jacktions    # takes it out again, and says which stages used it
+npx jacklings add @jacklings/jacktions       # installs it in its newest version, and says what is in it
+npx jacklings remove @jacklings/jacktions    # removes it again, and says which stages used it
 ```
 
 Install and Remove in the Jacklings app do the same. `package.json` is the one list of them: it names them under

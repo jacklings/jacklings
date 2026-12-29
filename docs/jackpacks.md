@@ -88,7 +88,7 @@ stage is built with.
 npx jacklings add @mia/fences
 ```
 
-in your project adds a JackPack from the platform, https://jacklings.ai, ours or anyone's: no account is
+in your project installs a JackPack from the platform, https://jacklings.ai, ours or anyone's: no account is
 needed. The project then depends on it (`"@mia/fences": "*"`, its newest version; `"^2.0.0"` keeps it at v2) and
 names it as a JackPack, is installed, and the command prints what the JackPack brings. Nobody checks what people
 publish: of one by someone else, the command says whose it is and what taking it means, and goes on. **A JackPack is code like any package of npm**: a scene keeps it in
@@ -104,10 +104,10 @@ and says which it is.
 npx jacklings remove @mia/fences
 ```
 
-takes it out again, as **Remove** in the app does: from `package.json` and `node_modules`. It says which stages, lenses and
+removes it again, as **Remove** in the app does: from `package.json` and `node_modules`. It says which stages, lenses and
 JackPacks of the project use it: they do not build without it.
 
-A `.jackpack` file somebody gave you is added the same way: `npx jacklings add mia-fences-v1.jackpack`. It is
+A `.jackpack` file somebody gave you is installed the same way: `npx jacklings add mia-fences-v1.jackpack`. It is
 kept in the project's `added/`, by its name and version, as `added/@mia/fences/1.tgz` (npm takes a file only as a
 tarball), and depended on there (`"@mia/fences": "file:added/@mia/fences/1.tgz"`). Adding another version of it
 replaces the one before, whose file in `added/` goes; nothing else there is touched. A file that is the newest version on the

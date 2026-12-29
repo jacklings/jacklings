@@ -426,7 +426,7 @@ async function removeCommand([id]: string[]): Promise<void> {
   if (isAuthorsPack(id)) {
     const project = projectHere('remove'), users = await usersOf(project, id).catch(failed);
     await installHere(project, { remove: id });
-    return console.log(`${id} is no longer in this project.${users.length ? ` ${users.map(one => one.id).join(', ')} ${users.length > 1 ? 'use it: they do not build without it' : 'uses it: it does not build without it'}. To have it again:  npx jacklings add ${id}` : ''}`);
+    return console.log(`${id} is removed from this project.${users.length ? ` ${users.map(one => one.id).join(', ')} ${users.length > 1 ? 'use it: they do not build without it' : 'uses it: it does not build without it'}. To have it again:  npx jacklings add ${id}` : ''}`);
   }
   const { library } = await open();
   try { library.remove(idOf(id ?? '', library.ids())); } catch (error) { fail((error as Error).message); }
@@ -458,7 +458,7 @@ async function addCommand([what]: string[]): Promise<void> {
   let added = what;
   await installHere(project, { add: file ?? what, coming: names => { added = names[0]!; return riskSaid('jackpack', names); } });
   const { jackpack } = (await usesOf(project, new Set())).find(one => one.name === added)!;
-  console.log(jackpackSaid(jackpack!));
+  console.log(`Installed in this project:\n${jackpackSaid(jackpack!)}`);
 }
 
 function platformHere(): Platform {
@@ -563,7 +563,7 @@ const COMMANDS: Record<string, Command> = {
     about: `a stage or a lens as a file, as built here (local/…), or with --author as that\nauthor publishes it; a JackPack as a ${JACKPACK_EXTENSION}`,
   },
   describe: { args: '[folder]', about: "lists a JackPack's traits in its package.json, as they are built, as pack and publish do", run: describeCommand },
-  add: { args: ADDABLE, about: 'adds a JackPack to the project you are in, by its name from the\nplatform or from a file, and installs it', run: addCommand },
+  add: { args: ADDABLE, about: 'installs a JackPack in the project you are in, by its name from the\nplatform or from a file', run: addCommand },
   login: { options: { 'no-open': '' }, about: 'logs in to the platform, in the browser', run: loginCommand },
   logout: { about: 'logs out of the platform', run: logoutCommand },
   whoami: { about: 'says who is logged in to the platform', run: whoamiCommand },
@@ -572,7 +572,7 @@ const COMMANDS: Record<string, Command> = {
     about: "runs the project's tests, then uploads a stage or a lens, as yours, or a\nJackPack, to the platform, public at once; --release: what comes\nwith Jacklings, as the release's author, where a release token can be asked for",
   },
   install: { args: '[file]', about: `installs the project you are in: its JackPacks from the platform, the rest\nfrom npm; or, from a file, a stage or a lens (${FILES})`, run: installCommand },
-  remove: { args: '<id|@author/name>', about: 'deletes an installed stage or lens; or, by its name, takes a JackPack out\nof the project you are in', run: removeCommand },
+  remove: { args: '<id|@author/name>', about: 'deletes an installed stage or lens; or, by its name, removes a JackPack\nfrom the project you are in', run: removeCommand },
   serve: { options: { port: 'N', after: 'review,<lens> …', 'with-parent': '' }, about: 'the local API, without the app: for tests and headless use;\n--after: what follows every scene whose start names nothing to follow it;\nwith --with-parent it ends when its stdin closes, as the app that started it ends', run: serveCommand },
   studio: {
     args: '[folder]', run: studioCommand,

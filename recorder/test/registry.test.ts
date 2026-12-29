@@ -214,7 +214,7 @@ test('a JackPack is added by its name, in the place of a file of it, and `jackli
   assert.ok(existsSync(join(project, 'added', '@mia', 'birches', '1.tgz')));
   const adding = jacklings(freshHome().folder, ['add', '@mia/birches'], project);
   assert.equal(await adding.ended, 0, adding.said());
-  assert.match(adding.said(), /@mia\/birches v2: .*Birches\.\n\s+thing birch\s+A birch\./);
+  assert.match(adding.said(), /Installed in this project:\n@mia\/birches v2: .*Birches\.\n\s+thing birch\s+A birch\./);
   assert.deepEqual([wants(), installed(project, '@mia/birches'), existsSync(join(project, 'added', '@mia', 'birches', '1.tgz'))], [{ '@jacklings/tiny': '^0.2.0', '@mia/birches': '*' }, '@mia/birches 2.0.0', false]);
 });
 
@@ -301,7 +301,7 @@ test('a JackPack is added by its name with nothing kept beside it, and taken out
   assert.deepEqual([namedBy(project), installed(project, '@tom/planks'), existsSync(join(project, 'node_modules', '@mia', 'huts'))], [['@mia/sheds', '@tom/planks'], '@tom/planks 1.0.0', false]);
   const removing = jacklings(freshHome().folder, ['remove', '@mia/sheds'], project);
   assert.equal(await removing.ended, 0, removing.said());
-  assert.match(removing.said(), /@mia\/sheds is no longer in this project\.\n$/);
+  assert.match(removing.said(), /@mia\/sheds is removed from this project\.\n$/);
   assert.deepEqual([JSON.parse(manifestOf(project)), existsSync(join(project, 'node_modules', '@tom', 'planks')), await usesOf(project, new Set())], [JSON.parse(before), false, []]);
   await assert.rejects(installProject(project, {}, { remove: '@mia/sheds' }), { message: 'This project does not use @mia/sheds.' });
 });
