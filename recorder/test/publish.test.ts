@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test';
 import { TOKEN_REQUEST } from '@jacklings/engine';
 import { fromFile, jackpackOf, toFile } from '@jacklings/host';
 import { homeAt } from '../src/home.ts';
-import { OWN_NAME } from '@jacklings/pack';
+import { OWN_NAME, publish } from '@jacklings/pack';
 import { folderOf, MEADOW } from './help.ts';
 
 const CLI = join(import.meta.dirname, '..', 'src', 'cli.ts');
@@ -308,6 +308,14 @@ test('a stage new to the platform is version 1', async () => {
   reset();
   const { said } = await jacklings(loggedInHome(), ['publish', meadow(), '--dry-run']);
   assert.match(said, /The stage mia\/meadow v1,/);
+});
+
+test('what is built with the SDK of a checkout is not published live', async () => {
+  const folder = project(true), stage = join(folder, 'stages', 'meadow'), sdk = join(folder, 'node_modules', '@jacklings', 'stage');
+  mkdirSync(sdk, { recursive: true });
+  writeFileSync(join(sdk, 'package.json'), JSON.stringify({ name: '@jacklings/stage', version: '0.2.1', checkout: true }));
+  const upload = () => assert.fail('It is uploaded.');
+  await assert.rejects(publish(stage, { publisher: async () => ({ at: { address: 'https://jacklings.ai' }, author: 'mia', upload }), say: () => {} }), /has the SDK of a checkout, which is not released/);
 });
 
 test('publish refuses when the project\'s tests fail, with what they said, and uploads nothing', async () => {

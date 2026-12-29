@@ -4,7 +4,7 @@
 // of what is built in (notices.ts): as data, and as the text each module points to.
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { build, type Plugin } from 'esbuild';
@@ -19,7 +19,9 @@ const BUILT_IN: Record<string, string> = {
 const require = createRequire(import.meta.url);
 const ICONS = join(dirname(require.resolve('@lobehub/icons-static-svg/package.json')), 'icons');
 const marks = Object.fromEntries(BRANDS.flatMap(([, { mark }]) => (mark ? [[mark, readFileSync(join(ICONS, `${mark}.svg`), 'utf8')]] : [])));
-writeFileSync(join(HERE, 'src', 'marks.json'), `${JSON.stringify(marks, null, 2)}\n`);
+const MARKS = join(HERE, 'src', 'marks.json'), marksNow = `${JSON.stringify(marks, null, 2)}\n`;
+// Saved only when it changed: when the source was saved says how new the SDK is (recorder/src/checkout.ts).
+if (!existsSync(MARKS) || readFileSync(MARKS, 'utf8') !== marksNow) writeFileSync(MARKS, marksNow);
 
 /** The brands and their marks are in one module, brands.js, which the others import. */
 const brandsApart: Plugin = {

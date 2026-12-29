@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { npm, sandboxReady } from '@jacklings/engine';
+import { isLive, npm, sandboxReady } from '@jacklings/engine';
 import { authorProblem, CARRIED, carriedIn, sameFileButVersion, versionSaid, WORDS, type PackRef, type Shelf } from '@jacklings/host';
 import { idOfFolder, projectOf } from './folders.ts';
 import { packedJackPack, traitSaid } from './jackpack.ts';
@@ -49,6 +49,14 @@ async function tested(folder: string, say: (line: string) => void): Promise<void
   say('The tests pass.');
 }
 
+/** Refuses to publish live what is built with the SDK of a checkout, which nobody else has. */
+function notOfCheckout(folder: string, at: Platform): void {
+  if (!isLive(at.address)) return;
+  let sdk: { checkout?: true };
+  try { sdk = JSON.parse(readFileSync(join(projectOf(folder), 'node_modules', '@jacklings', 'stage', 'package.json'), 'utf8')) as typeof sdk; } catch { return; }
+  if (sdk.checkout) throw new Error('This project has the SDK of a checkout, which is not released. Install it from npm first:  npx jacklings install');
+}
+
 /** Why a JackPack of this npm name is not of the author who publishes it, else null: its scope is that author. */
 function scopeProblem(name: string, author: string): string | null {
   return name.startsWith(`@${author}/`) ? null
@@ -87,6 +95,7 @@ export interface Publishing { publisher: () => Promise<Publisher>; dryRun?: bool
 /** Publishes a stage, a lens or a JackPack written in a folder, as `publisher`'s. */
 export async function publish(folder: string, { publisher, dryRun, say }: Publishing): Promise<void> {
   const to = shelfOf(folder, 'publish'), { at, author, upload } = await publisher();
+  notOfCheckout(folder, at);
   await tested(folder, say);
   const published = await publishedFile(at, author, folder, to);
   if ('already' in published) return say(published.already);

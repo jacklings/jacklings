@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { behindIn, installProject, usesOf } from '../src/jackpacks.ts';
 import { isInstalled } from '../src/parts.ts';
+import { sdkHere } from '../src/checkout.ts';
 import { servedRegistry } from '../src/registry.ts';
 import { Library, type Change } from '../src/library.ts';
 import { asker, folderOf, freshHome, jacklings, NO_PLATFORM, until } from './help.ts';
@@ -201,6 +202,49 @@ test('an installed project is behind once what it asks for has a newer version, 
   assert.deepEqual([await behindIn(project), await behindIn(pinned)], [true, false]);
   await installProject(project);
   assert.deepEqual([installed(project, '@jacklings/tiny'), await behindIn(project)], ['@jacklings/tiny 0.2.1', false], 'the newest its package.json asks for');
+});
+
+/** A checkout with one package, `@jacklings/tiny`, which its packages.ts packs. */
+function checkoutOf(source: string): string {
+  const checkout = folderOf({
+    'package.json': JSON.stringify({ type: 'module', workspaces: ['tiny'] }),
+    'packages.ts': readFileSync(join(import.meta.dirname, '..', '..', 'packages.ts'), 'utf8'),
+    'tiny/package.json': JSON.stringify({ name: '@jacklings/tiny', version: '0.2.0', type: 'module', exports: { '.': './src/index.ts' }, scripts: { check: 'tsc' } }),
+    'tiny/tsconfig.json': '{ "compilerOptions": { "module": "nodenext", "target": "esnext", "types": [] } }',
+    'tiny/README.md': '# Tiny\n', 'tiny/src/index.ts': source,
+  });
+  symlinkSync(join(import.meta.dirname, '..', '..', 'node_modules'), join(checkout, 'node_modules'));
+  return checkout;
+}
+
+test('in development a project gets the SDK of the checkout as it is, and is behind once that is saved; with the live platform it never does', async () => {
+  const checkout = checkoutOf('export default 1;\n'), source = join(checkout, 'tiny', 'src', 'index.ts');
+  toPlatform('@mia/plums', 1, { peerDependencies: { '@jacklings/tiny': '^0.2.0' } });
+  const project = projectWanting({ '@mia/plums': '*', '@jacklings/tiny': '^0.2.0' }), manifest = readFileSync(join(project, 'package.json'), 'utf8');
+  const tiny = () => JSON.parse(readFileSync(join(project, 'node_modules', '@jacklings', 'tiny', 'package.json'), 'utf8')) as { version: string; checkout?: true };
+  await installProject(project);
+  assert.deepEqual([tiny().version, tiny().checkout], ['0.2.0', undefined]);
+  process.env.JACKLINGS_SDK = checkout;
+  try {
+    assert.equal(await behindIn(project), true, 'npm\'s is older');
+    await installProject(project);
+    const first = tiny();
+    assert.deepEqual([first.checkout, readFileSync(join(project, 'node_modules', '@jacklings', 'tiny', 'dist', 'index.js'), 'utf8'), await behindIn(project)], [true, 'export default 1;\n', false]);
+    writeFileSync(source, 'export default 2;\n');
+    const later = Date.now() / 1000 + 5;
+    utimesSync(source, later, later);
+    assert.equal(await behindIn(project), true, 'the SDK was saved');
+    await installProject(project);
+    assert.deepEqual([tiny().version > first.version, readFileSync(join(project, 'node_modules', '@jacklings', 'tiny', 'dist', 'index.js'), 'utf8')], [true, 'export default 2;\n']);
+    assert.deepEqual([readFileSync(join(project, 'package.json'), 'utf8'), readdirSync(project).sort()], [manifest, ['node_modules', 'package.json']], 'nothing of it is written into the project');
+    process.env.JACKLINGS_PLATFORM = 'https://jacklings.ai';
+    assert.deepEqual(await sdkHere(), []);
+  } finally {
+    delete process.env.JACKLINGS_SDK;
+    process.env.JACKLINGS_PLATFORM = platform;
+  }
+  await installProject(project);
+  assert.deepEqual([tiny().version, tiny().checkout], ['0.2.0', undefined], 'and npm\'s again without it');
 });
 
 test('a JackPack is added by its name, in the place of a file of it, and `jacklings add` installs it; one not on the platform, or no name, is refused', async () => {

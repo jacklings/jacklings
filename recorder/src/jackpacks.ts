@@ -9,6 +9,7 @@ import { ADDED } from '@jacklings/create';
 import { npm, writeWhole, type Npming } from '@jacklings/engine';
 import { isAuthorsPack, isPackName, JACKPACK_BYTES, jackpackOf, NAMED, namedIn, packedJackPackIn, type JackPack, type Shelf } from '@jacklings/host';
 import { besideIn, fileThere, foldersIn, importedBy, latest, platformAddress, withoutValue, withValue, writtenIn, type Platform } from '@jacklings/pack';
+import { sdkHere } from './checkout.ts';
 import { dependenciesIn } from './parts.ts';
 import { neededBy, servedRegistry, type Registry } from './registry.ts';
 
@@ -281,7 +282,7 @@ async function npmSays(project: string, args: string[], npming: Npming = {}): Pr
 async function withRegistry<Done>(project: string, run: (registry: Registry) => Promise<Done>): Promise<Done> {
   const { said, failed } = await npmSays(project, ['config', 'get', 'registry']), npms = said.split('\n').find(line => URL.canParse(line));
   if (!npms) throw failed ?? new Error(`npm names no registry: ${said}`);
-  const registry = await servedRegistry(npms, there(), await servedIn(project));
+  const registry = await servedRegistry(npms, there(), await servedIn(project), await sdkHere());
   try {
     return await run(registry);
   } finally {

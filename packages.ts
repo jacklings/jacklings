@@ -1,5 +1,6 @@
 // Makes the npm package of every package here: `node packages.ts <folder>` writes their tarballs there, and
-// publish.ts publishes them. Here a package runs as TypeScript; Node runs none inside node_modules, so a
+// publish.ts publishes them; `node packages.ts <folder> @jacklings/stage@0.2.9` only of those named, as these versions,
+// for a project in development (recorder/src/checkout.ts). Here a package runs as TypeScript; Node runs none inside node_modules, so a
 // package is published as JavaScript with its types: built into a copy of its own, whose package.json
 // points at them (`published`). One that has a build of its own (a `prepare`) is built by that first.
 // What is under MIT is packed only if it reaches nothing that is not (`reaching`),
@@ -23,6 +24,8 @@ export interface About {
   peerDependencies?: object;
   optionalDependencies?: object;
   devDependencies?: object;
+  /** Made of this checkout as it is, for a project in development: nobody else has it. */
+  checkout?: true;
 }
 
 export interface Package { folder: string; about: About }
@@ -74,24 +77,30 @@ const built = (path: string, as: 'js' | 'd.ts'): string => path.replace(SOURCE, 
 const exportsOf = (exports: Record<string, string | object>): Record<string, string | object> =>
   Object.fromEntries(Object.entries(exports).map(([key, path]) => [key, typeof path === 'string' && SOURCE.test(path) ? { types: built(path, 'd.ts'), default: built(path, 'js') } : path]));
 
+const isTyped = ({ exports, bin }: About): boolean => [...Object.values(exports ?? {}), ...Object.values(bin ?? {})].some(path => typeof path === 'string' && SOURCE.test(path));
+
+/** A package's package.json as it is published. */
+export function aboutPublished(about: About): About {
+  const { scripts, devDependencies, ...rest } = about;
+  return {
+    ...rest,
+    ...isTyped(about) && {
+      ...about.exports && { exports: exportsOf(about.exports) },
+      ...about.bin && { bin: Object.fromEntries(Object.entries(about.bin).map(([name, path]) => [name, built(path, 'js')])) },
+      files: (about.files ?? ['src']).map(file => (file === 'src' ? 'dist' : file)),
+    },
+  };
+}
+
 /** Puts a package into a folder as it is published: what its `files` name, its README and its licence; its TypeScript
  *  built; its package.json without what only this repository needs. */
 export function published({ folder, about }: Package, into: string): void {
-  const typed = [...Object.values(about.exports ?? {}), ...Object.values(about.bin ?? {})].some(path => typeof path === 'string' && SOURCE.test(path));
-  const files = about.files ?? ['src'];
+  const typed = isTyped(about), files = about.files ?? ['src'];
   mkdirSync(into, { recursive: true });
   for (const file of [...globSync(files.filter(file => !typed || file !== 'src'), { cwd: folder }), ...['README.md', 'LICENSE'].filter(file => existsSync(join(folder, file)))])
     cpSync(join(folder, file), join(into, file), { recursive: true, filter: path => basename(path) !== '.DS_Store' });
   if (typed) compiled(folder, join(into, 'dist'));
-  const { scripts, devDependencies, ...rest } = about;
-  writeFileSync(join(into, 'package.json'), `${JSON.stringify({
-    ...rest,
-    ...typed && {
-      ...about.exports && { exports: exportsOf(about.exports) },
-      ...about.bin && { bin: Object.fromEntries(Object.entries(about.bin).map(([name, path]) => [name, built(path, 'js')])) },
-      files: files.map(file => (file === 'src' ? 'dist' : file)),
-    },
-  }, null, 2)}\n`);
+  writeFileSync(join(into, 'package.json'), `${JSON.stringify(aboutPublished(about), null, 2)}\n`);
 }
 
 /** A package's TypeScript as JavaScript, with its types. */
@@ -109,10 +118,10 @@ function compiled(folder: string, outDir: string): void {
   }
 }
 
-/** Writes the tarball of every package here into a folder. → each package's file. */
-export function packAll(out: string): { about: About; file: string }[] {
+/** Writes the tarball of every package here, or of these, into a folder. → each package's file. */
+export function packAll(out: string, packages = PACKAGES): { about: About; file: string }[] {
   mkdirSync(out, { recursive: true });
-  return PACKAGES.map(one => {
+  return packages.map(one => {
     const wrong = reaching(one);
     if (wrong.length) fail(`What is under MIT must not need what is not:\n${wrong.join('\n')}`);
     const lost = lostLinks(one);
@@ -132,4 +141,13 @@ function fail(why: string): never {
   throw new Error(why);
 }
 
-if (process.argv[1] === import.meta.filename) packAll(resolve(process.argv[2] ?? fail('Where to?  node packages.ts <folder>')));
+/** The package this names with a version, `@jacklings/stage@0.2.9`, as that version. */
+function asVersion(named: string): Package {
+  const at = named.lastIndexOf('@'), one = PACKAGES.find(({ about }) => about.name === named.slice(0, at)) ?? fail(`There is no package ${named} here.`);
+  return { ...one, about: { ...one.about, version: named.slice(at + 1), checkout: true } };
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const [out, ...named] = process.argv.slice(2);
+  packAll(resolve(out ?? fail('Where to?  node packages.ts <folder>')), named.length ? named.map(asVersion) : PACKAGES);
+}

@@ -164,10 +164,13 @@ app's Install and Remove do, serving them to npm as the registry of their scopes
 (`recorder/src/registry.ts`). What is a JackPack, the project's `package.json` names
 (`"jacklings": { "jackpacks" }`), and a JackPack's those it needs: only these come from the platform, every other from npm. Such an install neither reads nor writes the project's `package-lock.json`, and resolves every dependency again.
 
-To try changes of the SDK in a project,
-publish to a registry of your own on this computer (`npx verdaccio`): `npm run packages:publish -- --registry http://localhost:4873`,
-then `npm_config_registry=http://localhost:4873 npm create jacklings meadows`, and the same for the app or `jacklings install`. A version published
-there is replaced only once it is deleted there.
+To try changes of the SDK in a project, name this checkout in `JACKLINGS_SDK`, with a platform that is not
+the live one in `JACKLINGS_PLATFORM`: every install of a project then brings the SDK's packages as they are here now
+(`recorder/src/checkout.ts`), and every other from npm. The desktop app run from its source does so by itself, for the projects in its Studio and
+for the terminal it opens. All have one version, `0.2.<when the source was saved last, in seconds>`: in the range the project's
+`package.json` asks for, which stays as it is, and newer than npm's, so the project is behind after each save here, and installing it
+brings the change. They are packed as they are published, once for each save, in a second or two. What is built with
+them is not published live (`pack/src/publish.ts`): install the project from npm first.
 
 The recorder runs on Node 24 or newer: the desktop app runs it on the Node its Electron brings. What
 it starts runs as it is, found on the PATH it was started with: an AI's npm program with the
