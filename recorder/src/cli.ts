@@ -580,9 +580,6 @@ const COMMANDS: Record<string, Command> = {
   },
 };
 
-/** Commands by a name they had before: it still works, and the help does not say it. */
-const OLD_NAMES: Record<string, string> = { garage: 'studio' };
-
 /** How a command is called: its name, what it takes, and its options. */
 const usageOf = (name: string, { args, options = {} }: Command): string =>
   [`jacklings ${name}`, args, ...Object.entries(options).map(([option, value]) => `[--${option}${value && ` ${value}`}]`)].filter(Boolean).join(' ');
@@ -619,7 +616,7 @@ function given(name: string, { options: taken = {} }: Command, words: string[]):
   return { args, options };
 }
 
-const [word = '', ...rest] = process.argv.slice(2), first = Object.hasOwn(OLD_NAMES, word) ? OLD_NAMES[word]! : word, two = `${first} ${rest[0] ?? ''}`;
+const [first = '', ...rest] = process.argv.slice(2), two = `${first} ${rest[0] ?? ''}`;
 const name = Object.hasOwn(COMMANDS, two) ? two : Object.hasOwn(COMMANDS, first) ? first : fail(HELP);
 const { args, options } = given(name, COMMANDS[name]!, name === two ? rest.slice(1) : rest);
 await COMMANDS[name]!.run(args, options).catch(failed);

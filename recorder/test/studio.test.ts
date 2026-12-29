@@ -174,16 +174,6 @@ test('an option a command does not take, or one without the value it needs, is r
   }
 });
 
-test('jacklings garage, its old name, still does the same, and the help says only the new one', async () => {
-  const { said, ended } = jacklings(freshHome().folder, ['garage', project('heath')]);
-  assert.equal(await ended, 1);
-  assert.match(said(), /No recorder serves this computer/);
-  const help = jacklings(freshHome().folder, ['help']);
-  await help.ended;
-  assert.match(help.said(), /jacklings studio \[folder\]/);
-  assert.doesNotMatch(help.said(), /garage/i);
-});
-
 test('jacklings studio without a recorder that runs says so', async () => {
   const { said, ended } = jacklings(freshHome().folder, ['studio', project('fen')]);
   assert.equal(await ended, 1);
