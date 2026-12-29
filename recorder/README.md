@@ -233,8 +233,8 @@ with another AI (see `jacklings ais` for the models), which is how scenes are co
 
 ## The Studio
 
-The Studio is where the app keeps the stages and lenses in development: those of your own, read from
-their folders. `jacklings studio` finds the recorder that runs for your home (the app's, or a
+The Studio is where the app keeps the stages, lenses and JackPacks in development, each kind in a tab of its
+own: those of your own, read from their folders. `jacklings studio` finds the recorder that runs for your home (the app's, or a
 `jacklings serve`) and lends it every stage and lens of the project (the folder itself if it has a
 `stage.ts` or a `lens.ts`, else every such folder in it, at most three folders deep, not in `node_modules`,
 a dot-folder or another project) for as long as it runs: listed as lent, built again on

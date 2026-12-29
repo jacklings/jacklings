@@ -9,7 +9,8 @@ the page for the task, and `rules.md` always. `stages.md` of the docs begins wit
 learn from; the stages in `stages/` are this project's own, and may be older than the docs.
 
 A stage goes to `stages/<name>/stage.ts`, its test to `test/<name>.test.ts`, a setup to record a scene
-with to `setups/`.
+with to `setups/`. What is made here shows in the Studio of the Jacklings app, each kind in a tab of its own, and
+is built again on every save.
 
 Pieces others made come as JackPacks, from the platform, https://jacklings.ai, with no account. In this folder:
 
