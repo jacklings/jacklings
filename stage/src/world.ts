@@ -8,7 +8,8 @@ import { locatedOf, optionOf, type Built, type HostOf, type PhaseOf } from './de
 import { pointed } from './aim.ts';
 import { Grid } from './grid.ts';
 import { comesToRest, isHeld, rest, supported, wayTo } from './holding.ts';
-import { SEES, withArticle, type Body, type Cell, type Facts, type Handle, type Happened, type Jackling, type Thing, type Names as NamesOf, type Option,
+import { ABILITIES, abilitiesOf, checkedAbility, isAbility, type Abilities, type Ability, type Able } from './abilities.ts';
+import { withArticle, type Body, type Cell, type Facts, type Handle, type Happened, type Jackling, type Thing, type Names as NamesOf, type Option,
          type Acted, type Place, type Pointed, type Pointing, type Route, type Spot, type Stage, type Step, type Timers } from './sdk.ts';
 import { Names } from './names.ts';
 import { placesOf, type Places } from './places.ts';
@@ -51,19 +52,24 @@ export interface PhaseRun { phase: PhaseOf; done: Map<Piece, Set<string>>; timer
 const runOf = (phase: PhaseOf): PhaseRun => ({ phase, done: new Map(), timers: [], held: new Set() });
 
 const READS: ProxyHandler<Piece> = {
-  get: (piece, name, handle) => (typeof name === 'symbol' || name in piece ? Reflect.get(piece, name, handle) : piece.facts[name]),
+  get: (piece, name, handle) => (typeof name === 'symbol' || name in piece ? Reflect.get(piece, name, handle)
+    : isAbility(name) && hasBody(piece.what) ? piece.world.ableOf(piece, name) : piece.facts[name]),
 };
 
 /** What a fact cannot be called: what a handle or the record already means by the name. */
 const taken = (piece: Piece, name: string): boolean => name in piece || (STRUCTURE as readonly string[]).includes(name);
 
-/** A thing on the stage. What its rules hold is its handle: the same piece, its facts read on it. */
+/** A thing on the stage. What its rules hold is its handle: the same piece, its facts read on it, and of a body what it can do. */
+export interface Piece extends Abilities {}
 export class Piece implements Body {
   readonly world: World;
   readonly what: string;
   readonly kind: string;
   readonly def: Thing;
   facts: Facts = {};
+  /** Of a body: what it can do as it was made, and what of it was changed since. */
+  made: Abilities = ABILITIES;
+  changed: { [Name in Ability]?: number } = {};
   at: Place;
   holder: Piece | null = null;
   /** A block's only while it is out of the grid. */
@@ -212,6 +218,7 @@ export class World implements Stage {
   private jacklingOf(hosted: Hosted): Jackling {
     const piece = new Piece(this, JACKLING, JACKLING, this.built.jackling, [0, 0, 0], hosted.id, TALL);
     piece.hosted = hosted;
+    piece.made = this.abilities(this.built.abilities, this.built.roles[hosted.role]?.abilities, this.built.sight ? undefined : { sees: 0 });
     piece.gone = true;
     this.names.give(piece, piece, hosted.name);
     this.row.push(piece);
@@ -383,6 +390,33 @@ export class World implements Stage {
     return { ...answer, ...then, told: [answer.told, then.told].filter(Boolean).join(' ') };
   }
 
+  // Abilities. A jackling's are facts of it too, as they are now, so the record has them.
+
+  abilities(...able: (Able | undefined)[]): Abilities {
+    return abilitiesOf(option => this.option(option), ...able);
+  }
+
+  /** What a body can do now: from higher up it sees as much further, if it sees at all. */
+  ableOf(body: Piece, name: Ability): number {
+    const able = body.changed[name] ?? body.made[name];
+    return name === 'sees' && this.built.sight ? able + Math.max(0, body.at[2]) : able;
+  }
+
+  /** What of these facts a body can do is so from now on. → the other facts. */
+  private enabled(piece: Piece, facts: Facts): Facts {
+    if (!hasBody(piece.what)) return facts;
+    return Object.fromEntries(Object.entries(facts).filter(([name, value]) => {
+      if (!isAbility(name)) return true;
+      if (value === null || value === undefined) delete piece.changed[name];
+      else piece.changed[name] = checkedAbility(name, value);
+      return false;
+    }));
+  }
+
+  private ables(body: Piece): Record<Ability, number> {
+    return Object.fromEntries((Object.keys(ABILITIES) as Ability[]).map(name => [name, this.ableOf(body, name)])) as Record<Ability, number>;
+  }
+
   // Facts.
 
   /** As the record writes them. */
@@ -391,6 +425,11 @@ export class World implements Stage {
   }
 
   setFacts(piece: Piece, facts: Facts): void {
+    const rest = this.enabled(piece, facts);
+    this.writeFacts(piece, { ...rest, ...piece.what === JACKLING && this.ables(piece) });
+  }
+
+  private writeFacts(piece: Piece, facts: Facts): void {
     const changed: Facts = {};
     for (const [name, value] of Object.entries(facts)) {
       if (taken(piece, name)) throw new Error(`A fact cannot be called "${name}": a ${piece.what === STAGE.what ? 'stage' : piece.what} has a "${name}" of its own.`);
@@ -527,8 +566,10 @@ export class World implements Stage {
     const was = what === BLOCK ? this.grid.get(at) : undefined;
     piece.turned = turn ?? was?.turned;
     piece.tilt = tilt ?? was?.tilt ?? 0;
-    for (const [name, value] of Object.entries(facts)) checkedFact(name, value);
-    piece.facts = Object.fromEntries(Object.entries({ ...was?.facts, ...facts }).filter(([, value]) => value !== undefined && value !== null));
+    piece.made = this.abilities(def.abilities);
+    const own = this.enabled(piece, facts);
+    for (const [name, value] of Object.entries(own)) checkedFact(name, value);
+    piece.facts = Object.fromEntries(Object.entries({ ...was?.facts, ...own }).filter(([, value]) => value !== undefined && value !== null));
     if (was) {
       this.becomes(was, piece);
       this.fire(piece, 'appears');
@@ -653,7 +694,7 @@ export class World implements Stage {
     return this.grid.open(at) && !this.grid.liquidAt(at) && this.grid.solid([at[0], at[1], at[2] - 1]) && !under!.soft;
   }
 
-  stepTo(body: Body, cell: Cell, up = (body as Piece).def.climb ?? 0): Step {
+  stepTo(body: Body, cell: Cell, up = body.climbs): Step {
     return wayTo(this, body, cell, up);
   }
 
@@ -826,7 +867,7 @@ export class World implements Stage {
     body.at = this.freeNear(cell, body.tall);
     body.gone = false;
     body.joined = true;
-    body.facts[SEES] = this.range(body);
+    Object.assign(body.facts, this.ables(body));
     if (this.built.tellsNames) for (const other of this.present()) if (other !== body as unknown) {
       this.names.know(body, other as unknown as Piece);
       this.names.know(other as unknown as Piece, body);
@@ -964,13 +1005,8 @@ export class World implements Stage {
     return seen?.told ? seen : undefined;
   }
 
-  range(body: Body): number {
-    const { sight } = this.built;
-    return sight ? Math.max(0, this.option(sight.range)) + Math.max(0, body.at[2]) : 0;
-  }
-
   sees(body: Body, cell: Cell): boolean {
-    return inDisc(cell[0] - body.cell[0], cell[1] - body.cell[1], this.range(body));
+    return inDisc(cell[0] - body.cell[0], cell[1] - body.cell[1], body.sees);
   }
 
   said(body: Body, cell: Cell): string {
@@ -1054,9 +1090,9 @@ export class World implements Stage {
     }
   }
 
-  /** What follows from the stage's state, not from one moment: how far each jackling sees. */
+  /** What follows from the stage's state, not from one moment: what each jackling can do. */
   private redraw(): void {
-    for (const body of this.present()) this.setFacts(body as unknown as Piece, { [SEES]: this.range(body) });
+    for (const body of this.present()) this.writeFacts(body as unknown as Piece, this.ables(body as unknown as Piece));
   }
 
   saidWith(answer: string): string {

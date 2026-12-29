@@ -100,7 +100,7 @@ line it follows from.
 ```
 [0] 0s The stage starts: meadow
 [1] 0s The stage begins play
-[2] 0s Abri enters (of 1): {"sees":3,"at":[0,0,0],"status":"alive","name":"Abri"}
+[2] 0s Abri enters (of 1): {"sees":3,"hears":5,"reaches":2,"jumps":2,"climbs":0,"throws":10,"at":[0,0,0],"status":"alive","name":"Abri"}
 [3] 0s Abri is told (of 2): You are on a block of grass. …
 [4] 2s Abri thinks: …
 [8] 10s Abri does look

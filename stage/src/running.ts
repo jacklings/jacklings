@@ -2,6 +2,7 @@
 
 import type { ActAnswer, Briefing, Host, Scenery, Phase, Run, Stage, Tool } from '@jacklings/host';
 import { phasePlace, type Ending } from '@jacklings/record';
+import { isAbility } from './abilities.ts';
 import type { Built, RoleOf } from './define.ts';
 import type { Jackling, Text } from './sdk.ts';
 import type { Offered } from './tools.ts';
@@ -59,7 +60,15 @@ export class Running implements Stage {
 
   tools(who: number): Record<string, Tool> {
     const host = this.world.hosts.get(who);
-    return host ? Object.fromEntries(Object.entries(host.tools).map(([name, { about, args }]) => [name, { about, args }])) : this.toolset;
+    return host ? Object.fromEntries(Object.entries(host.tools).map(([name, { about, args }]) => [name, { about, args }])) : this.toolsOf(this.world.bodyOf(who));
+  }
+
+  /** Its tools, with its own numbers in what they say. */
+  private toolsOf(body: Piece | undefined): Record<string, Tool> {
+    if (!body) return this.toolset;
+    const said = (about: string) => about.replace(/\{(\w+)\}/g, (whole, name: string) => (isAbility(name) ? String(body[name]) : whole));
+    return Object.fromEntries(Object.entries(this.toolset).map(([name, tool]) => [name, { ...tool, about: said(tool.about),
+      args: Object.fromEntries(Object.entries(tool.args).map(([arg, asked]) => [arg, asked.about ? { ...asked, about: said(asked.about) } : asked])) }]));
   }
 
   act(who: number, name: string, args: Record<string, unknown>, line: number): ActAnswer | Promise<ActAnswer> {

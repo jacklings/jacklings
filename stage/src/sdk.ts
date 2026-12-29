@@ -2,6 +2,7 @@
 // the running stage the rules get. +y is north, +x is east; a block at level z fills z to z + 1.
 // The ground is blocks like any other, usually at level -1, so that what stands on it is at 0.
 
+import type { Abilities, Ability, Able } from './abilities.ts';
 import type { ActAnswer, Args, Given } from '@jacklings/host';
 import type { ActLook, BlockLook, Look, State } from '@jacklings/looks';
 import { JACKLING, hasBody, type Id, type Position, type Structure } from '@jacklings/record';
@@ -12,8 +13,6 @@ export type Place = readonly [x: number, y: number, z: number];
 export type Spot = Cell | Place;
 export type Facts = Record<string, unknown>;
 
-/** The fact of a jackling that says how far it sees. */
-export const SEES = 'sees';
 
 /** Timers: what runs `after` some seconds, or `every` so many. Those of a thing are its own and stop when it is gone; those of the stage run on. */
 export interface Timers {
@@ -44,8 +43,8 @@ export interface Names {
   know(other: Body): void;
 }
 
-/** A jackling or a creature. */
-export interface Body extends Handle {
+/** A jackling or a creature. What it can do now is read on it (`me.hears`) and changed as a fact is (`me.set({ hears: 0 })`): `null` makes it as it was made. */
+export interface Body extends Handle, Abilities {
   /** Of a jackling its number, of a creature the id of its thing. */
   readonly id: Id;
   /** Of a jackling: what it calls itself. */
@@ -83,7 +82,7 @@ type Known<T> = keyof { [K in keyof T as string extends K ? never : number exten
 export type Reserved = Known<Jackling> | Structure;
 
 /** Facts as they are set: a value, a handle of a thing with an id, data of them; `null` takes one away. */
-export type Settable = Facts & { [Name in Reserved]?: never };
+export type Settable = Facts & { [Name in Exclude<Reserved, Ability>]?: never } & { [Name in Ability]?: number | null };
 
 export const isJackling = (thing: Handle): thing is Jackling => thing.what === JACKLING;
 export const isBody = (thing: Handle): thing is Body => hasBody(thing.what);
@@ -136,10 +135,8 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   /** It holds the blocks beside it, and hangs on them. */
   sticky?: true;
   floats?: true;
-  /** Of a body: how many levels it walks up in a step. Usually none. */
-  climb?: number;
-  /** Of a body: how high and how far it jumps at most. */
-  jump?: number;
+  /** Of a creature: what it can do. */
+  abilities?: Able;
   /** It is a seat: how high one sits on it, in levels, facing as it is turned. Without, one does not sit on it. */
   seat?: number;
   /** What a jackling notices about it, if anything: `close`, looked at closely or held. Of a body, itself too: it is `by` then. */
@@ -260,7 +257,7 @@ export interface Stage extends Timers {
   top(cell: Cell): string | undefined;
   open(at: Place): boolean;
   standable(spot: Spot): boolean;
-  /** Up to `up` levels higher, or as high as its thing climbs. */
+  /** Up to `up` levels higher, or as high as it climbs. */
   stepTo(body: Body, cell: Cell, up?: number): Step;
   thingOf(thing: Handle | string): Thing | undefined;
   called(thing: Handle | string): string;
@@ -298,8 +295,6 @@ export interface Stage extends Timers {
   point(me: Body, where: string, how?: Pointing): Pointed | string;
   /** What it sees, as the stage's sight writes it: all around; a cell looked at closely; or what is `new` since it was told last. */
   view(me: Body, of?: Cell | 'new'): string;
-  /** How far it sees now: further from higher up. */
-  range(body: Body): number;
   sees(body: Body, cell: Cell): boolean;
   /** A cell as a body is told it: "(3, 4)", or "(2 east, 1 north)". */
   said(body: Body, cell: Cell): string;

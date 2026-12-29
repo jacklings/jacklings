@@ -5,8 +5,6 @@ import { BLOCK, CREATURE, ITEM, JACKLING, hasBody } from '@jacklings/record';
 import { withArticle, type Cell, type Place, type Pointed, type Pointing, type Target } from './sdk.ts';
 import type { Piece, World } from './world.ts';
 
-export const REACH = 2;
-
 const calledBy = (world: World, me: Piece, thing: Piece): string => {
   const name = world.names.of(me, thing);
   return name ? ` called "${name}"` : '';
@@ -33,7 +31,7 @@ export interface Found extends Target { thing: Piece }
 
 const same = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
-function reachOf(world: World, me: Piece, [x, y, z]: Place): number {
+function levelsTo(world: World, me: Piece, [x, y, z]: Place): number {
   while (world.grid.thingAt([x, y, z - 1])?.soft) z--;
   return z - me.at[2];
 }
@@ -45,12 +43,12 @@ export function facing(world: World, me: Piece, [x, y]: Cell): Place {
     return [x, y, below ? below[0] + 1 : Math.min(z, 0)];
   }
   while (!world.open([x, y, z])) z++;
-  return [x, y, reachOf(world, me, [x, y, z]) > REACH ? me.at[2] + me.tall : z];
+  return [x, y, levelsTo(world, me, [x, y, z]) > me.reaches ? me.at[2] + me.tall : z];
 }
 
 function outOfReach(world: World, me: Piece, at: Place, block = false): string | null {
-  const above = reachOf(world, me, at);
-  if (above < -REACH || above > REACH + (block ? 1 : 0)) return `The stack there is ${at[2]} high. That is out of your reach.`;
+  const above = levelsTo(world, me, at), feet = me.at[2], up = me.reaches + (block ? 1 : 0);
+  if (above < -me.reaches || above > up) return `The stack there is ${at[2]} high. That is out of your reach: standing ${feet} high, you reach from ${feet - me.reaches} to ${feet + up}.`;
   return null;
 }
 
@@ -133,7 +131,7 @@ const spoken = (world: World, me: Piece, found: Found) => (hasBody(found.thing.w
 
 function elsewhere(world: World, me: Piece, said: string, not: Cell): string {
   const seen: [number, string][] = [];
-  for (const cell of world.disc(world.range(me), me.cell)) {
+  for (const cell of world.disc(me.sees, me.cell)) {
     if (same(cell, not)) continue;
     const things = there(world, me, { hand: false, cell, at: facing(world, me, cell) });
     const found = typeof things === 'string' ? undefined : things.find(one => one.thing !== me && fits(world, me, one, said));

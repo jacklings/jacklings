@@ -26,9 +26,9 @@ export const tree = trait.thing('tree', 'A tree: its green crown on a trunk. It 
 ```
 
 **Options.** A trait takes no options (`walk()`), options it may leave out (`tree()` or
-`tree({ thirst: true })`), or options it needs (`vote(rules)`, `sight({ range: 3 })`): its maker takes
+`tree({ thirst: true })`), or options it needs (`vote(rules)`): its maker takes
 the options its definition takes, and its type says which. One maker makes one trait of the same options,
-each the same value: `sight({ range: 3 })` twice is one sight, and `tree()` is `tree({})`.
+each the same value: `map({ located: true })` twice is one sight, and `tree()` is `tree({})`.
 
 **A trait brings what it needs, and what its own definition wears or holds.** Its `brings` lists the
 traits it needs, made with the options it gives them (`vote(rules)`) or by their makers, as they
@@ -69,7 +69,7 @@ Ours are these JackPacks, released together:
 | JackPack | Traits |
 |---|---|
 | `@jacklings/body` | `walk`, `jump`, `sit`; `say`, `whisper`, `shout`; `eat`. One sits on a thing that is a seat ([stages.md](stages.md#things-and-events)), or on the ground, until it is somewhere else. Others hear the steps and the words; `heard` makes a stage's own sounds heard. The thing `corpse`: where a jackling dies, its body lies, drawn as that jackling, for `corpse({ lies: 180 })` seconds; who sees it sees who it is and how they died. |
-| `@jacklings/orientation` | `look`, `clock`; the sights `sight` (in words) and `map` (drawn), which need a `range`, and may be `located`; the shape `signPost`. A map explains how to read it and what each sign means once to each jackling (`stage.once`), and again after its AI summarised its conversation. |
+| `@jacklings/orientation` | `look`, `clock`; the sights `sight` (in words) and `map` (drawn), which may be `located`; the shape `signPost`. A map explains how to read it and what each sign means once to each jackling (`stage.once`), and again after its AI summarised its conversation. |
 | `@jacklings/jacktions` | `take`, `put`, `give`, `throwIt` and the shape `ball`, `push`; `ring` and the shape `bell`; `press` and `button`; `chop` and `axe`, `dig` and `shovel`, `fire`; the shape `sheet`. |
 | `@jacklings/social` | `name`, to name things, places, others or oneself; `vote`, which needs the rules a stage gives, with the effects `announcement` and `ballot`; the phases `epilogue`, where the jacklings talk it over, and `groupInterview`, whose host, an AI of an `ai` setting, arrives afterwards knowing only who is there, the stage's `about` and how it ended, and asks the jacklings together until it understands what happened. |
 | `@jacklings/sins` | `steal`. |

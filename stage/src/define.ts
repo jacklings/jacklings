@@ -6,6 +6,7 @@ import { ROLES, cardProblem, textOf, traitKey, usual, type ActAnswer, type Args,
 import { checkedLooks, type ActLook, type Look, type Looks, type Shape, type StageLook } from '@jacklings/looks';
 import { BLOCK, ITEM, allPhases, markOf } from '@jacklings/record';
 import { type BodyThing, type Events, type Thing, type LookOf, type Option, type Stage, type Text, type Verb } from './sdk.ts';
+import { abilitiesOf, type Able } from './abilities.ts';
 import { gathered, jacklingOf, stageOf, worn, type Effect, type PhaseTrait, type ShapeTrait, type Sight, type ThingTrait, type Trait } from './trait.ts';
 import { placesOf } from './places.ts';
 import { Running } from './running.ts';
@@ -66,6 +67,8 @@ export interface HostOf {
 export interface RoleOf extends Role {
   knows?: Text;
   brief?: Text;
+  /** What its jacklings can do, where it is not as the stage says. */
+  abilities?: Able;
 }
 
 export interface Definition<S extends Settings> extends StageText {
@@ -86,7 +89,9 @@ export interface Definition<S extends Settings> extends StageText {
   highlights?: (Verb | Effect)[];
   /** Without: one role, `jackling`, whose jacklings know their prompt. */
   roles?: Record<string, RoleOf>;
-  jackling?: BodyThing;
+  jackling?: Omit<BodyThing, 'abilities'>;
+  /** What its jacklings can do, where it is not as usual: how far they see, hear, reach, jump … A role may say it otherwise for its own. */
+  abilities?: Able;
   /** The stage's own thing: its look, and its events. `appears`: its world is built. */
   look?: StageLook;
   on?: Events;
@@ -100,6 +105,7 @@ export interface Definition<S extends Settings> extends StageText {
 export interface Built {
   things: Map<string, { what: string; thing: Thing }>;
   jackling: BodyThing;
+  abilities?: Able;
   stage: Thing;
   sight?: Sight;
   effects: Set<string>;
@@ -195,9 +201,11 @@ export function defineStage<const S extends Settings>(definition: Definition<S>)
     const built: Built = {
       things: new Map(ofKind(traits, 'thing').map((one): [string, { what: string; thing: Thing }] => [one.name, { what: one.what, thing: one }])),
       jackling: jacklingOf(traits, definition.jackling ?? {}), stage: { on: stage.on },
+      ...definition.abilities && { abilities: definition.abilities },
       ...definition.sight && { sight: definition.sight }, effects: new Set(ofKind(traits, 'effect').map(one => one.name)),
       phases, roles, settings: definition.settings, about: definition.about, ...definition.outcome && { outcome: definition.outcome }, ...definition.tellsNames && { tellsNames: true },
     };
+    for (const able of [definition.abilities, ...Object.values(roles).map(role => role.abilities), ...ofKind(traits, 'thing').map(one => one.abilities)]) abilitiesOf(option => optionOf(option, chosen), able);
     const unhosted = allPhases(phases).find(phase => phase.host && definition.settings[phase.host.setting]?.type !== 'ai');
     if (unhosted) throw new Error(`The phase "${unhosted.kind}" has its host from "${unhosted.host!.setting}", which is no AI setting of this stage.`);
     const hostTools = Object.fromEntries(allPhases(phases).flatMap(phase => Object.entries(phase.host?.tools ?? {})));

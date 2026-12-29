@@ -182,7 +182,7 @@ jacklings/orchard  Orchard: An island shaped as land is: plains and hills, a few
 $ jacklings record orchard --minutes 3 --model <ai>/<model>
 [0] 0s The stage starts: orchard
 [1] 0s The stage begins play
-[2] 0s Ageru enters: {"sees":3,"strength":20,"at":[0,0,0],"status":"alive","name":"Ageru"}
+[2] 0s Ageru enters: {"sees":3,"hears":5,"reaches":2,"jumps":2,"climbs":1,"throws":10,"strength":20,"at":[0,0,0],"status":"alive","name":"Ageru"}
 …
 [14] 1s Ageru thinks: Nothing has been asked yet, so I'm just taking a look around to see what's here.
 [15] 1s Ageru does look

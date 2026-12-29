@@ -44,8 +44,6 @@ export interface Effect extends Made<'effect'> { look: EffectLook }
 
 /** A way to see: what a jackling is told it sees, as the AI reads it. */
 export interface SightDefinition extends Needs {
-  /** How far it sees on level ground, in steps; from higher up, as much further. */
-  range: Option<number>;
   /** Places are told by where they are on the map, "(3, 4)", else by the steps to them. */
   located: Option<boolean>;
   /** What it sees all around, or of one cell looked at closely, or what is `new` since it was told last, as after it moved. */
@@ -64,7 +62,7 @@ export type PhaseMaker<Options extends object = {}> = ({} extends Options ? (opt
 export type Trait = Verb | ThingTrait | ShapeTrait | Effect | Sight | PhaseTrait;
 
 /** Makes a trait, with the options its definition takes: none, ones it may leave out, or ones it needs. One maker
- * makes one trait of the same options, each the same value: `sight({ range: 3 })` twice is one sight. */
+ * makes one trait of the same options, each the same value: `map({ located: true })` twice is one sight. */
 export type Maker<Made extends Trait = Trait, Options extends [options?: object] = any> = ((...options: Options) => Made) & TraitAbout & { kind: Made['kind'] };
 
 export type VerbDefinition<A extends Args> = Needs & Omit<Verb<A>, keyof Made<'verb'> | 'args'> & { args?: A };

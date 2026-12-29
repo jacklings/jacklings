@@ -74,7 +74,7 @@ exit. From a scene on Orchard, shortened:
 ```jsonl
 {"type":"start","t":0,"stage":"orchard","settings":{"size":"large",…},"cast":[{"role":"jackling","model":"…","prompt":"You are in a world. …","count":1},…],"saving":"medium","minutes":2,"phases":[{"kind":"play"},…],"seed":1801881810,"began":1797167067724,"blocks":[…],"things":[…]}
 {"t":0,"type":"change","thing":{"what":"stage","id":"stage"},"now":{"phase":"play"}}
-{"t":0,"type":"enter","thing":{"what":"jackling","id":2,"sees":3,"strength":20,"at":[-1,0,0],"status":"alive","name":"Enapu"}}
+{"t":0,"type":"enter","thing":{"what":"jackling","id":2,"sees":3,"hears":5,"reaches":2,"jumps":2,"climbs":1,"throws":10,"strength":20,"at":[-1,0,0],"status":"alive","name":"Enapu"}}
 {"t":1.57,"type":"act","who":2,"tool":"say","args":{"text":"Hello Ageru, I'm Enapu."}}
 {"t":1.57,"type":"told","who":1,"text":"Enapu at (-1, 0) says: \"Hello Ageru, I'm Enapu.\"","of":18}
 {"t":4.27,"type":"change","thing":{"what":"jackling","id":2},"now":{"at":[-2,1,0],"turn":315},"path":[[-1,0,0],[-2,1,0]],"of":48}

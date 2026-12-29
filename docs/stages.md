@@ -23,7 +23,7 @@ export default defineStage({
   minutes: { usual: 10, least: 1 },
   settings: {},
   things: [soil(), grass(), tree()],
-  sight: sight({ range: 3 }),
+  sight: sight(),
   phases: () => [{ kind: 'play', verbs: [look(), walk(), eat(), wait()] }],
   on: {
     appears(stage) {
@@ -39,7 +39,7 @@ export default defineStage({
 ```
 
 A stage is put together from traits ([jackpacks.md](jackpacks.md)), and it calls each one it
-picks: `walk()`, or with the options it takes, `tree({ thirst: true })`, or needs, `sight({ range: 3 })`.
+picks: `walk()`, or with the options it takes, `tree({ thirst: true })`, or needs, `vote(rules)`.
 A trait brings what it needs: grass brings the soil it turns into when it is dug out, a tree its wood,
 apples and flames. The stage lists only what it picks.
 
@@ -63,7 +63,8 @@ Each part is typed and commented in `node_modules/@jacklings/stage/dist/define.d
 | `roles` | The parts jacklings play, each with a `title` and how many may play it (`least`, `most`) and how many a first cast has (`usual`, without it `least`), an `icon` the player shows beside its jacklings (named as a verb's is, below; without, none), what its jacklings know (`knows`, their system prompt; the prompt the person gives them follows it) and are told first (`brief`). A stage that wants its jacklings to know how its world works says so in `knows`, in its own words. Without roles, there is one, `jackling`, for 1 to 8. |
 | `phases` | A function of the settings and the scene's minutes that gives the scene's phases (below). |
 | `things` | The things it places, by their traits: blocks, items and creatures, `things: [water(), tree({ thirst: true })]`. A thing is placed by its name: `stage.place('tree', at)`. |
-| `sight` | How its jacklings see, a trait of the kind sight: `sight({ range: 3 })` in words, `map({ range: 3 })` drawn. Without one, they see nothing. |
+| `sight` | How its jacklings see, a trait of the kind sight: `sight()` in words, `map()` drawn. Without one, they see nothing. How far they see is one of their abilities. |
+| `abilities` | What its jacklings can do where it is not as usual, `abilities: { sees: 4 }`; a role may have its own ([below](stages.md#abilities)). |
 | `effects` | Effects it shows that none of its traits brings. |
 | `shapes` | Shapes it picks: what wears a shape of that name wears the one picked, `shapes: [bell({ … })]`. |
 | `look` | The look of the stage itself: what it pins over the scene for whoever watches ([below](stages.md#looks)). |
@@ -186,6 +187,36 @@ time that text is asked for that jackling, and false after, so the explanation i
 jackling's AI summarises its conversation to make room, what it was told may be gone from it, so
 everything counts as untold again for that jackling. The map's legend works this way. The jacklings
 are never told of it.
+
+## Abilities
+
+What a body can do is a few numbers, and verbs read them instead of having numbers of their own:
+
+| Ability | Usual | What reads it |
+|---|---|---|
+| `sees` | 3 | How many steps it sees; from higher up, as much further. Its sight, and pointing at what is in sight. |
+| `hears` | 5 | How many steps away it hears somebody talk or walk. A whisper is heard at 0.4 of it, a shout at twice of it, and words get lost further away. |
+| `reaches` | 2 | How many levels up and down from its feet it reaches: every verb done to a thing, and `put`. Sideways it is always the place beside it. |
+| `jumps` | 2 | How high and far: `jump`. |
+| `climbs` | 0 | How many levels it walks up in a step: `walk`. |
+| `throws` | 10 | The most power it throws with: `throw`. |
+
+A stage says what is not as usual, for all of them, and a role for its own; the role counts before the
+stage. All are whole numbers, or a function of the settings that gives one:
+
+```ts
+abilities: { sees: 4, hears: chosen => chosen.hears },
+roles: {
+  climber: { title: 'Climber', least: 1, most: 7 },
+  scout: { title: 'Scout', least: 1, most: 1, abilities: { sees: 8 } },
+},
+```
+
+A rule and a verb read them on the jackling, as they are now, and change them as facts: `me.reaches`,
+`me.set({ jumps: 1 })` while it is tired, `me.set({ jumps: null })` for what it was. The record has them as
+facts of each jackling. No jackling is told of them: a verb that is too much for one says so, with its own
+number. What a verb says to an AI has the jackling's number where it says `{throws}`. A creature has
+`abilities` of its own: a rabbit has `{ climbs: 1 }`.
 
 ## Verbs
 
