@@ -35,7 +35,7 @@ export type CameraMove = keyof typeof CAMERA_MOVES;
 /** The one list of the roles words on screen play, and of how they come in: what a film's maker is told, what a film
  *  may hold and what a player shows. Each role's `effect` is how it comes in when the film says nothing of it. */
 export const WORD_ROLES = {
-  caption: { tells: 'big words over the picture, nothing darkened behind them: where and when we are ("Ten minutes earlier", "An hour later, on the other side"); "at": "corner" (as it is without) or "centre"', effect: 'fade' },
+  caption: { tells: 'big words over the picture, nothing darkened behind them: where and when we are; "at": "corner" (as it is without) or "centre"', effect: 'fade' },
   narration: { tells: 'your own voice as the narrator, large in the lower part of the picture: what the pictures cannot say', effect: 'fade' },
   sequence: { tells: 'a longer sentence cut into "parts" (2 to 6), shown one after another, so the viewer reads it part by part: what the picture cannot show, told before it is needed', effect: 'type' },
   headline: { tells: 'a few words, large over the middle of the picture, for the few moments the film turns on: a result, a twist, a count ("Two left.", "The wrong one is out.")', effect: 'zoom' },
