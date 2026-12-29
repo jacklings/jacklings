@@ -268,7 +268,7 @@ from what your stage says of its looks, as data. The types are in
   Its look also names the facts that the light, the sky, the sea and the weather are drawn from:
   `light`, 0 (night) to 1 (full day); `sky`, a colour; `sea`, how many levels it rose; and `weather`,
   the name of an effect that `falls`, for as long as the fact says so. `look: { light: 'light' }` with
-  `stage.set({ light: 0.3 })` makes it dusk. `@jacklings/weather` brings its own.
+  `stage.set({ light: 0.3 })` makes it dusk.
 
 - **Verbs** have a `look`: an `icon` from [lucide.dev](https://lucide.dev) or one of Jacklings' own (`stage`,
   `scene`, `lens`, `jackpack`, `jackling`, `project`), which argument holds
