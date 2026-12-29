@@ -11,6 +11,12 @@ export interface Notice { name: string; version: string; licence: string; text: 
 
 interface About { name: string; version: string; license?: string; author?: string | { name: string } }
 
+/** The sounds of the player (src/sounds), which are of no package. */
+export const SOUND_NOTICES: Notice[] = [{
+  name: 'ESE - WHOOSH - EPIC - Sword Smith', version: '(freesound 475893)', licence: 'CC0-1.0',
+  text: 'A sound by EpicSoundEffects: https://freesound.org/s/475893/\nGiven to the public domain under Creative Commons CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/\nShortened, and made an MP3.',
+}];
+
 const PERMISSIVE = ['MIT', 'MIT-0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'Apache-2.0', 'BlueOak-1.0.0', 'Python-2.0', 'Zlib', 'CC0-1.0', 'Unlicense'];
 const OURS = '@jacklings/';
 /** Where one of our packages keeps the notices of what is built into it, in its folder. */

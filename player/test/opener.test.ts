@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { EMPTY_STAGE } from '@jacklings/scene';
 import { LEAVES, motion, moved } from '../src/motion.ts';
-import { LINE_SECONDS, OPENER_LINES, Opening, PRESENTS_SECONDS, picturesOf } from '../src/opener.ts';
+import { LINE_SECONDS, OPENER_LINES, Opening, OPENS, PRESENTS_SECONDS, picturesOf } from '../src/opener.ts';
 
 const ABOUT = 'What do AIs do when they wake up hungry on an island together? Share the apples, or set it all on fire? Find out at Orchard.';
 const TEASER = 'Hungry AIs on an island. Who shares?';
@@ -74,13 +74,15 @@ test('a scene played from its beginning opens: Jacklings presents, then its line
   opening.put(true);
   assert.equal(opening.shows, false, 'it waits until the scene plays');
   opening.play(bundle);
-  assert.deepEqual(opening.showing(), { shows: 'presents', seconds: PRESENTS_SECONDS, since: 0 });
-  opening.tick(0.5);
+  assert.deepEqual(opening.showing(), { shows: 'presents', seconds: PRESENTS_SECONDS, since: OPENS });
+  opening.tick(0.5 - OPENS);
   opening.play(bundle);
   assert.equal(opening.showing()!.since, 0.5, 'paused and played on, it goes on where it was');
   for (const picture of picturesOf(bundle).slice(1)) {
     next(opening);
-    assert.deepEqual(opening.showing(), { ...picture, since: 0 });
+    const { since, ...showing } = opening.showing()!;
+    assert.deepEqual(showing, picture);
+    assert.ok(Math.abs(since - 0.5) < 1e-9, 'time that is over the one before is not lost');
   }
   next(opening);
   opening.play(bundle);

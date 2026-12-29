@@ -2,7 +2,7 @@
 // read, and leaves fast, blurred out over the screen. All of it follows from the seconds it has shown.
 
 /** Seconds it takes to come, and to leave. */
-const COMES = 0.12;
+export const COMES = 0.12;
 export const LEAVES = 0.25;
 const GROWN = 1.06, OUT = 1.9;
 /** How far it is blurred as it is gone, in hundredths of the picture's width. */

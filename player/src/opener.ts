@@ -4,7 +4,8 @@
 
 import type { Bundle } from '@jacklings/scene';
 import type { By } from './maker.ts';
-import { LEAVES } from './motion.ts';
+import { COMES, LEAVES } from './motion.ts';
+import { SOUNDS, type Cue } from './sounds.ts';
 
 /** What this is, said to anyone who has never seen a scene, a line at a time. */
 export const OPENER_LINES = ['Real AIs. Left alone.', 'What will they do?'] as const;
@@ -29,12 +30,32 @@ export function picturesOf(bundle: Pick<Bundle, 'stage'>, by?: By): Picture[] {
   return [{ shows: 'presents', seconds: PRESENTS_SECONDS }, ...by ? [{ shows: 'whose', by, seconds: read(WHOSE_WORDS) } as const] : [], ...OPENER_LINES.map(line), ...teaser ? [line(teaser)] : []];
 }
 
+/** The whoosh each picture comes with, in seconds: the swell heard before it lands, then how long it is heard and dies away. */
+const WHOOSH = { swell: 0.36, seconds: 1.4, fades: 0.7, level: 0.5 } as const;
+
+/** Where the opener's clock begins: before its first picture, as its whoosh swells. */
+export const OPENS = COMES - WHOOSH.swell;
+
+/** Each picture's whoosh: it swells while the picture before leaves, and is loudest as the words are there. The last one rings out to the opener's end. */
+export function cuesOf(pictures: readonly Picture[]): Cue[] {
+  const { lands, seconds: whole } = SOUNDS.whoosh, from = lands - WHOOSH.swell, end = pictures.reduce((sum, one) => sum + one.seconds, 0);
+  let comes = 0;
+  return pictures.map((picture, index) => {
+    const at = comes + OPENS, last = index === pictures.length - 1;
+    comes += picture.seconds;
+    const seconds = last ? Math.min(end - at, whole - from) : WHOOSH.seconds;
+    return { sound: 'whoosh', at, from, seconds, fades: last ? seconds - WHOOSH.fades : WHOOSH.fades, level: WHOOSH.level };
+  });
+}
+
 /** Whether the opener shows, and how far it is. */
 export class Opening {
-  /** The pictures still to show, the first showing now; none while it does not show. */
+  /** None while it does not show. */
   private pictures: Picture[] = [];
-  /** Seconds the first has shown. */
-  private since = 0;
+  /** What is heard with them, on the opener's clock. */
+  cues: readonly Cue[] = [];
+  /** The opener's clock: seconds since its first picture came, less than 0 before it. */
+  time: number = OPENS;
   /** Whether the scene waits at its beginning: played from there, it opens. */
   private waits = false;
 
@@ -45,7 +66,7 @@ export class Opening {
   /** The scene is put somewhere, at its beginning or elsewhere: an opener that shows gives way. */
   put(atBeginning: boolean): void {
     this.waits = atBeginning;
-    this.pictures = [];
+    this.skip();
   }
 
   /** The scene plays from where it was put. */
@@ -53,25 +74,29 @@ export class Opening {
     if (!this.waits) return;
     this.waits = false;
     this.pictures = picturesOf(bundle, by);
-    this.since = 0;
+    this.cues = cuesOf(this.pictures);
+    this.time = OPENS;
   }
 
   /** Time passes. */
   tick(passed: number): void {
     if (!this.shows) return;
-    this.since += passed;
-    if (this.since < this.pictures[0]!.seconds) return;
-    this.pictures.shift();
-    this.since = 0;
+    this.time += passed;
+    if (!this.showing()) this.skip();
   }
 
   skip(): void {
     this.pictures = [];
+    this.cues = [];
   }
 
   /** The picture showing now, and how far it is; null while it does not show. */
   showing(): Picture & { since: number } | null {
-    const picture = this.pictures[0];
-    return picture ? { ...picture, since: this.since } : null;
+    let since = this.time;
+    for (const picture of this.pictures) {
+      if (since < picture.seconds) return { ...picture, since };
+      since -= picture.seconds;
+    }
+    return null;
   }
 }

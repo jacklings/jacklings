@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(import.meta.dirname, '..'), PORT = Number(process.env.PORT ?? 8770);
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.jacky': 'application/octet-stream',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg', '.jacky': 'application/octet-stream',
 };
 /** Only these are served, so nothing else of the folder is. */
 const SERVED = ['examples', 'dist', 'player.css'];

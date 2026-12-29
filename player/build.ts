@@ -1,15 +1,16 @@
 // Builds the package into dist/: the player as one module, with three.js left for the page to bring,
 // the `./file` and `./shared` entries for servers, `./portrait` and `./brands` for pages (the player takes its brands from there), and `./files` for what writes files and starts programs in Node.js. Record, looks, scene and host's reading of shared files are built in.
+// The player's sounds go beside it, in sounds/.
 // First it copies the Lobe Icons marks that brands.ts names into src/marks.json. Beside the modules it writes the licences
 // of what is built in (notices.ts): as data, and as the text each module points to.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { build, type Plugin } from 'esbuild';
 import { BRANDS } from './src/brands.ts';
-import { asText, filesBuiltIn, noticesOf, NOTICES } from './src/notices.ts';
+import { asText, filesBuiltIn, noticesOf, NOTICES, SOUND_NOTICES, together } from './src/notices.ts';
 
 const HERE = import.meta.dirname, DIST = join(HERE, 'dist'), TYPES = join(DIST, 'types');
 const BUILT_IN: Record<string, string> = {
@@ -37,7 +38,8 @@ const { metafile } = await build({
   legalComments: 'none', footer: { js: '/*! For license information please see player.js.LEGAL.txt */' },
 });
 await build({ entryPoints: ['notices.ts', 'files.ts'].map(name => join(HERE, 'src', name)), outdir: DIST, bundle: true, platform: 'node', format: 'esm', target: 'node24' });
-const notices = noticesOf([...filesBuiltIn(metafile, HERE), join(ICONS, 'package.json')]);
+cpSync(join(HERE, 'src', 'sounds'), join(DIST, 'sounds'), { recursive: true });
+const notices = together(noticesOf([...filesBuiltIn(metafile, HERE), join(ICONS, 'package.json')]), SOUND_NOTICES);
 writeFileSync(join(HERE, NOTICES), JSON.stringify(notices));
 writeFileSync(join(DIST, 'player.js.LEGAL.txt'), asText(notices));
 execFileSync(process.execPath, [join(dirname(require.resolve('typescript/package.json')), 'bin', 'tsc'), '-p', join(HERE, 'tsconfig.build.json')], { stdio: 'inherit' });

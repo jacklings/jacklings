@@ -189,6 +189,8 @@ export class Player {
       this.tick(passed);
     };
     requestAnimationFrame(tick);
+    // Unseen it stands still, and goes on from there.
+    document.addEventListener('visibilitychange', () => { before = performance.now(); }, { signal: this.closing.signal });
   }
 
   get about(): About | null { return this.bundle?.about ?? null; }
@@ -477,6 +479,7 @@ export class Player {
   private tick(passed: number): void {
     const filming = this.playing && this.active;
     this.sound.play(filming && !document.hidden);
+    this.drawn.changed('sound', String(this.sound.heldBack), () => this.drawSound());
     if (this.filming !== filming) this.theatre.film(this.filming = filming);
     const about = this.bundle?.about;
     this.theatre.pace = 1;
@@ -496,6 +499,7 @@ export class Player {
       else this.goal = this.held(Math.min(this.goal + passed * pace, this.whole()));
       if (this.goal >= this.whole() && !this.going()) this.playing = this.live = false;
     }
+    this.sound.follow(this.opening.cues, this.opening.time);
     if (this.ease(passed) || this.playing || this.going()) this.drawMoment();
   }
 
@@ -684,9 +688,9 @@ export class Player {
   }
 
   private drawSound(): void {
-    const b = this.bits.sound, mode = this.sound.mode;
-    b.replaceChildren(icon(mode === 'babble' ? 'audio-lines' : mode === 'speech' ? 'speech' : 'volume-x'));
-    b.title = mode === 'babble' ? 'Sound: babble and music (next: voices read the lines)' : mode === 'speech' ? 'Sound: voices read the lines, with music (next: mute)' : 'Sound off (next: babble and music)';
+    const b = this.bits.sound, { mode, heldBack } = this.sound;
+    b.replaceChildren(icon(heldBack ? 'volume-x' : mode === 'babble' ? 'audio-lines' : mode === 'speech' ? 'speech' : 'volume-x'));
+    b.title = heldBack ? 'Your browser keeps the sound off until you click: click to hear it' : mode === 'babble' ? 'Sound: babble and music (next: voices read the lines)' : mode === 'speech' ? 'Sound: voices read the lines, with music (next: mute)' : 'Sound off (next: babble and music)';
     b.setAttribute('aria-label', b.title);
   }
 
@@ -809,6 +813,7 @@ export class Player {
       b.speed.textContent = `${this.speed}×`;
     };
     b.sound.onclick = () => {
+      if (this.sound.heldBack) return this.sound.release();
       this.sound.mode = VOICES[(VOICES.indexOf(this.sound.mode) + 1) % VOICES.length]!;
       try { localStorage.setItem(SOUND_KEY, this.sound.mode); } catch { /* it is not kept */ }
       this.drawSound();

@@ -26,7 +26,7 @@ Before a scene plays from its beginning, also when one goes back there, the play
 presents the scene, then whose it is, where a name is given, then what this is in two lines, then its stage's teaser, one
 at a time, some 8 to 10 seconds in all. "Skip", any
 key or a click passes it. It is the viewer's alone: nothing of it is in the scene, and it never shows where playback
-starts elsewhere or follows a scene live. A small "Made with Jacklings" stands over every scene, and a film ends
+starts elsewhere or follows a scene live. Each of its pictures comes with a whoosh, unless the sound is off. A small "Made with Jacklings" stands over every scene, and a film ends
 with it, after its credits.
 
 `load(scene, { by: { name: 'Mia' } })` names who published the scene, in the opener and under that last "Made with
@@ -53,6 +53,10 @@ A page that says which AI played, and shows no scene, takes `@jacklings/player/b
 `brand(maker, title)` gives its title, and `logo(maker, title, size)` its logo as an element; it brings no three.js. Where a page
 names the licences of what it holds, `MARKS_NOTICE` belongs there too.
 
+The player's sounds are files beside it (`dist/sounds`), fetched when one is first to be heard. It finds them from its own address
+(`new URL(…, import.meta.url)`), which Vite, Rollup and webpack follow; with another bundler, copy the folder beside the built script.
+Without them the player is silent there, nothing else.
+
 The licences of what is built into the player are in `dist/player.js.LEGAL.txt`. A build that bundles the player adds them to
 its own with `@jacklings/player/notices`, which runs in Node.js: `noticesOf(files)` gives the licences of the packages
 the files it bundled are of, and refuses one that is not permissive; `asText` makes one text of them.
@@ -76,4 +80,5 @@ or dropped on it.
 
 The AI brand marks come from [Lobe Icons](https://github.com/lobehub/lobe-icons) by LobeHub, under the
 MIT License, Copyright (c) 2023 LobeHub; the text is in `dist/player.js.LEGAL.txt`.
+The whoosh in the opener is [ESE - WHOOSH - EPIC - Sword Smith](https://freesound.org/s/475893/) by EpicSoundEffects, CC0 1.0.
 The names and logos of the AIs belong to their owners. Jacklings is not affiliated with them or endorsed by them: they are shown only to say which AI played.

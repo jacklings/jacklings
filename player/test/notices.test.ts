@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { MARKS_NOTICE } from '../src/marks.ts';
-import { asText, filesBuiltIn, noticesOf, NOTICES, readNotices, together } from '../src/notices.ts';
+import { asText, filesBuiltIn, noticesOf, NOTICES, readNotices, together, SOUND_NOTICES } from '../src/notices.ts';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'notices-'));
 /** A package installed, by its files; answers a file of it. */
@@ -50,9 +50,9 @@ test('of what esbuild read, only what it wrote counts', () => {
   assert.deepEqual(filesBuiltIn({ outputs: { 'a.js': { inputs: { 'in.js': { bytesInOutput: 3 }, 'shaken.js': { bytesInOutput: 0 } } } } }, '/x'), [join('/x', 'in.js')]);
 });
 
-test('the player as built brings the full licences of the icons and the marks in it', () => {
+test('the player as built brings the full licences of the icons, the marks and the sounds in it', () => {
   const folder = join(import.meta.dirname, '..'), notices = readNotices(join(folder, NOTICES)), text = readFileSync(join(folder, 'dist', 'player.js.LEGAL.txt'), 'utf8');
-  assert.deepEqual(notices.map(one => one.name), ['@lobehub/icons-static-svg', 'lucide']);
+  assert.deepEqual(notices.map(one => one.name), ['@lobehub/icons-static-svg', ...SOUND_NOTICES.map(one => one.name), 'lucide']);
   assert.equal(text, asText(notices));
   for (const [where, said] of [['its licences', text], ['its README', readFileSync(join(folder, 'README.md'), 'utf8')]] as const) assert.ok(said.includes(MARKS_NOTICE), `${where} say whose the marks are`);
   assert.match(text, /Copyright © 2023 LobeHub\n\nPermission is hereby granted/);

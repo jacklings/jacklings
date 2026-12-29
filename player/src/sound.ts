@@ -1,12 +1,16 @@
 // Sound for watching a scene without reading all of it: each jackling babbles in a voice of its own
-// (or the browser speaks its words), over quiet music. Web Audio and the browser's speech, no files.
+// (or the browser speaks its words), over quiet music, made with Web Audio and the browser's speech; and the
+// player's own sounds (sounds.ts), in the same audio.
 
 import type { Loudness } from '@jacklings/looks';
+import { Cues, type Cue } from './sounds.ts';
 
 export const VOICES = ['babble', 'speech', 'mute'] as const;
 export type Voice = typeof VOICES[number];
 
 const VOLUME = 0.5;
+/** Milliseconds the browser gets to start the audio, before it counts as held back. */
+const STARTS = 300;
 const MUSIC = 0.12;
 const SYLLABLE = 0.085;
 const BABBLE_MOST = 3;
@@ -33,6 +37,8 @@ export class Sound {
   private next = 0;
   private bar = 0;
   private heard: AudioScheduledSourceNode[] = [];
+  private readonly cues = new Cues();
+  private asked = 0;
   private voices = new Map<number, { voice: SpeechSynthesisVoice | null; pitch: number }>();
 
   constructor(voice: Voice = 'babble') { this.voice = voice; }
@@ -41,7 +47,7 @@ export class Sound {
   set mode(voice: Voice) {
     this.voice = voice;
     this.hush();
-    if (this.playing && voice !== 'mute') this.wake();
+    if (this.playing && voice !== 'mute') this.start();
     this.music();
   }
 
@@ -49,10 +55,23 @@ export class Sound {
     if (playing !== this.playing) {
       this.playing = playing;
       if (!playing) this.hush();
-      else if (this.voice !== 'mute') this.wake();
+      else if (this.voice !== 'mute') this.start();
       this.music();
     }
     if (playing && this.voice !== 'mute') this.compose();
+  }
+
+  /** The browser holds the sound back until the page is clicked or a key is pressed: it plays silent. */
+  get heldBack(): boolean {
+    return this.playing && this.voice !== 'mute' && this.context !== null && this.context.state !== 'running' && performance.now() - this.asked > STARTS;
+  }
+
+  /** Asks the browser again, now that something was pressed. */
+  release(): void { this.wake(); }
+
+  /** Sounds on a clock that is at `time`, while it plays. */
+  follow(cues: readonly Cue[], time: number): void {
+    if (this.playing && this.voice !== 'mute' && this.context) this.cues.follow(cues, time, this.out!);
   }
 
   say(place: number, text: string, loudness?: Loudness, fast = 1): void {
@@ -79,7 +98,13 @@ export class Sound {
   hush(): void {
     for (const node of this.heard) try { node.stop(); } catch { /* it had stopped */ }
     this.heard = [];
+    this.cues.stop();
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  }
+
+  private start(): void {
+    this.asked = performance.now();
+    this.wake();
   }
 
   private wake(): boolean {
@@ -93,7 +118,7 @@ export class Sound {
       this.musicOut.gain.value = 0;
       this.musicOut.connect(this.out);
     }
-    if (this.context.state === 'suspended') void this.context.resume();
+    if (this.context.state !== 'running') void this.context.resume();
     return true;
   }
 
