@@ -23,10 +23,14 @@ whole record (one of several, where there are several), tables in the panel, and
 few words.
 
 Before a scene plays from its beginning, also when one goes back there, the player shows its opener: Jacklings
-presents the scene, then what this is, then its stage's teaser, one at a time, some 6 seconds in all. "Skip", any
+presents the scene, then what this is in two lines, then its stage's teaser, one at a time, some 8 seconds in all. "Skip", any
 key or a click passes it. It is the viewer's alone: nothing of it is in the scene, and it never shows where playback
 starts elsewhere or follows a scene live. A small "Made with Jacklings" stands over every scene, and a film ends
 with it, after its credits.
+
+`load(scene, { by: { name: 'Mia' } })` names who published the scene, in the opener and under that last "Made with
+Jacklings". The page says it, since a scene never does; without it, nobody is named. It is shown as plain text, in one
+line, cut where it is too long.
 
 The page can play and pause it with `play()` and `pause()`; `onPlay` and `onStop` say when it starts and stops, also at its
 end, from where `play()` starts over.

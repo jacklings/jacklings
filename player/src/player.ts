@@ -9,9 +9,10 @@ import { Announcements } from './announcements.ts';
 import { billed, jacklingsIn, type Billed, type JacklingShown } from './jacklings.ts';
 import { Conversation } from './conversation.ts';
 import { Drawn, button, clock, el } from './dom.ts';
-import { comes, FilmWords, shownNode } from './film-words.ts';
+import { FilmWords, shownNode } from './film-words.ts';
 import { FullScreen } from './full-screen.ts';
-import { madeWith, presents } from './maker.ts';
+import { madeWith, presents, type By } from './maker.ts';
+import { moved } from './motion.ts';
 import { BEGINNING, Opening } from './opener.ts';
 import { icon } from './icons.ts';
 import { Panel } from './info/panel.ts';
@@ -88,6 +89,7 @@ export class Player {
   private layered = 0;
 
   private bundle: Bundle | null = null;
+  private by: By | undefined;
   private playback = new Playback();
   private stage: ReturnType<typeof staging> = staging(NO_LOOKS, []);
   private staged: Staged | null = null;
@@ -234,10 +236,12 @@ export class Player {
     this.drawMoment();
   }
 
-  /** With `moment` (seconds) it starts there; else a running scene is followed live and a finished one waits at its start. */
-  load(bundle: Bundle, { moment, play = false }: { moment?: number; play?: boolean } = {}): void {
+  /** With `moment` (seconds) it starts there; else a running scene is followed live and a finished one waits at its start.
+   *  `by`: who published it, named before it and after its film. */
+  load(bundle: Bundle, { moment, play = false, by }: { moment?: number; play?: boolean; by?: By } = {}): void {
     this.active = true;
     this.bundle = bundle;
+    this.by = by;
     this.heard = performance.now();
     this.playback = new Playback();
     this.playback.jacklings = bundle.jacklings;
@@ -605,7 +609,7 @@ export class Player {
     const shot = on ? shots[this.shot] : undefined, card = shot?.shot === 'card' ? shot : undefined, take = shot?.shot === 'take' ? shot : undefined;
     const credit = on ? credits.get(this.shot) : undefined, since = shot ? this.screen - shot.start : 0, lasts = shot ? Math.max(shot.end - shot.start, 0.001) : 1;
     this.drawn.changed('film', String(on), () => this.view.classList.toggle('film', on));
-    if (this.words.draw({ bundle, layer: this.chosen, film: this.chosen?.shows.film, lines: this.playback.lines, starring: on ? this.starring() : [], shot, at: this.shot, since, credit,
+    if (this.words.draw({ bundle, by: this.by, layer: this.chosen, film: this.chosen?.shows.film, lines: this.playback.lines, starring: on ? this.starring() : [], shot, at: this.shot, since, credit,
                           met: take ? introduced.get(this.shot) : undefined })) this.drawBeside();
     const told = card || credit ? [] : this.announcements.at(this.playback.lines, bundle.looks, this.now);
     this.announcements.draw(told);
@@ -698,13 +702,13 @@ export class Player {
     this.bits.full.title = full ? 'Leave the full screen (F)' : 'Full screen (F)';
   }
 
-  /** The opener over the stage, while it shows: the picture that shows now, as it comes in. */
+  /** The opener over the stage, while it shows: the picture that shows now, as it moves. */
   private drawOpener(): void {
     const showing = this.opening.showing();
     this.openerNode.hidden = !showing;
     this.drawn.changed('opener', showing ? `${showing.shows} ${showing.shows === 'line' ? showing.text : ''}` : '', () =>
-      this.opener.words.replaceChildren(...!showing ? [] : [showing.shows === 'presents' ? presents() : shownNode({ of: { role: 'headline' }, text: showing.text, effect: 'fade' })]));
-    if (showing) comes(this.opener.words.firstElementChild as HTMLElement, 'fade', '', showing.since, showing.seconds);
+      this.opener.words.replaceChildren(...!showing ? [] : [showing.shows === 'presents' ? presents(showing.by) : shownNode({ of: { role: 'headline' }, text: showing.text, effect: 'fade' })]));
+    if (showing) moved(this.opener.words.firstElementChild as HTMLElement, showing.since, showing.seconds);
   }
 
   /** The scene is put at its beginning or elsewhere; where it plays, it plays on from there. */
@@ -714,7 +718,7 @@ export class Player {
   }
 
   private open(): void {
-    if (this.playing && this.bundle) this.opening.play(this.bundle);
+    if (this.playing && this.bundle) this.opening.play(this.bundle, this.by);
     this.drawOpener();
   }
 

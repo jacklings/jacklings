@@ -3,19 +3,66 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { EMPTY_STAGE } from '@jacklings/scene';
-import { OPENER_LINE, Opening, PRESENTS_SECONDS, picturesOf } from '../src/opener.ts';
+import { LEAVES, motion, moved } from '../src/motion.ts';
+import { LINE_SECONDS, OPENER_LINES, Opening, PRESENTS_SECONDS, picturesOf } from '../src/opener.ts';
 
 const ABOUT = 'What do AIs do when they wake up hungry on an island together? Share the apples, or set it all on fire? Find out at Orchard.';
 const TEASER = 'Hungry AIs on an island. Who shares?';
 const bundle = { stage: { ...EMPTY_STAGE, card: { title: 'Orchard', about: ABOUT, teaser: TEASER } } };
-test('one thing at a time: Jacklings presents, what this is, and the teaser of the scene\'s stage', () => {
-  assert.deepEqual(picturesOf(bundle).map(one => one.shows === 'line' ? one.text : one.shows), ['presents', OPENER_LINE, TEASER]);
-  assert.deepEqual(picturesOf({ stage: EMPTY_STAGE }).length, 2, 'a stage without a teaser');
+test('one thing at a time: Jacklings presents, what this is line by line, and the teaser of the scene\'s stage', () => {
+  assert.deepEqual(picturesOf(bundle).map(one => one.shows === 'line' ? one.text : one.shows), ['presents', ...OPENER_LINES, TEASER]);
+  assert.deepEqual(picturesOf({ stage: EMPTY_STAGE }).length, 1 + OPENER_LINES.length, 'a stage without a teaser');
 });
 
 test('each shows long enough to be read, and all of it is over soon', () => {
   const pictures = picturesOf(bundle), all = pictures.reduce((sum, one) => sum + one.seconds, 0);
-  assert.ok(pictures.every(one => one.seconds >= 1.5) && all < 7, String(all));
+  for (const one of pictures) if (one.shows === 'line') assert.equal(one.seconds, LINE_SECONDS.itself + LINE_SECONDS.word * one.text.split(' ').length + LEAVES);
+  assert.ok(pictures.every(one => one.seconds >= 1.4) && all < 8.5, String(all));
+});
+
+test('who published the scene is named as Jacklings presents it, with the time to read it, and only where a name is given', () => {
+  const [named, ...lines] = picturesOf(bundle, { name: 'Mia' }), [unnamed, ...same] = picturesOf(bundle);
+  assert.ok(named?.shows === 'presents' && named.by?.name === 'Mia' && named.seconds > PRESENTS_SECONDS + 0.5);
+  assert.deepEqual(unnamed, { shows: 'presents', seconds: PRESENTS_SECONDS });
+  assert.deepEqual(lines, same);
+});
+
+test('words are there at once, grow slowly and stay sharp while they are read, and leave fast, blurred out', () => {
+  const seconds = 2.25, at = (since: number) => motion(since, seconds), read = seconds - LEAVES;
+  assert.deepEqual(at(0), { opacity: 0, scale: 1, blur: 0 });
+  assert.equal(at(0.15).opacity, 1);
+  assert.ok(at(0.3).scale < 1.005, 'hardly moving while the eye finds them');
+  for (let since = 0.15; since < read; since += 0.1) {
+    const now = at(since), next = at(Math.min(since + 0.1, read));
+    assert.deepEqual([now.opacity, now.blur], [1, 0]);
+    assert.ok(next.scale > now.scale && next.scale <= 1.0601);
+  }
+  const leaving = at(read + LEAVES / 2);
+  assert.ok(leaving.opacity === 0.5 && leaving.blur > 1 && leaving.scale > 1.2);
+  assert.equal(at(seconds).opacity, 0);
+  assert.deepEqual(at(1), at(1), 'the same at the same second');
+});
+
+test('what stays does not leave, and with less motion words only come and go', () => {
+  assert.deepEqual(motion(4, 4, { stays: true }), { opacity: 1, scale: 1.06, blur: 0 });
+  for (const since of [0.2, 1, 2.1]) {
+    const { scale, blur } = motion(since, 2.25, { still: true });
+    assert.deepEqual([scale, blur], [1, 0]);
+  }
+  assert.equal(motion(2.25, 2.25, { still: true }).opacity, 0);
+});
+
+test('drawn, words follow what the viewer asked their system for', () => {
+  const drawn = (reduced: boolean) => {
+    Object.assign(globalThis, { matchMedia: () => ({ matches: reduced }) });
+    const node = { style: {} } as HTMLElement;
+    moved(node, 2.1, 2.25);
+    return node.style;
+  };
+  assert.match(drawn(false).transform, /^scale\(1\.\d+\)$/);
+  assert.match(drawn(false).filter, /^blur\(/);
+  assert.deepEqual([drawn(true).transform, drawn(true).filter], ['', '']);
+  assert.equal(drawn(true).opacity, drawn(false).opacity);
 });
 
 /** Plays the opener on to its next picture. */

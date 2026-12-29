@@ -6,7 +6,8 @@ import type { Line } from '@jacklings/record';
 import type { Billed } from './jacklings.ts';
 import { Drawn, el } from './dom.ts';
 import { withFilmFirst } from './layers.ts';
-import { farewell } from './maker.ts';
+import { farewell, type By } from './maker.ts';
+import { moved } from './motion.ts';
 import type { Credit } from './screening.ts';
 
 const VOICES: Record<Spoken['kind'], string> = { thinks: 'thinks', writes: 'writes', says: 'says', answers: 'answers' };
@@ -17,6 +18,7 @@ const IN = 0.6, OUT = 0.35, TYPED = 28;
 
 export interface Screened {
   bundle: Bundle;
+  by: By | undefined;
   layer: Layer | undefined;
   film: Film | undefined;
   lines: readonly Line[];
@@ -47,19 +49,20 @@ export class FilmWords {
     this.drawn.forget();
   }
 
-  draw({ bundle, layer, film, lines, starring, shot, at, since, credit, met }: Screened): boolean {
+  draw({ bundle, by, layer, film, lines, starring, shot, at, since, credit, met }: Screened): boolean {
     const card = shot?.shot === 'card' ? shot : undefined, take = shot?.shot === 'take' ? shot : undefined;
     const nameOf = (number: number) => memberOf(bundle.jacklings, number).name, colourOf = (number: number) => starring.find(one => one.number === number)?.look.colour ?? '';
-    let moved = false;
+    let anew = false;
     this.drawn.changed('card', card || credit ? String(at) : '', () => {
       this.card.hidden = !(card || credit);
       this.card.className = `card${credit ? ` ${credit.kind}` : ''}`;
-      this.card.replaceChildren(...credit ? credits(credit, bundle, layer, starring) : card ? [el('b', '', card.text), card.sub ? el('span', '', card.sub) : ''] : []);
+      this.card.replaceChildren(...credit ? credits(credit, bundle, by, layer, starring) : card ? [el('b', '', card.text), card.sub ? el('span', '', card.sub) : ''] : []);
       const who = credit?.kind === 'portrait' ? this.card.querySelector<HTMLElement>('.who') : null;
       this.beside = who && this.card.clientWidth ? 1 - who.offsetLeft / this.card.clientWidth : 0;
-      moved = true;
+      anew = true;
     });
     if (credit?.kind === 'roll' && shot) this.card.style.setProperty('--along', String(Math.min(1, Math.max(0, since / (shot.end - shot.start)))));
+    if (credit?.kind === 'maker' && shot) moved(this.card.firstElementChild as HTMLElement, since, shot.end - shot.start, true);
     const from = take?.voice ? lines[take.voice.step] : undefined, line = spoken(from, bundle.looks), who = from && 'who' in from ? from.who : undefined;
     const timed = take && shot ? wordsTimed(take.words, shot.end - shot.start) : [], showing = timed.findLast(one => one.from <= since);
     const narrated = showing?.of.role === 'narration';
@@ -86,7 +89,7 @@ export class FilmWords {
       this.introduction.replaceChildren(el('b', '', nameOf(met)), role ? el('span', '', role) : '');
       this.introduction.style.setProperty('--place', colourOf(met));
     });
-    return moved;
+    return anew;
   }
 }
 
@@ -115,12 +118,12 @@ export function comes(node: HTMLElement, effect: WordEffect, text: string, t: nu
   }
 }
 
-function credits(credit: Credit, bundle: Bundle, layer: Layer | undefined, starring: readonly Billed[]): HTMLElement[] {
+function credits(credit: Credit, bundle: Bundle, by: By | undefined, layer: Layer | undefined, starring: readonly Billed[]): HTMLElement[] {
   const crew = () => el('dl', 'crew', ...crewOf(withFilmFirst(bundle, layer)).flatMap(([what, who]) => [el('dt', '', what), el('dd', '', who)]));
   const byline = (one: Billed) => el('small', '', [one.model, one.gone].filter(Boolean).join(' · '));
   if (credit.kind === 'opening') return [el('b', '', 'Starring'), el('span', '', named(bundle.about, withFilmFirst(bundle, layer).layers))];
   if (credit.kind === 'crew') return [crew()];
-  if (credit.kind === 'maker') return farewell();
+  if (credit.kind === 'maker') return [farewell(by)];
   if (credit.kind === 'roll') {
     const groups = [...new Set(starring.map(one => one.note?.group ?? ''))].sort((a, b) => Number(!a) - Number(!b));
     return [el('div', 'roll', ...groups.flatMap(group => [group ? el('h3', '', group) : '', ...starring.filter(one => (one.note?.group ?? '') === group).map(one => {

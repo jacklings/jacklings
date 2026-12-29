@@ -1,27 +1,32 @@
-// The opener: before a scene plays from its start, Jacklings presents it; then what this is, then its stage's teaser,
-// one at a time, as words on screen; then it plays. It is the viewer's, never the scene's: it comes every time a
+// The opener: before a scene plays from its start, Jacklings presents it; then what this is, line by line, then its stage's
+// teaser, one at a time, as words on screen; then it plays. It is the viewer's, never the scene's: it comes every time a
 // scene plays from there, also when one goes back to it.
 
 import type { Bundle } from '@jacklings/scene';
+import type { By } from './maker.ts';
+import { LEAVES } from './motion.ts';
 
-/** What this is, said to anyone who has never seen a scene. */
-export const OPENER_LINE = 'Real AIs. Nobody tells them what to do.';
-/** Seconds a line shows: to come and go, and for each of its words. They are short, so they pass faster than a film's. */
+/** What this is, said to anyone who has never seen a scene, a line at a time. */
+export const OPENER_LINES = ['Real AIs.', 'Nobody tells them what to do.'] as const;
+/** Seconds a line is read: to be caught, and for each of its words. They are short, so they pass faster than a film's. Then it leaves. */
 export const LINE_SECONDS = { itself: 0.7, word: 0.23 } as const;
 /** Seconds into a scene that still are its beginning, for one who goes back to it by hand. */
 export const BEGINNING = 1;
-/** Seconds Jacklings presents the scene, before the words. */
+/** Seconds Jacklings presents the scene, before the words, leaving included; the words that say whose scene it is come on top. */
 export const PRESENTS_SECONDS = 1.6;
 
 /** One picture of the opener: Jacklings presenting, or a line. */
-export type Picture = { shows: 'presents'; seconds: number } | { shows: 'line'; text: string; seconds: number };
+export type Picture = { shows: 'presents'; by?: By; seconds: number } | { shows: 'line'; text: string; seconds: number };
 
-const line = (text: string): Picture => ({ shows: 'line', text, seconds: LINE_SECONDS.itself + LINE_SECONDS.word * text.split(/\s+/).length });
+const line = (text: string): Picture => ({ shows: 'line', text, seconds: LINE_SECONDS.itself + LINE_SECONDS.word * text.split(/\s+/).length + LEAVES });
+/** "a scene by" and a name. */
+const WHOSE_WORDS = 4;
 
 /** The opener of a scene, one picture after another: Jacklings presents, what this is, the stage's teaser. */
-export function picturesOf(bundle: Pick<Bundle, 'stage'>): Picture[] {
+export function picturesOf(bundle: Pick<Bundle, 'stage'>, by?: By): Picture[] {
   const teaser = bundle.stage.card.teaser.trim();
-  return [{ shows: 'presents', seconds: PRESENTS_SECONDS }, line(OPENER_LINE), ...teaser ? [line(teaser)] : []];
+  const presents: Picture = { shows: 'presents', ...by && { by }, seconds: PRESENTS_SECONDS + (by ? WHOSE_WORDS * LINE_SECONDS.word : 0) };
+  return [presents, ...OPENER_LINES.map(line), ...teaser ? [line(teaser)] : []];
 }
 
 /** Whether the opener shows, and how far it is. */
@@ -44,10 +49,10 @@ export class Opening {
   }
 
   /** The scene plays from where it was put. */
-  play(bundle: Pick<Bundle, 'stage'>): void {
+  play(bundle: Pick<Bundle, 'stage'>, by?: By): void {
     if (!this.waits) return;
     this.waits = false;
-    this.pictures = picturesOf(bundle);
+    this.pictures = picturesOf(bundle, by);
     this.since = 0;
   }
 

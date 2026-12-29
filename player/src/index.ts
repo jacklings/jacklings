@@ -2,6 +2,7 @@
 // that shows scenes needs of their format.
 
 export { Player, type PlayerOptions } from './player.ts';
+export type { By } from './maker.ts';
 export type { More } from './info/shown.ts';
 export { brand, logo, makerOf, MARKS_NOTICE, MIND_BRANDS, type Brand } from './brands.ts';
 export { EXTENSION, FORMAT, isLive, pack, unpack, checkedBundle,
