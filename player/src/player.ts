@@ -743,6 +743,7 @@ export class Player {
     this.legend.hold(held);
     this.theatre.hold(held);
     if (!held) return;
+    this.notes.close();
     if (!this.directing) this.direct(true);
     if (this.following !== null) this.follow(null);
   }

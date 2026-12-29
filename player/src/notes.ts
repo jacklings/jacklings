@@ -32,7 +32,7 @@ export class Notes {
   private written = new Map<string, Author>();
   private read = 0;
   private drawn = '';
-  private reading: { cover: HTMLElement; from: HTMLElement | DOMRect } | null = null;
+  private reading: { cover: HTMLElement; shade: HTMLElement; big: HTMLElement; from: HTMLElement | DOMRect } | null = null;
 
   constructor(view: HTMLElement, on: { moment(t: number): void; toggled(): void }) {
     this.view = view;
@@ -90,7 +90,7 @@ export class Notes {
     const big = slip(text, this.written.get(text)), shade = el('div', 'shade'), cover = el('div', 'reading', shade, big);
     cover.onclick = () => this.close();
     this.view.append(cover);
-    this.reading = { cover, from };
+    this.reading = { cover, shade, big, from };
     shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: OPENING });
     big.animate([{ transform: over(from, big), opacity: 0.7 }, { transform: 'none', opacity: 1 }], { duration: OPENING, easing: 'cubic-bezier(.2, .9, .3, 1.15)' });
     if (from instanceof HTMLElement) from.style.visibility = 'hidden';
@@ -98,12 +98,12 @@ export class Notes {
 
   close(): void {
     if (!this.reading) return;
-    const { cover, from } = this.reading, [shade, big] = [...cover.children] as HTMLElement[];
+    const { cover, shade, big, from } = this.reading;
     this.reading = null;
     cover.style.pointerEvents = 'none';
-    const back = from instanceof DOMRect || (from.isConnected && from.offsetParent) ? { transform: over(from, big!), opacity: 0.7 } : { transform: 'scale(.6)', opacity: 0 };
-    shade!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSING, fill: 'forwards' });
-    void big!.animate([{ transform: 'none', opacity: 1 }, back], { duration: CLOSING, easing: 'ease-in', fill: 'forwards' }).finished.finally(() => {
+    const back = from instanceof DOMRect || (from.isConnected && from.offsetParent) ? { transform: over(from, big), opacity: 0.7 } : { transform: 'scale(.6)', opacity: 0 };
+    shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSING, fill: 'forwards' });
+    void big.animate([{ transform: 'none', opacity: 1 }, back], { duration: CLOSING, easing: 'ease-in', fill: 'forwards' }).finished.finally(() => {
       cover.remove();
       if (from instanceof HTMLElement && this.reading?.from !== from) from.style.visibility = '';
     });

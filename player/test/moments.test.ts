@@ -2,6 +2,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { Object3D } from 'three';
 import { NO_LOOKS, type Looks } from '@jacklings/looks';
 import { STAGE, sectioned, type Line, type Position } from '@jacklings/record';
 import { EMPTY_STAGE, FORMAT, jacklingLook, type Bundle, type Film } from '@jacklings/scene';
@@ -163,5 +164,27 @@ test('a film holds the camera: it is not offered and no hand moves it, nor carri
 
   player.seek(30);
   assert.deepEqual(offered(), [true, true, true, true], 'a moment sought in the record leaves the film');
+  player.close();
+});
+
+test('a film shows its stage only: a note on it is neither lit nor opened, and one that is open closes; in the whole scene it opens', () => {
+  const player = new Player(element()), theatre = player['theatre'], notes = player['notes'];
+  player.load(scene({ shots: [{ shot: 'take', from: 2, to: 11, seconds: 6 }] }));
+  const note = new Object3D();
+  note.userData.note = 'Come at dawn.';
+  theatre['pointedAt'] = () => ({ note });
+  const over = { clientX: 5, clientY: 5 } as PointerEvent;
+  const answers = () => {
+    theatre['pointer'] = over;
+    theatre['hover']();
+    theatre['pick'](over);
+    return [theatre['lit']?.object === note, theatre['labels'].domElement.style.cursor === 'pointer', notes.readingOne];
+  };
+  assert.deepEqual(answers(), [false, false, false]);
+  player.raw = true;
+  assert.deepEqual(answers(), [true, true, true]);
+  player.raw = false;
+  assert.equal(notes.readingOne, false);
+  assert.deepEqual(answers(), [false, false, false]);
   player.close();
 });

@@ -19,8 +19,8 @@ The player knows no shapes: every block, item and creature is drawn from the sha
 brings (`looks.shapes`), and a fact is shown by the effect the scene names for it
 (`looks.effects`). What lenses made of a scene, its layers, it shows where each belongs: words as
 the scene's name and summary, marks on the timeline and by jackling, a film to play instead of the
-whole record (one of several, where there are several; it holds the camera, which no hand moves
-meanwhile), tables in the panel, and long lines in a few words.
+whole record (one of several, where there are several; it holds the camera: meanwhile no hand
+moves it, and nothing on the stage answers the pointer), tables in the panel, and long lines in a few words.
 
 Before a scene plays from its beginning, also when one goes back there, the player shows its opener: Jacklings
 presents the scene, then what this is in two lines, then its stage's teaser, one at a time, some 8 seconds in all. "Skip", any
