@@ -238,8 +238,9 @@ export class CameraWork {
     if (this.shot && at.distanceTo(this.controls.target) < this.camera.position.distanceTo(this.controls.target) / 2) this.jolted = this.clock;
   }
 
-  jolt(): void {
-    this.jolted = this.clock;
+  /** `ago`: how many seconds ago it was hit. */
+  jolt(ago: number): void {
+    this.jolted = this.clock - ago;
     this.onWake(4);
   }
 

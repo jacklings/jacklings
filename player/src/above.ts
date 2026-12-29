@@ -9,7 +9,7 @@ export interface Above {
   said?: Pick<Spoken, 'text' | 'loudness'>;
   doing?: Icon;
   talks?: boolean;
-  act?: { tool: string; number: number; holds?: string; moves?: Move };
+  act?: { tool: string; number: number; t: number; holds?: string; moves?: Move };
 }
 
 const DOING_STAYS = 3, BUBBLE_STAYS = 12;
@@ -30,7 +30,7 @@ export function aboveAt(playback: Playback, looks: Looks, number: number, second
     if (last.has(who)) continue;
     last.add(who);
     const shown = actOf(looks, line);
-    if (line.type === 'act' && lately) of(who).act = { tool: line.tool, number: at, ...shown?.holds && { holds: shown.holds }, ...shown?.moves && playback.changed(at) && { moves: shown.moves } };
+    if (line.type === 'act' && lately) of(who).act = { tool: line.tool, number: at, t: line.t, ...shown?.holds && { holds: shown.holds }, ...shown?.moves && playback.changed(at) && { moves: shown.moves } };
     if (shown?.icon !== undefined && shown.words === undefined && (lately || resting(who))) of(who).doing = shown.icon;
   }
   for (const [who, above] of found) if (!Object.keys(above).length) found.delete(who);

@@ -217,9 +217,10 @@ the record, or a lens, find it useful?
   jackling said something, and the `told` lines say who heard it.
 - **Don't** write instructions for a screen, like `{ effect: 'sparkle', ms: 500 }`.
 - When nothing in the world changes but viewers should see something, show an **effect** by name:
-  `stage.effect('announcement', { text })`. Effects are only for the eye: the player draws them
-  while it plays forward, not when you jump along the timeline. Nothing a viewer needs to understand
-  the scene may live only in an effect.
+  `stage.effect('announcement', { text })`. One that goes on for a while says how long, `over` so many
+  seconds: `stage.effect('rain', { over: 60 })`. The player shows it at every moment of them, also when
+  one jumps there. Effects are only for the eye: nothing a viewer needs to understand the scene may
+  live only in an effect.
 
 ## Looks
 

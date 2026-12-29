@@ -1,0 +1,127 @@
+// What the stage shows at a moment is what the record has there, however playback came to it: played through, sought, cut to by a film.
+
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { NO_LOOKS, type Looks } from '@jacklings/looks';
+import { STAGE, sectioned, type Line, type Position } from '@jacklings/record';
+import { EMPTY_STAGE, FORMAT, jacklingLook, type Bundle, type Film } from '@jacklings/scene';
+import { element, frame } from './page.ts';
+
+const { Player } = await import('../src/player.ts');
+
+const DROPS = 20;
+const looks: Looks = {
+  ...NO_LOOKS, blocks: { grass: { colour: '#3a3' } }, acts: { hop: { moves: 'jump' } },
+  effects: { rain: { shows: [{ shows: 'falls', colour: '#9fb8d8', many: DROPS, speed: 14 }] }, cry: { shows: [{ shows: 'rises' }] } },
+};
+const RAIN = 20, LASTS = 30, WALK = 60, CRY = 70, HOP = 80, END = 100;
+const me = { what: 'jackling', id: 1 } as const;
+const waits = (t: number): Line => ({ t, type: 'act', who: 1, tool: 'wait', args: {} });
+const record: Line[] = [
+  { t: 0, type: 'start', stage: 'local/field', settings: {}, cast: [], saving: 'medium', minutes: 2, seed: 0, began: 0, things: [],
+    blocks: sectioned([0, 8].map(x => ({ what: 'block', kind: 'grass', at: [x, 0, -1] }))), phases: [{ kind: 'play' }] },
+  { t: 0, type: 'change', thing: STAGE, now: { phase: 'play' } },
+  { t: 1, type: 'enter', thing: { ...me, status: 'alive', at: [0, 0, 0] } },
+  waits(10),
+  { t: RAIN, type: 'effect', what: 'rain', over: LASTS },
+  waits(30), waits(40),
+  { t: WALK, type: 'change', thing: me, now: { at: [8, 0, 0] }, over: 8, path: Array.from({ length: 9 }, (_, x): Position => [x, 0, 0]) },
+  { t: CRY, type: 'effect', what: 'cry', at: [0, 0, 0], text: 'Oh!' },
+  { t: HOP, type: 'act', who: 1, tool: 'hop', args: {} },
+  { t: HOP, type: 'change', thing: me, now: { hopped: true }, of: 9 },
+  waits(END),
+];
+
+const scene = (film?: Film): Bundle => ({
+  format: FORMAT, about: { id: 'field', state: 'done' }, record, looks, stage: EMPTY_STAGE, usage: {},
+  jacklings: [{ number: 1, name: 'Ada', actor: 0, role: '', model: '', look: jacklingLook('Ada') }],
+  layers: film ? [{ lens: 'local/cut', title: 'Cut', build: '1', of: '', made: { at: 1 }, shows: { film } }] : [],
+} as unknown as Bundle);
+
+/** What is drawn now: how high the first drop and the words are, how far east the jackling is, how many seconds into its hop. */
+function drawn(player: InstanceType<typeof Player>) {
+  const theatre = player['theatre'], effects = theatre['effects'].object.children, figure = [...theatre['figures'].all.values()][0];
+  const hop = figure?.jack?.move;
+  return {
+    rain: effects.find(one => one.children.length === DROPS)?.children[0]!.position.y,
+    words: effects.find(one => 'isCSS2DObject' in one)?.position.y,
+    at: figure?.group.position.x, hop: hop ? (theatre['clock'] - hop.since) / 1000 : undefined,
+  };
+}
+
+function sought(t: number, from: number) {
+  const player = new Player(element());
+  player.load(scene(), { moment: from });
+  player.seek(t);
+  for (let i = 0; i < 200 && player['now'] !== t; i++) player['tick'](0.05);
+  assert.equal(player['now'], t);
+  const shows = drawn(player);
+  player.close();
+  return shows;
+}
+
+const near = (is: number | undefined, wanted: number) => assert.ok(is !== undefined && Math.abs(is - wanted) < 0.05, `${is} is not ${wanted}`);
+
+test('an effect that goes on is there wherever one jumps into it, from before and from after, and only there', () => {
+  for (const from of [0, 25, END]) {
+    for (const t of [RAIN - 1, RAIN + LASTS + 1]) assert.equal(sought(t, from).rain, undefined, `at ${t}, from ${from}`);
+    for (const t of [RAIN + 1, 35, RAIN + LASTS - 1]) assert.notEqual(sought(t, from).rain, undefined, `at ${t}, from ${from}`);
+  }
+});
+
+test('it is as far on as it would have come by then', () => {
+  near(sought(CRY + 1.25, END).words! - sought(CRY, END).words!, 0.5);
+  assert.equal(sought(CRY + 2.6, END).words, undefined);
+});
+
+test('one on its way is as far along it as the record has it, back at it, and an act as far on', () => {
+  near(sought(WALK + 4, END).at, 4.5);
+  near(sought(WALK + 9, END).at, 8.5);
+  near(sought(HOP + 0.2, END).hop, 0.2);
+});
+
+test('loaded in the middle of it and paused for longer than it lasts, the rain falls on', () => {
+  const player = new Player(element());
+  player.load(scene(), { moment: 30 });
+  const first = drawn(player).rain, theatre = player['theatre'];
+  assert.notEqual(first, undefined);
+  theatre['effects'].at(theatre['clock'] + LASTS * 2000 + 100);
+  assert.notEqual(drawn(player).rain, undefined);
+  assert.notEqual(drawn(player).rain, first);
+  player.close();
+});
+
+test('played through, the rain begins and ends with its lines', () => {
+  const player = new Player(element());
+  player.load(scene(), { moment: 5, play: true });
+  const rains = (until: number) => { while (player.at < until) player['tick'](0.1); return drawn(player).rain !== undefined; };
+  assert.deepEqual([RAIN - 1, RAIN + 1, RAIN + LASTS - 1, RAIN + LASTS + 1].map(rains), [false, true, true, false]);
+  player.close();
+});
+
+test('a film that cuts past the moment the rain began is filmed in the rain, and so is its poster', () => {
+  const player = new Player(element());
+  player.load(scene({ shots: [{ shot: 'take', from: 2, to: 3, seconds: 3 }, { shot: 'take', from: 5, to: 6, seconds: 3, cover: true }, { shot: 'take', from: 9, to: 11, seconds: 3 }] }), { play: true });
+  player['skipOpener']();
+  const seen: boolean[] = [];
+  for (let i = 0; i < 88; i++) {
+    player['tick'](0.1);
+    seen[player['shot']] = drawn(player).rain !== undefined;
+  }
+  assert.deepEqual(seen, [false, true, false]);
+  player.poster();
+  assert.notEqual(drawn(player).rain, undefined);
+  player.close();
+});
+
+test('its page plays and pauses it, and is told each time once', () => {
+  const said: string[] = [], player = new Player(element(), { onPlay: () => said.push('plays'), onStop: () => said.push('stops') });
+  player.load(scene(), { play: true });
+  frame();
+  player.pause();
+  player.pause();
+  player.play();
+  player.play();
+  player.close();
+  assert.deepEqual(said, ['plays', 'stops', 'plays', 'stops']);
+});

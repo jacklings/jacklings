@@ -41,9 +41,6 @@ export interface PlayerOptions {
   onPlay?: () => void;
   /** Playback stops: it was paused, or it is at its end. */
   onStop?: () => void;
-  /** It plays as a picture on a page about something else: silent, without controls or opener, and it takes no key and no
-   *  pointer, which goes to what is under it. The page plays and pauses it. */
-  picture?: boolean;
 }
 
 const EASE = 0.07;
@@ -69,7 +66,7 @@ export class Player {
     side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
   };
   private readonly theatre: Theatre;
-  private readonly sound: Sound;
+  private readonly sound = new Sound(remembered());
   private readonly conversation: Conversation;
   private readonly timeline: Timeline;
   private readonly legend = new Legend(body => this.pick(body));
@@ -107,6 +104,9 @@ export class Player {
   private now = 0;
   private gliding = false;
   private shown = -2;
+  private drawnAt = -Infinity;
+  /** The second last sought: up to it the record is passed over, not played. */
+  private sought = -Infinity;
   private shownAbove = '';
   private plays = false;
   private live = false;
@@ -122,7 +122,6 @@ export class Player {
 
   constructor(root: HTMLElement, options: PlayerOptions = {}) {
     this.options = options;
-    this.sound = new Sound(options.picture ? 'mute' : remembered());
     const b = this.bits, stage = el('div', 'theatre');
     b.live.hidden = b.directed.hidden = b.films.hidden = true;
     b.films.title = 'Which film plays';
@@ -153,8 +152,6 @@ export class Player {
       madeWith(), top, this.controls);
     options.below?.classList.add('below');
     root.classList.add('tk-player');
-    root.classList.toggle('picture', !!options.picture);
-    root.inert = !!options.picture;
     root.replaceChildren(this.view, ...options.below ? [options.below] : []);
 
     this.theatre = new Theatre(stage);
@@ -257,6 +254,7 @@ export class Player {
     this.plays = false;
     this.now = this.goal = moment === undefined ? (this.live ? this.whole() : 0) : Math.min(moment, this.whole());
     this.gliding = false;
+    this.sought = -Infinity;
     this.holding = 0;
     this.heldAt = -Infinity;
     this.focus = null;
@@ -334,7 +332,7 @@ export class Player {
   seek(t: number): void {
     this.put(t < BEGINNING);
     if (this.inFilm()) { this.wantsFilm = false; this.drawDirected(); }
-    this.goal = Math.max(0, Math.min(this.whole(), t));
+    this.goal = this.sought = Math.max(0, Math.min(this.whole(), t));
     this.gliding = true;
     this.holding = 0;
     this.heldAt = -Infinity;
@@ -578,17 +576,19 @@ export class Player {
       const staged = this.staged = this.stage(moment.things, moment.going);
       this.shownAbove = above;
       this.shownGoing = moment.going;
-      const forward = !this.cutting && step >= this.shown && step - this.shown < 20;
+      const forward = !this.cutting && this.shown >= 0 && step >= this.shown && step - this.shown < 20 && at >= this.drawnAt;
+      const played = forward && this.playing && at > this.sought;
       this.cutting = false;
-      if (forward && this.playing) for (let next = Math.max(this.shown + 1, 0); next <= step; next++) this.happens(next);
+      if (forward && this.playing) for (let next = this.shown + 1; next <= step; next++) this.happens(next);
       const bodies = [...staged.jacklings, ...staged.figures];
       if (this.following !== null && !bodies.some(body => body.key === this.following)) this.following = null;
       const named = namesShown(staged.jacklings, moment.things, staged.jacklings.find(body => body.key === this.following)?.id);
-      this.theatre.show({ staged, things: moment.things, going: moment.going, aboves, named }, !forward, forward && this.playing);
+      this.theatre.show({ staged, things: moment.things, going: moment.going, aboves, named }, !forward, played);
       this.legend.draw({ bodies: staged.jacklings, jacklings: this.jacklings(), roles: bundle.stage.roles, lastDoing: lastDoing(playback, step), aboves, named: named.jacklings, following: this.following });
       this.notes.draw(staged, playback.nameOf);
       this.shown = step;
     }
+    this.drawnAt = at;
     this.conversation.draw(this.now, this.whole(), this.playing, this.speed, moment.revealed);
     if (step >= 0) this.drawShot(step);
   }
@@ -709,7 +709,7 @@ export class Player {
 
   /** The scene is put at its beginning or elsewhere; where it plays, it plays on from there. */
   private put(atBeginning: boolean): void {
-    this.opening.put(atBeginning && !this.options.picture);
+    this.opening.put(atBeginning);
     this.open();
   }
 
@@ -794,10 +794,6 @@ export class Player {
     };
     view.addEventListener('pointermove', () => this.showControls());
     view.addEventListener('pointerdown', () => this.showControls());
-    if (!this.options.picture) this.takeKeys();
-  }
-
-  private takeKeys(): void {
     document.addEventListener('keydown', key => {
       if (!this.active || !this.bundle || key.metaKey || key.ctrlKey || key.altKey) return;
       const target = key.target instanceof HTMLElement ? key.target : null;
@@ -817,9 +813,9 @@ export class Player {
       else if (pressed === 'Home') this.go(0);
       else if (pressed === 'End') { if (this.going()) this.goLive(); else this.go(this.span()); }
       else if (pressed === 'f') this.fullScreen.toggle();
-      else if (pressed === 'i') this.bits.info.click();
-      else if (pressed === 'c') this.bits.camera.click();
-      else if (pressed === 'd' && this.screened.shots.length) this.bits.directed.click();
+      else if (pressed === 'i') b.info.click();
+      else if (pressed === 'c') b.camera.click();
+      else if (pressed === 'd' && this.screened.shots.length) b.directed.click();
       else if (pressed === 'Escape' && this.notes.readingOne) this.notes.close();
       else if (pressed === 'Escape' && this.info) this.info = false;
       else if (pressed === 'Escape' && this.fullScreen.on) this.fullScreen.leave();

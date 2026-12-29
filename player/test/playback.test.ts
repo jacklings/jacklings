@@ -125,8 +125,8 @@ test('over a jackling shows what it does lately: the shape its act holds, and a 
   const playback = new Playback();
   playback.add(record);
   const above = (number: number, seconds: number) => { playback.at(seconds); return aboveAt(playback, looks, number, seconds, () => false); };
-  assert.deepEqual(above(3, 1.5).get(1)?.act, { tool: 'place', number: 1, holds: 'hammer', moves: 'push' });
-  assert.deepEqual(above(6, 3.2).get(1), { act: { tool: 'walk', number: 6 }, doing: 'footprints' }, 'the stage did nothing of it: nothing moves');
+  assert.deepEqual(above(3, 1.5).get(1)?.act, { tool: 'place', number: 1, t: record[1]!.t, holds: 'hammer', moves: 'push' });
+  assert.deepEqual(above(6, 3.2).get(1), { act: { tool: 'walk', number: 6, t: record[6]!.t }, doing: 'footprints' }, 'the stage did nothing of it: nothing moves');
   assert.equal(above(6, 30).size, 0, 'long after, nothing shows');
   assert.deepEqual([...lastDoing(playback, 6)], [[1, 'walk']]);
 });

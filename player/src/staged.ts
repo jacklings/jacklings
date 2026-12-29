@@ -21,8 +21,8 @@ interface Placed { thing: ThingState; key: string; at: Position; turn: number; t
 /** `wears`: the same for all blocks that are drawn alike. */
 export interface Standing extends Placed { look: BlockLook; wears: string }
 export interface Lying extends Placed {}
-/** Drawn as a figure: a creature, or `figure`, the number of the jackling whose figure it is drawn as. `route`: the way it goes now, until it `arrives`. */
-export interface Body extends Placed { dead: boolean; figure?: number; route?: Position[]; arrives?: number; holds?: Held }
+/** Drawn as a figure: a creature, or `figure`, the number of the jackling whose figure it is drawn as. `route`: the way it goes now, `since` a second until it `arrives`. */
+export interface Body extends Placed { dead: boolean; figure?: number; route?: Position[]; since?: number; arrives?: number; holds?: Held }
 export interface Present extends Body {
   id: number;
   /** What it calls itself, and what it calls things and places, by their keys. */
@@ -153,7 +153,7 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
       const moving = onTheWay.get(keyOf(thing)), figure = figureOf(look, thing);
       if (hasBody(thing.what) || figure !== undefined) {
         if (!isPosition(thing.at)) continue;
-        const route = routeOf(moving), body: Body = { ...placed(thing, look, thing.at, kindAt), dead: isDead(thing), ...figure !== undefined && { figure }, ...moving && { arrives: moving.until }, ...route && { route } };
+        const route = routeOf(moving), body: Body = { ...placed(thing, look, thing.at, kindAt), dead: isDead(thing), ...figure !== undefined && { figure }, ...moving && { since: moving.line.t, arrives: moving.until }, ...route && { route } };
         if (thing.what !== JACKLING) figures.push(body);
         else if (number(thing.id)) {
           jacklings.push({ ...body, id: thing.id, ...typeof thing.name === 'string' && { name: thing.name }, names: namesOf(thing.names) });

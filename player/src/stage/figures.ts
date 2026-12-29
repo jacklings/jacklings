@@ -10,7 +10,7 @@ import type { Above } from '../above.ts';
 import { el } from '../dom.ts';
 import { icon } from '../icons.ts';
 import type { NamesShown } from '../names.ts';
-import type { Bar, Body, Present } from '../staged.ts';
+import { along, partOf, type Bar, type Body, type Present } from '../staged.ts';
 import { SITTING, jack, leftOf, type Gait, type Played } from './jack.ts';
 import { tag } from './labels.ts';
 import { furred } from './paint.ts';
@@ -29,6 +29,14 @@ const seedOf = (key: string): number => [...key].reduce((sum, letter) => (sum * 
 type Shown = Body & Partial<Pick<Present, 'id'>>;
 
 const standsAt = ([x, y, z]: Position): THREE.Vector3 => spot(x + 0.5, y + 0.5, z);
+
+function courseOf({ route, since, arrives }: Shown, to: THREE.Vector3): Figure['course'] {
+  if (!route || since === undefined || arrives === undefined) return () => ({ at: to, way: [] });
+  return seconds => {
+    const part = partOf(since, arrives, seconds);
+    return part < 1 ? { at: standsAt(along(route, part)), way: route.slice(Math.floor(part * (route.length - 1)) + 1, -1).map(standsAt) } : { at: to, way: [] };
+  };
+}
 
 /** Whether a circle of cells, as wide as `radius`, has the cell this far off its middle. The stage sees by the same rule. */
 const inDisc = (dx: number, dy: number, radius: number): boolean => dx * dx + dy * dy <= radius * radius + radius;
@@ -54,6 +62,8 @@ export interface Figure {
   /** The points of its route still ahead, before `to`. */
   way: THREE.Vector3[];
   route: string;
+  /** Where the record has it at a second, and the points still ahead of it then. */
+  course(seconds: number): { at: THREE.Vector3; way: THREE.Vector3[] };
   speed: number;
   faces: number | null;
   /** The cells it sees, laid on the ground. `sees`: what they were laid for. */
@@ -96,8 +106,8 @@ export class Figures {
     this.scene = scene;
   }
 
-  /** `ground`: how high it is at a cell for one at the height `z`, and `of`, another object once it changed. `seconds`: of the record, for those that arrive by a second. Gives the keys of those that are gone. */
-  show(bodies: readonly Shown[], shapes: Looks['shapes'], aboves: Map<number, Above>, named: NamesShown['jacklings'], jump: boolean, clock: number, seconds: number, ground: Ground): string[] {
+  /** `jump`: not on from the moment before: each is where the record has it. `played`: played through from the moment before, so an act that began since is at its start. `ground`: how high it is at a cell for one at the height `z`, and `of`, another object once it changed. `seconds`: of the record, for those that arrive by a second. Gives the keys of those that are gone. */
+  show(bodies: readonly Shown[], shapes: Looks['shapes'], aboves: Map<number, Above>, named: NamesShown['jacklings'], jump: boolean, clock: number, seconds: number, played: boolean, ground: Ground): string[] {
     const seen = new Set<string>();
     for (const body of bodies) {
       seen.add(body.key);
@@ -108,20 +118,17 @@ export class Figures {
       const sits = body.figure === undefined ? undefined : body.drawn.sits;
       const to = standsAt(body.at), route = JSON.stringify(body.route ?? null);
       to.y += sits ?? 0;
-      if (!to.equals(figure.to) || route !== figure.route) {
-        const way = (body.route ?? []).slice(1, -1).map(standsAt), from = figure.group.position;
-        const far = [...way, to].reduce((sum, point, at, all) => sum + point.distanceTo(at ? all[at - 1]! : from), 0);
-        const left = body.arrives === undefined ? 0 : body.arrives - seconds;
-        figure.speed = left > 0 ? Math.max(far / left, 0.01) : Math.max(WALK, far / WALK_MOST);
-        figure.way = way;
-        figure.route = route;
-      }
+      const sets = jump || fresh, goes = sets || !to.equals(figure.to) || route !== figure.route;
       figure.to.copy(to);
       figure.faces = typeof body.thing.turn === 'number' ? facing(body.turn) : null;
-      if (jump || fresh) {
-        figure.group.position.copy(to);
-        figure.way = [];
-        if (figure.faces !== null) figure.group.rotation.y = figure.faces;
+      if (goes) {
+        figure.route = route;
+        figure.course = courseOf(body, figure.to);
+        figure.way = (body.route ?? []).slice(1, -1).map(standsAt);
+        if (sets) this.set(figure, seconds);
+        const from = figure.group.position, left = body.arrives === undefined ? 0 : body.arrives - seconds;
+        const far = [...figure.way, to].reduce((sum, point, at, all) => sum + point.distanceTo(at ? all[at - 1]! : from), 0);
+        figure.speed = left > 0 ? Math.max(far / left, 0.01) : Math.max(WALK, far / WALK_MOST);
       }
       const ring = body.drawn.ring;
       figure.sight.visible = !body.dead && ring !== undefined;
@@ -136,7 +143,7 @@ export class Figures {
         if (sits !== undefined) own.hang = Math.min(1, sits / own.legs);
         if (jump || fresh) this.sitDown(own, own.sits ? 1 : 0);
         if (jump) own.move = null;
-        else if (act !== figure.act && moves) own.move = { name: moves, since: clock, ate: moves === 'eat' && own.holds && !kind };
+        if (moves && (jump || act !== figure.act)) own.move = { name: moves, since: clock - (played ? 0 : seconds - above!.act!.t) * 1000, ate: moves === 'eat' && !jump && own.holds && !kind };
         own.holds = !!kind;
         const tool = kind ? undefined : shapeOf(shapes, above?.act?.holds);
         own.wields = !!tool;
@@ -169,11 +176,17 @@ export class Figures {
     for (const id of [...this.all.keys()]) this.leave(id);
   }
 
-  arrive(): void {
-    for (const figure of this.all.values()) {
-      figure.group.position.copy(figure.to);
-      figure.way = [];
-    }
+  /** Each is at once where the record has it at a second. */
+  arrive(seconds: number): void {
+    for (const figure of this.all.values()) this.set(figure, seconds);
+  }
+
+  private set(figure: Figure, seconds: number): void {
+    const { at, way } = figure.course(seconds), next = way[0] ?? figure.to;
+    figure.group.position.copy(at);
+    figure.way = way;
+    if (!at.equals(figure.to)) figure.group.rotation.y = Math.atan2(next.x - at.x, next.z - at.z);
+    else if (figure.faces !== null) figure.group.rotation.y = figure.faces;
   }
 
   speaking(): HTMLElement[] {
@@ -291,7 +304,7 @@ export class Figures {
     const sight = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.16, depthWrite: false }));
     sight.visible = false;
     this.scene.add(group, sight);
-    const figure: Figure = { number: body.id, jackling: body.id !== undefined, figure: body.figure, thing: body.thing, wears: JSON.stringify(body.worn), group, to: new THREE.Vector3(), way: [], route: '', speed: WALK, faces: null, sight, sees: null, above, feet, feetShows: '',
+    const figure: Figure = { number: body.id, jackling: body.id !== undefined, figure: body.figure, thing: body.thing, wears: JSON.stringify(body.worn), group, to: new THREE.Vector3(), way: [], route: '', course: courseOf(body, standsAt(body.at)), speed: WALK, faces: null, sight, sees: null, above, feet, feetShows: '',
                              busy: 0, shows: '', act: '', jack: own, rig, own: material };
     this.all.set(body.key, figure);
     return figure;

@@ -28,17 +28,8 @@ key or a click passes it. It is the viewer's alone: nothing of it is in the scen
 starts elsewhere or follows a scene live. A small "Made with Jacklings" stands over every scene, and a film ends
 with it, after its credits.
 
-To show a scene as a picture on a page about something else, give the player `picture: true`:
-
-```js
-const player = new Player(document.getElementById('scene'), { picture: true, onPlay: () => {}, onStop: () => {} });
-player.load(scene, { play: true });
-```
-
-It is 16:9 and as wide as its place, silent, and shows neither its controls nor its opener. It takes no key and no pointer:
-a click goes to what lies under it, and a screen reader passes it by, so the page says what it shows. The page plays and
-pauses it with `play()` and `pause()`, which every player has; `onPlay` and `onStop` say when it starts and stops, also
-at its end, from where `play()` starts over. Give people a way to pause it.
+The page can play and pause it with `play()` and `pause()`; `onPlay` and `onStop` say when it starts and stops, also at its
+end, from where `play()` starts over.
 
 Full screen is the system's where it offers that for an element. Where it does not, as on an iPhone, the player fills the
 window, above the page, whose scrolling rests meanwhile. The same button leaves it, and so do Escape and the way back: for

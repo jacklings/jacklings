@@ -8,7 +8,7 @@ import { NO_LOOKS, effectOf, holds, type Looks } from '@jacklings/looks';
 import { JACKLING, keyOf, thingOf, type Ref, type ThingState } from '@jacklings/record';
 import type { Above } from '../above.ts';
 import type { NamesShown } from '../names.ts';
-import { MOMENT, type Going } from '../playback.ts';
+import type { Going } from '../playback.ts';
 import { along, isPosition, middleOfCell, partOf, type Moved, type Staged, type Standing, type Weather } from '../staged.ts';
 import { BLOCK_SCALE, Blocks, blockMaterial, isPlain } from './blocks.ts';
 import { CameraWork, type Filmed, type Filming } from './camera.ts';
@@ -67,10 +67,13 @@ export class Theatre {
   private readonly signs = signs();
   private readonly names = names(number => this.figures.jacklingLook(number).colour);
   private readonly clocks = new Clocks();
-  private readonly passings = new Passings();
+  private readonly dust = new Passings();
+  private readonly effects = new Passings();
+  private readonly falling = new Map<number, Passing>();
   private readonly flying = new THREE.Group();
   private readonly flights = new Map<string, Flight>();
-  private readonly played = new Set<number>();
+  /** The effects shown since the last jump, by their lines. */
+  private readonly begun = new Set<number>();
   private looks: Looks = NO_LOOKS;
   private shown: Shown | null = null;
   private drawnBlocks: readonly Standing[] | null = null;
@@ -91,14 +94,14 @@ export class Theatre {
     this.sea.rotation.x = -Math.PI / 2;
     this.sea.position.y = SEA;
     this.sea.renderOrder = 2;
-    this.scene.add(...this.lights, this.sea, this.blocks.object, this.blocks.lively, this.items, this.signs.object, this.names.object, this.flying, this.passings.object, this.clocks.object);
+    this.scene.add(...this.lights, this.sea, this.blocks.object, this.blocks.lively, this.items, this.signs.object, this.names.object, this.flying, this.dust.object, this.effects.object, this.clocks.object);
     const surface = this.labels.domElement;
     surface.className = 'labels';
     box.append(this.renderer.domElement, surface);
     this.filmed = {
       figures: this.figures.all, blocks: this.blocks.object,
       groundFloor: at => this.blocks.groundFloor(at), topAt: (x, y) => this.blocks.topAt(x, y),
-      flying: () => this.thrown()?.object.position ?? null, arrive: () => this.figures.arrive(),
+      flying: () => this.thrown()?.object.position ?? null, arrive: () => this.figures.arrive(this.recordSecond),
     };
     this.camera = new CameraWork(this.filmed, surface);
     this.camera.onWake = frames => this.wake(frames);
@@ -125,7 +128,6 @@ export class Theatre {
     this.camera.fitted = false;
     for (const part of this.parts) part.camera.fitted = false;
     this.drawnBlocks = this.drawnItems = this.shown = null;
-    this.passings.clear();
     this.land();
   }
 
@@ -138,14 +140,12 @@ export class Theatre {
     this.box.replaceChildren();
   }
 
-  /** `jump`: not on from the moment before, so nothing passes on the way. `play`: the effects that begin are played. */
-  show(shown: Shown, jump: boolean, play: boolean): void {
+  /** `jump`: not on from the moment before, so nothing passes on the way. `played`: played through from the moment before, so
+   *  what began since is at its start; else it is as far as the record has it. */
+  show(shown: Shown, jump: boolean, played: boolean): void {
     const { staged } = shown;
     this.shown = shown;
-    if (jump) {
-      this.passings.clear();
-      this.land();
-    }
+    if (jump) this.land();
     if (staged.blocks !== this.drawnBlocks) {
       if (!jump && this.drawnBlocks) this.changed(this.drawnBlocks, staged);
       this.drawnBlocks = staged.blocks;
@@ -158,8 +158,8 @@ export class Theatre {
     this.names.draw(shown.named.places);
     this.clocks.draw(staged.blocks, this.looks.shapes);
     const bodies = [...staged.jacklings, ...staged.figures];
-    for (const key of this.figures.show(bodies, this.looks.shapes, shown.aboves, shown.named.jacklings, jump, this.clock, this.recordSecond, { of: staged.blocks, at: (x, y, z) => this.blocks.groundAt(x, y, z) })) for (const camera of this.cameras()) camera.lost(key);
-    this.effects(shown, play && !jump);
+    for (const key of this.figures.show(bodies, this.looks.shapes, shown.aboves, shown.named.jacklings, jump, this.clock, this.recordSecond, played, { of: staged.blocks, at: (x, y, z) => this.blocks.groundAt(x, y, z) })) for (const camera of this.cameras()) camera.lost(key);
+    this.showEffects(shown, played);
     this.wake();
   }
 
@@ -200,7 +200,7 @@ export class Theatre {
   }
 
   still(): string {
-    this.figures.arrive();
+    this.figures.arrive(this.recordSecond);
     this.camera.cut();
     return this.snapshot();
   }
@@ -271,8 +271,8 @@ export class Theatre {
     this.wake();
   }
 
-  private pass(passing: Passing): void {
-    this.passings.add(passing);
+  private pass(passing: Passing, among = this.dust): void {
+    among.add(passing, this.clock);
     this.wake(2);
   }
 
@@ -286,19 +286,28 @@ export class Theatre {
     return thing.heldBy === undefined ? undefined : this.pointOfThing({ what: JACKLING, id: thing.heldBy }, things);
   }
 
-  private effects({ going, things }: Shown, play: boolean): void {
+  /** Every effect that goes on at this moment is shown, however the moment was reached. */
+  private showEffects({ going, things }: Shown, played: boolean): void {
+    for (const [number, falling] of this.falling) {
+      if (going.some(one => one.number === number)) continue;
+      this.effects.remove(falling);
+      this.falling.delete(number);
+    }
     for (const one of going) {
-      if (one.line.type !== 'effect' || this.played.has(one.number)) continue;
-      this.played.add(one.number);
-      if (!play) continue;
-      const effect = one.line, at = effect.at && isPosition(effect.at) ? spot(...middleOfCell(effect.at)) : undefined;
+      if (one.line.type !== 'effect' || this.begun.has(one.number)) continue;
+      this.begun.add(one.number);
+      const effect = one.line, ago = played ? 0 : this.recordSecond - effect.t, since = this.clock - ago * 1000, at = effect.at && isPosition(effect.at) ? spot(...middleOfCell(effect.at)) : undefined;
       const of = effect.thing && this.pointOfThing(effect.thing, things), here = at ?? of;
       for (const show of effectOf(this.looks, effect)?.shows ?? []) {
-        if (show.shows === 'bursts' && here) this.pass(sparkle(here, this.clock, Math.round(Math.min(4, Math.max(0.25, show.size ?? 1)) * 4) / 4, show.colour));
-        else if (show.shows === 'links' && of && at) this.pass(link(of, at, this.clock, show.colour));
-        else if (show.shows === 'rises' && here && effect.text) this.pass(risingWords(here, effect.text, this.clock));
-        else if (show.shows === 'shakes') for (const camera of this.cameras()) camera.jolt();
-        else if (show.shows === 'falls') this.pass(falls(this.camera.whole.at, this.camera.whole.wide, show.colour, show.many, show.speed, this.clock, effect.over ?? MOMENT));
+        if (show.shows === 'bursts' && here) this.pass(sparkle(here, since, Math.round(Math.min(4, Math.max(0.25, show.size ?? 1)) * 4) / 4, show.colour), this.effects);
+        else if (show.shows === 'links' && of && at) this.pass(link(of, at, since, show.colour), this.effects);
+        else if (show.shows === 'rises' && here && effect.text) this.pass(risingWords(here, effect.text, since), this.effects);
+        else if (show.shows === 'shakes') for (const camera of this.cameras()) camera.jolt(ago);
+        else if (show.shows === 'falls') {
+          const falling = falls(this.camera.whole.at, this.camera.whole.wide, show.colour, show.many, show.speed, since);
+          this.falling.set(one.number, falling);
+          this.pass(falling, this.effects);
+        }
       }
     }
   }
@@ -352,11 +361,15 @@ export class Theatre {
     }
   }
 
+  /** Nothing is on its way any more. */
   private land(): void {
+    this.dust.clear();
+    this.effects.clear();
+    this.falling.clear();
     for (const flight of this.flights.values()) flight.material?.dispose();
     this.flights.clear();
     this.flying.clear();
-    this.played.clear();
+    this.begun.clear();
   }
 
   private landed(at: THREE.Vector3): void {
@@ -447,8 +460,9 @@ export class Theatre {
     let lives = this.blocks.live(seconds);
     for (const rig of this.itemRigs) lives = rig.live(seconds) || lives;
     this.clocks.at(this.recordSecond, this.phaseLeft);
-    this.passings.at(this.clock);
-    if (this.pace > 0 && (lives || this.passings.any)) this.wake(2);
+    this.dust.at(this.clock);
+    this.effects.at(this.clock);
+    if (this.pace > 0 && (lives || this.dust.any || this.effects.any)) this.wake(2);
     this.camera.step(passed, now);
     if (this.parts.length) this.drawSplit(passed, now);
     else {
