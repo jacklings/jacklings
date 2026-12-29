@@ -188,3 +188,17 @@ test('a film shows its stage only: a note on it is neither lit nor opened, and o
   assert.deepEqual(answers(), [false, false, false]);
   player.close();
 });
+
+test('what falls waits for room among many effects, and is there as soon as they are over', () => {
+  const player = new Player(element());
+  player.load(scene(), { moment: RAIN - 1 });
+  const theatre = player['theatre'], effects = theatre['effects'];
+  for (let i = 0; i < 40; i++) effects.add({ object: new Object3D(), since: theatre['clock'], lasts: 1, at: () => {} }, theatre['clock']);
+  theatre['goesOn'] = new Set(['rain']);
+  theatre['fall']();
+  assert.equal(raining(player), 0);
+  effects.at(theatre['clock'] + 1500);
+  theatre['frame']();
+  assert.equal(raining(player), 1);
+  player.close();
+});

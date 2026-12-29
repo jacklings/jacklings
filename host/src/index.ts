@@ -10,6 +10,7 @@ export * from './trait.ts';
 export { hostEnd, type Held, type HostEnd } from './hosted.ts';
 export * from './built.ts';
 export * from './jackpack.ts';
+export * from './ids.ts';
 export * from './card.ts';
 export * from './carried.ts';
 export * from './risk.ts';

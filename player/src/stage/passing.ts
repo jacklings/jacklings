@@ -90,9 +90,14 @@ export class Passings {
     return this.going.length > 0;
   }
 
+  /** Whether another has room. */
+  get room(): boolean {
+    return this.going.length < MOST;
+  }
+
   add(passing: Passing, clock: number): void {
     const passed = (clock - passing.since) / 1000;
-    if (this.going.length >= MOST || passed >= passing.lasts) return;
+    if (!this.room || passed >= passing.lasts) return;
     passing.at(passed);
     this.object.add(passing.object);
     this.going.push(passing);

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { JacklingLook } from '@jacklings/scene';
-import { NO_LOOKS, effectOf, holds, type Looks } from '@jacklings/looks';
+import { NO_LOOKS, effectOf, holds, type Looks, type Show } from '@jacklings/looks';
 import { JACKLING, keyOf, thingOf, type Ref, type ThingState } from '@jacklings/record';
 import type { Above } from '../above.ts';
 import type { NamesShown } from '../names.ts';
@@ -69,8 +69,9 @@ export class Theatre {
   private readonly clocks = new Clocks();
   private readonly dust = new Passings();
   private readonly effects = new Passings();
-  /** What falls, by the effect that goes on: each once, however many say so. */
-  private readonly falling = new Map<string, Passing[]>();
+  /** The effects that go on: what of them falls, falls once, however many say so. */
+  private goesOn = new Set<string>();
+  private readonly falling = new Map<string, Passing>();
   private readonly flying = new THREE.Group();
   private readonly flights = new Map<string, Flight>();
   /** The effects shown since the last jump, by their lines. */
@@ -296,13 +297,8 @@ export class Theatre {
 
   /** Every effect that goes on at this moment is shown, however the moment was reached. */
   private showEffects({ going, things }: Shown, played: boolean): void {
-    const goesOn = new Set([this.weatherEffect, ...going.map(one => one.line.type === 'effect' ? one.line.what : undefined)]);
-    for (const [what, falling] of this.falling) {
-      if (goesOn.has(what)) continue;
-      for (const one of falling) this.effects.remove(one);
-      this.falling.delete(what);
-    }
-    for (const what of goesOn) if (what !== undefined && !this.falling.has(what)) this.fall(what);
+    this.goesOn = new Set([this.weatherEffect ?? [], ...going.map(one => one.line.type === 'effect' ? one.line.what : [])].flat());
+    this.fall();
     for (const one of going) {
       if (one.line.type !== 'effect' || this.begun.has(one.number)) continue;
       this.begun.add(one.number);
@@ -317,12 +313,22 @@ export class Theatre {
     }
   }
 
-  private fall(what: string): void {
-    const { at, wide } = this.camera.whole, since = this.clock - this.recordSecond * 1000;
-    const shows = Object.hasOwn(this.looks.effects, what) ? this.looks.effects[what]!.shows : [];
-    const falling = shows.flatMap(show => (show.shows === 'falls' ? [falls(at, wide, show.colour, show.many, show.speed, since)] : []));
-    if (falling.length) this.falling.set(what, falling);
-    for (const one of falling) this.pass(one, this.effects);
+  /** All that falls of the effects that go on is there, as soon as there is room for it, and nothing else is. */
+  private fall(): void {
+    const wanted = new Map<string, Extract<Show, { shows: 'falls' }>>([...this.goesOn].flatMap(what => (Object.hasOwn(this.looks.effects, what) ? this.looks.effects[what]!.shows : [])
+      .flatMap((show, at) => (show.shows === 'falls' ? [[`${what} ${at}`, show] as const] : []))));
+    for (const [key, one] of this.falling) {
+      if (wanted.has(key)) continue;
+      this.effects.remove(one);
+      this.falling.delete(key);
+    }
+    const { at, wide } = this.camera.whole;
+    for (const [key, { colour, many, speed }] of wanted) {
+      if (this.falling.has(key) || !this.effects.room) continue;
+      const one = falls(at, wide, colour, many, speed, this.clock - this.recordSecond * 1000);
+      this.falling.set(key, one);
+      this.pass(one, this.effects);
+    }
   }
 
   private changed(before: readonly Standing[], now: Staged): void {
@@ -378,6 +384,7 @@ export class Theatre {
   private land(): void {
     this.dust.clear();
     this.effects.clear();
+    this.goesOn.clear();
     this.falling.clear();
     for (const flight of this.flights.values()) flight.material?.dispose();
     this.flights.clear();
@@ -476,6 +483,7 @@ export class Theatre {
     this.clocks.at(this.recordSecond, this.phaseLeft);
     this.dust.at(this.clock);
     this.effects.at(this.clock);
+    this.fall();
     if (this.pace > 0 && (lives || this.dust.any || this.effects.any)) this.wake(2);
     this.camera.step(passed, now);
     if (this.parts.length) this.drawSplit(passed, now);
