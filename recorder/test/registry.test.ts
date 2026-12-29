@@ -87,9 +87,9 @@ function toPlatform(name: string, version: number, more: object = {}): void {
   onPlatform.set(name, (onPlatform.get(name) ?? new Map()).set(version, jackpacked({ name, version: `${version}.0.0`, ...more })));
 }
 
-/** A project that names these JackPacks; null: one from before projects named them. */
-const projectWanting = (dependencies: Record<string, string>, jackpacks: string[] | null = Object.keys(dependencies).filter(name => name.startsWith('@mia/'))): string =>
-  folderOf({ 'package.json': JSON.stringify({ name: 'mine', private: true, ...jackpacks && { jacklings: { jackpacks } }, dependencies }) });
+/** A project that names these JackPacks. */
+const projectWanting = (dependencies: Record<string, string>, jackpacks: string[] = Object.keys(dependencies).filter(name => name.startsWith('@mia/'))): string =>
+  folderOf({ 'package.json': JSON.stringify({ name: 'mine', private: true, jacklings: { jackpacks }, dependencies }) });
 /** The project installed with this JackPack added, by its name or its file. */
 const addedTo = (add: string | Blob, project: string) => installProject(project, {}, { add });
 const namedBy = (project: string): unknown => (JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { jacklings?: { jackpacks?: unknown } }).jacklings?.jackpacks;
@@ -234,22 +234,6 @@ test('nothing on the platform stands in for a package of npm, nor npm for a Jack
   assert.ok(!asked.npm.some(path => path.startsWith('/@tom/')), 'npm is not asked for it');
 });
 
-test('a project from before names its JackPacks as it is installed; one that npm has too, its person names', async () => {
-  toPlatform('@mia/yew', 1);
-  toPlatform('@mia/vale', 1, { dependencies: { '@mia/yew': '*' } });
-  const project = projectWanting({ '@mia/vale': '*', '@jacklings/tiny': '^0.2.0' }, null), lines: string[] = [];
-  assert.equal(await behindIn(project), true, 'Update project does it');
-  await installProject(project, { said: line => lines.push(line) });
-  assert.deepEqual([namedBy(project), installed(project, '@mia/yew'), await behindIn(project)], [['@mia/vale', '@mia/yew'], '@mia/yew 1.0.0', false]);
-  assert.equal(lines[0], 'Its package.json names its JackPacks now, which come from the platform: @mia/vale, @mia/yew.');
-  toNpm('@types/reed', '1.0.0');
-  toPlatform('@types/reed', 1);
-  await assert.rejects(installProject(projectWanting({ '@types/reed': '*' }, null)), /@types\/reed is a JackPack on .* and a package on npm too\. Say in .*package\.json which are JackPacks/);
-  const none = projectWanting({ '@jacklings/tiny': '^0.2.0' }, null);
-  await installProject(none);
-  assert.equal(namedBy(none), undefined, 'one with no JackPacks stays as it is');
-});
-
 test('adding a JackPack names those it needs too, and says of each by someone else that it is taken at one\'s own risk; one that calls a package of npm a JackPack is refused', async () => {
   const about = (name: string, needs: string[]) => ({ description: name, dependencies: Object.fromEntries(needs.map(one => [one, '*'])), jacklings: { traits: [{ kind: 'thing', name, about: name }], jackpacks: needs } });
   toPlatform('@tom/twigs', 1, about('twig', []));
@@ -317,18 +301,6 @@ test('where the project cannot be installed with a JackPack added or taken out, 
   const added = manifestOf(project), stopped = AbortSignal.abort();
   await assert.rejects(installProject(project, { signal: stopped }, { remove: '@mia/bells' }));
   assert.deepEqual([manifestOf(project), installed(project, '@mia/bells')], [added, '@mia/bells 1.0.0']);
-});
-
-test('a JackPack kept as a file that is the newest on the platform is had by its name, and its file goes; an older one, or one not there, stays a file', async () => {
-  for (const version of [1, 2]) toPlatform('@mia/lamps', version, jackpack(`lamp${version}`));
-  const wants = (project: string) => (JSON.parse(manifestOf(project)) as { dependencies: Record<string, string> }).dependencies['@mia/lamps'];
-  const older = projectWanting({}, []), newest = projectWanting({}, []);
-  await addedTo(blobThere('@mia/lamps', 1), older);
-  await addedTo(blobThere('@mia/lamps', 2), newest);
-  assert.deepEqual([await behindIn(older), await behindIn(newest)], [false, true]);
-  await installProject(older);
-  await installProject(newest);
-  assert.deepEqual([wants(older), wants(newest), existsSync(join(newest, 'added')), await behindIn(newest)], ['file:added/@mia/lamps/1.tgz', '*', false, false]);
 });
 
 test('a stage that imports a JackPack its project has not says which it lacks, and builds once that is added', async () => {

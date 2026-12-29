@@ -110,10 +110,9 @@ JackPacks of the project use it: they do not build without it.
 A `.jackpack` file somebody gave you is installed the same way: `npx jacklings add mia-fences-v1.jackpack`. It is
 kept in the project's `added/`, by its name and version, as `added/@mia/fences/1.tgz` (npm takes a file only as a
 tarball), and depended on there (`"@mia/fences": "file:added/@mia/fences/1.tgz"`). Adding another version of it
-replaces the one before, whose file in `added/` goes; nothing else there is touched. A file that is the newest version on the
-platform, byte for byte, is the same JackPack: installing the project next asks for it by its name, and its file goes. Only a file as `jacklings pack` makes
-it is taken, here and by the platform: its built code, types, `package.json`, cover and licence, each a plain file. One
-made otherwise, by `npm pack` or by an older version of ours, is refused: its author packs it again.
+replaces the one before, whose file in `added/` goes; nothing else there is touched. Only a file as
+`jacklings pack` makes it is taken, here and by the platform: its built code, types, `package.json`, cover and
+licence, each a plain file. One made otherwise, by `npm pack` or by an older version of ours, is refused: its author packs it again.
 
 What is a JackPack, the project says itself, in its `package.json`:
 
@@ -124,8 +123,7 @@ What is a JackPack, the project says itself, in its `package.json`:
 These come from the platform, each version there as `<n>.0.0`, and nothing else does: every other package comes from npm,
 the SDK's too, though they share the scope `@jacklings`. So nothing published on the platform can take the place of a
 package of npm, nor the other way round. `add` writes the list, with the JackPacks the one added needs. Where a newer version of
-one needs another JackPack, installing stops and says which to add. In a project from before there was a list, installing
-it writes the list once.
+one needs another JackPack, installing stops and says which to add.
 
 `npx jacklings install` installs the project again, as `add` and the app do, with every install script off.
 `npm install` alone does not find a JackPack. The project's `package-lock.json` is neither read nor written: every package comes in the

@@ -16,7 +16,7 @@ import { keepKey, setups } from './ais.ts';
 import { serve, type Serving } from './api.ts';
 import { asked, lent } from './client.ts';
 import { homeAt } from './home.ts';
-import { installProject, namedOf, usersOf, usesOf, type JackPackChange } from './jackpacks.ts';
+import { installProject, usersOf, usesOf, type JackPackChange } from './jackpacks.ts';
 import { type Change, type Claim, type FiledAbout } from './library.ts';
 import { Recorder, type FromPlatform, type StageListed } from './recorder.ts';
 import { filmLayer, type Failed, type Listed, type Working } from './scenes.ts';
@@ -301,10 +301,7 @@ const projectHere = (command: string): string =>
 /** Installs the project, with a JackPack added to it or taken out: what the app does too. */
 async function installHere(project: string, change?: JackPackChange): Promise<void> {
   console.log(`Installing ${project} …`);
-  const before = change ? null : namedOf(project);
   await installProject(project, {}, change).catch(failed);
-  const now = before ? namedOf(project).filter(name => !before.includes(name)) : [];
-  if (now.length) console.log(`Its package.json names its JackPacks now, which come from the platform: ${now.join(', ')}.`);
   console.log('It is installed.');
 }
 
