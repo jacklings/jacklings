@@ -13,7 +13,8 @@ npm run garage    # the stages here in the Garage of the Jacklings app, built on
 Stages go in `stages/`, their tests in `test/`. JackPacks written here are in `{written}/`, one folder each, which
 installing the project links for the stages to import; those added from a file are kept in `{added}/`.
 
-`npx jacklings add @author/name` adds a JackPack from [the platform](https://jacklings.ai), and
+`npx jacklings add @author/name` adds a JackPack from [the platform](https://jacklings.ai), as Install in the app does,
+`npx jacklings remove @author/name` takes it out again, and
 `npx jacklings install` installs the project again, its JackPacks from there and the rest from npm. For a
 project that is not installed at all: `npm exec --package=@jacklings/recorder -- jacklings install`.
 

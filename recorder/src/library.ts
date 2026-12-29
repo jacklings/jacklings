@@ -9,11 +9,11 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { ADDED } from '@jacklings/create';
 import { loaded, writeWhole, type Loaded } from '@jacklings/engine';
-import { built, foldersIn, isAuthors, isOwnFolder, isProject, jackpackAt, noProject, OWN_NAME, packedJackPack, projectOf, sdk, shared, writtenIn, type Own, type SharedAs } from '@jacklings/pack';
+import { built, foldersIn, isAuthors, isOwnFolder, isProject, jackpackAt, Lacking, noProject, OWN_NAME, packedJackPack, projectOf, sdk, shared, writtenIn, type Own, type SharedAs } from '@jacklings/pack';
 import { buildOf, cardIn, circleProblem, holdsNothing, inOrder, KIND_NAMES, KINDS, WORDS, kindOf, kindOfFile, manifestOf, NOT_BUILT, fromFile, said, textOf, toFile, type Built, type Card, type CardText, type JackPack, type Kind, type LensKinds, type PackRef, type Shelf, type TraitAbout, type TraitRef } from '@jacklings/host';
 import type { Home } from './home.ts';
 import { behindIn, usesOf, type Used } from './jackpacks.ts';
-import { installedAt, isInstalled } from './parts.ts';
+import { broughtIn, installedAt, isInstalled } from './parts.ts';
 
 /** Where it comes from: a file installed, or a folder lent. */
 export type Origin = 'installed' | 'lent';
@@ -26,6 +26,8 @@ interface Keeping {
   folder?: string;
   /** Why its newest source does not build. */
   error: string | null;
+  /** The packages its newest source imports that are not there, by name: why it does not build. */
+  lacks: string[];
   /** Of one lent: each folder its last build read, its own and those of the packages it was built from, with what
    * was in it then (`stampOf`). */
   read: Map<string, string>;
@@ -48,7 +50,7 @@ const listedCard = (card: Card): CardListed => ({ ...textOf(card), cover: card.c
 
 /** A stage, a lens or a JackPack as the library lists it; all after `builtAt` is of its last good build, if it has one:
  * its version and its card first. */
-interface Listed { id: string; origin: Origin; folder?: string; state: 'built' | 'broken'; error: string | null; builtAt: number | null; version?: number; card?: CardListed }
+interface Listed { id: string; origin: Origin; folder?: string; state: 'built' | 'broken'; error: string | null; lacks?: string[]; builtAt: number | null; version?: number; card?: CardListed }
 
 /** A stage or a lens: a file of its own once built. */
 /** Of a lens that built, also what it `uses` and `makes`. */
@@ -94,8 +96,8 @@ export type Change =
   | ProjectSaid;
 
 /** A project as a lending tells of it: whether it is installed (`isInstalled`), whether what it installed is behind what
- * installing it would bring now (`behindIn`), and the JackPacks it uses. */
-export interface ProjectSaid { project: string; installed: boolean; behind: boolean; uses: Used[] }
+ * installing it would bring now (`behindIn`), what it brings in that is not there (`broughtIn`), and the JackPacks it uses. */
+export interface ProjectSaid { project: string; installed: boolean; behind: boolean; missing: string[]; uses: Used[] }
 
 /** A project as last looked at in a lending: what is said of it, when npm last finished installing it, what its
  * JackPacks used were last read from, and the line said last. */
@@ -201,7 +203,7 @@ export class Library {
       for (const file of readdirSync(join(this.home.installed, author))) {
         const kind = kindOfFile(file), id = `${author}/${file.slice(0, file.lastIndexOf('.'))}`, path = join(this.home.installed, author, file);
         if (!kind || !isAuthors(id) || this.kept.has(id)) continue;
-        const one: FiledKept = { id, kind, origin: 'installed', built: null, error: null, read: new Map(), builtAt: null };
+        const one: FiledKept = { id, kind, origin: 'installed', built: null, error: null, lacks: [], read: new Map(), builtAt: null };
         try {
           one.built = await this.checked(await fromFile(new Blob([new Uint8Array(await readFile(path))])), id);
         } catch (error) {
@@ -219,7 +221,7 @@ export class Library {
   }
 
   private lentOne({ id, kind, folder }: Own): Kept {
-    const keeping = { id, origin: 'lent' as const, folder, error: null, read: new Map(), builtAt: null };
+    const keeping = { id, origin: 'lent' as const, folder, error: null, lacks: [], read: new Map(), builtAt: null };
     return kind === 'jackpack' ? { ...keeping, kind, jackpack: null } : { ...keeping, kind, built: null };
   }
 
@@ -335,15 +337,16 @@ export class Library {
    * it were not behind, which takes npm and the platform to say, and again if it is. */
   private async toldProject(lent: Lent, project: string, looked: ProjectLooked): Promise<void> {
     const asked = ++looked.asked;
-    let uses: Used[];
+    let uses: Used[], missing: string[];
     try {
+      ({ missing } = broughtIn(project));
       uses = await usesOf(project, new Set(writtenIn(project).found.map(one => one.id)));
     } catch {
       // Its package.json is no JSON while it is saved: the next save is read.
       return;
     }
     const tell = (behind: boolean) => {
-      const said: ProjectSaid = { project, installed: looked.installed, behind, uses };
+      const said: ProjectSaid = { project, installed: looked.installed, behind, missing, uses };
       const line = JSON.stringify(said), now = lent.projects.get(project);
       if (lent.ended || now?.asked !== asked || now.said === line) return;
       now.said = line;
@@ -416,7 +419,7 @@ export class Library {
   about(one: Kept): KeptAbout;
   about(one: Kept): KeptAbout {
     const listed: Listed = {
-      id: one.id, origin: one.origin, ...one.folder && { folder: one.folder }, state: one.error ? 'broken' : 'built', error: one.error, builtAt: one.builtAt,
+      id: one.id, origin: one.origin, ...one.folder && { folder: one.folder }, state: one.error ? 'broken' : 'built', error: one.error, ...one.lacks.length && { lacks: one.lacks }, builtAt: one.builtAt,
     };
     if (one.kind === 'jackpack') {
       const held = one.jackpack;
@@ -474,7 +477,7 @@ export class Library {
     if (kindOf(built.manifest) !== kind) throw new Error(`This is no ${WORDS[kind].one}: a ${WORDS[kind].one}'s file ends in ${KINDS[kind].extension}.`);
     if (!isAuthors(id)) throw new Error(NOT_BUILT);
     if (before?.origin === 'lent') throw new Error(`${id} is lent from ${before.folder}: install it when that ends.`);
-    const one: FiledKept = { id, kind, origin: 'installed', built: await this.checked(built, id), error: null, read: new Map(), builtAt: Date.now() };
+    const one: FiledKept = { id, kind, origin: 'installed', built: await this.checked(built, id), error: null, lacks: [], read: new Map(), builtAt: Date.now() };
     const circle = this.circleWith(id, one.built!);
     if (circle) throw new Error(circle);
     writeWhole(this.fileOf(one), Buffer.from(await (await toFile(one.built!)).arrayBuffer()));
@@ -571,10 +574,12 @@ export class Library {
           one.built = next;
         }
         one.error = null;
+        one.lacks = [];
         for (const folder of read.keys()) if (folder !== one.folder && !from.has(folder)) read.delete(folder);
         for (const folder of from) if (!read.has(folder)) read.set(folder, stampOf(folder));
       } catch (error) {
         one.error = said(error);
+        one.lacks = error instanceof Lacking ? error.lacks : [];
       }
       one.read = read;
       one.builtAt = Date.now();

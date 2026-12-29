@@ -258,7 +258,7 @@ test('the JackPacks written in a project are lent with it, called by their npm n
   await until(() => yard.built!.manifest.traits.some(one => one.about === 'A tall fence.'), 'the stage that imports it too');
 
   const projectLines = () => changes.flatMap(one => ('project' in one ? [one] : []));
-  assert.deepEqual(projectLines()[0], { project, installed: true, behind: false, uses: [] });
+  assert.deepEqual(projectLines()[0], { project, installed: true, behind: false, missing: [], uses: [] });
   assert.ok(!changes.some(one => 'state' in one && one.state === 'refused'), 'nothing is refused for being built already');
 
   const about = join(fences, 'package.json'), named = readFileSync(about, 'utf8');

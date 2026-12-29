@@ -94,7 +94,7 @@ npm install -g ./recorder     # puts the `jacklings` command of this checkout on
 | `jacklings export <id> [file]` | saves a scene as a `.jacky` file |
 | `jacklings pack <folder> [--author A [--version N]] [--out file]` | builds a folder as a `.jackstage` or `.jacklens` file: as built here (`local/<folder name>`, v1), or with `--author` as that author publishes it (`mia/meadow`, v1 unless `--version`); a JackPack as a `.jackpack`, v1 unless `--version` ([jackpacks.md](https://github.com/jacklings/jacklings/blob/main/docs/jackpacks.md)) |
 | `jacklings describe [folder]` | lists a JackPack's traits in its `package.json`, as `pack` and `publish` do first ([jackpacks.md](https://github.com/jacklings/jacklings/blob/main/docs/jackpacks.md)) |
-| `jacklings add <@author/name\|file.jackpack>` | adds a JackPack to the project you are in, by its name from the platform (no account needed), or from a file, kept in its `added/`; then installs the project, and says what the JackPack brings ([jackpacks.md](https://github.com/jacklings/jacklings/blob/main/docs/jackpacks.md#adding-one)) |
+| `jacklings add <@author/name\|file.jackpack>` | adds a JackPack to the project you are in, by its name from the platform (no account needed), or from a file, kept in its `added/`; and installs the project with it, as Install in the app does; says whose it is and what it brings; where that fails, the project stays as it was ([jackpacks.md](https://github.com/jacklings/jacklings/blob/main/docs/jackpacks.md#adding-one)) |
 | `jacklings login [--no-open]` | logs in to the platform: opens a page of it in the browser, where you let this computer in after checking the code it shows |
 | `jacklings logout` | logs out of the platform: the login is ended there and the token deleted here |
 | `jacklings whoami` | who is logged in to the platform, and which one |
@@ -102,6 +102,7 @@ npm install -g ./recorder     # puts the `jacklings` command of this checkout on
 | `jacklings install` | installs the project you are in, its scripts off: the JackPacks its `package.json` names from the platform, every other package from npm |
 | `jacklings install <file>` | installs a stage or a lens from its file |
 | `jacklings remove <id>` | deletes an installed stage or lens |
+| `jacklings remove <@author/name>` | takes a JackPack out of the project you are in, as Remove in the app does, and says what used it |
 | `jacklings serve [--port N] [--after review,<lens> …] [--with-parent]` | the local API at http://127.0.0.1:8765/api/, without the app: for tests and headless use. `--after`: what follows every scene whose start names nothing to follow it, on the usual AI; none without it. With `--with-parent` it ends when its stdin closes, as the app that started it ends, however it ends. One recorder serves a home: while another serves it (the app's, or another `jacklings serve` or `jacklings record`), it says which and does not start |
 | `jacklings garage [folder]` | lends the stages and lenses of a project (here, unless named) to the recorder that runs, the app's, for as long as it runs: they are in the app's Garage; prints each build and what does not build (see [The Garage](#the-garage)) |
 

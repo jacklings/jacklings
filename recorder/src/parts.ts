@@ -44,17 +44,20 @@ function takenIn(about: About, project: string, folder: string): boolean {
   return Array.isArray(entries) && entries.some(entry => entry === path || entry === `${posix.dirname(path)}/*`);
 }
 
-/** Whether a project is installed: every package it brings in is in its node_modules (`node_modules/<name>/package.json`)
- * and npm finished (`installedAt`). It brings in what its package.json depends on, also for development, and each
- * JackPack written in it that its `workspaces` take in, which npm links. One that brings in nothing is. */
+/** What a project brings in, by name: what its package.json depends on, also for development, and each JackPack written in it that its
+ * `workspaces` take in, which npm links. `missing`: what of it is not in its node_modules (`node_modules/<name>/package.json`). */
+export function broughtIn(project: string): { names: string[]; missing: string[] } {
+  const about = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as About;
+  const names = [...dependenciesIn(about).map(([name]) => name), ...writtenIn(project).found.filter(one => takenIn(about, project, one.folder)).map(one => one.id)];
+  return { names, missing: names.filter(name => !existsSync(join(project, 'node_modules', name, 'package.json'))) };
+}
+
+/** Whether a project is installed: nothing it brings in is missing, and npm finished (`installedAt`). One that brings in nothing is. */
 export function isInstalled(project: string): boolean {
-  let about: About;
   try {
-    about = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as About;
+    const { names, missing } = broughtIn(project);
+    return !names.length || (installedAt(project) !== null && !missing.length);
   } catch {
     return false;
   }
-  const names = [...dependenciesIn(about).map(([name]) => name), ...writtenIn(project).found.filter(one => takenIn(about, project, one.folder)).map(one => one.id)];
-  return !names.length || (installedAt(project) !== null && names.every(name => existsSync(join(project, 'node_modules', name, 'package.json'))));
 }
-

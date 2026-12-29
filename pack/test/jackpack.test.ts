@@ -8,7 +8,7 @@ import { before, test } from 'node:test';
 import { sandboxReady } from '@jacklings/engine';
 import { carriedIn, jackpackIn, packageFiles } from '@jacklings/host';
 import { coverOf } from '@jacklings/scene';
-import { described, packedJackPack, withValue } from '../src/index.ts';
+import { described, packedJackPack, withoutValue, withValue } from '../src/index.ts';
 
 before(() => sandboxReady());
 
@@ -48,6 +48,15 @@ test('a value is set in a JSON text, and all else in it stays as it was written'
   const oneLine = withValue('{"name":"x","jacklings":{"traits":[]}}', ['jacklings', 'traits'], [{ kind: 'verb' }]);
   assert.equal(withValue(oneLine, ['jacklings', 'traits'], [{ kind: 'verb' }]), oneLine, 'set again in a text of one line, it does not change');
   assert.throws(() => withValue('{"jacklings": []}', ['jacklings', 'traits'], []), /"jacklings" is no object/);
+});
+
+test('a value is taken out of a JSON text, and all else in it stays as it was written', () => {
+  const text = '{\n  "a": { "x": 1,  "y": [2, "}"], "z": 3 },\n  "b": {}\n}\n';
+  assert.equal(withoutValue(text, ['a', 'y']), '{\n  "a": { "x": 1, "z": 3 },\n  "b": {}\n}\n');
+  assert.equal(withoutValue(text, ['a', 'x']), '{\n  "a": { "y": [2, "}"], "z": 3 },\n  "b": {}\n}\n');
+  assert.equal(withoutValue(text, ['b']), '{\n  "a": { "x": 1,  "y": [2, "}"], "z": 3 }\n}\n');
+  assert.equal(withoutValue('{ "b": { "only": 1 } }', ['b', 'only']), '{ "b": {} }');
+  for (const none of [['c'], ['b', 'c'], ['a', 'x', 'c']]) assert.equal(withoutValue(text, none), text);
 });
 
 test('describe lists a JackPack\'s traits in its package.json and changes nothing else there', async () => {

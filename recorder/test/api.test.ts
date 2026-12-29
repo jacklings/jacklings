@@ -131,7 +131,8 @@ test('a project installed as npm says it, again after it failed; refused, said w
   t.after(() => { process.env.PATH = path; NODE.there = NODE.enough = false; });
   process.env.PATH = [bin, path].join(delimiter);
   const npmDoes = (script: string) => writeFileSync(join(bin, 'npm'), `#!/bin/sh\n[ "$1" = config ] && echo http://localhost:9/ && exit\n${script}\n`, { mode: 0o755 });
-  const installed = async () => (await ask('/api/projects/install', { method: 'POST', body: JSON.stringify({ folder }) })).data.toString().trim().split('\n').map(line => JSON.parse(line));
+  const installedWith = async (change: object) => (await ask('/api/projects/install', { method: 'POST', body: JSON.stringify({ folder, ...change }) })).data.toString().trim().split('\n').map(line => JSON.parse(line));
+  const installed = () => installedWith({});
   const refusal = async (wish: object) => (await post('/api/projects/install', wish)).body.error;
   const which = 'Which project? Its whole path, of a folder with a package.json: { folder }';
   assert.equal(await refusal({ folder: 'project' }), which);
@@ -148,6 +149,11 @@ test('a project installed as npm says it, again after it failed; refused, said w
   npmDoes('echo "$@" > asked\necho "added 3 packages"\nprintf "in 2s"');
   assert.deepEqual(await installed(), [{ say: 'added 3 packages' }, { say: 'in 2s' }, { done: { folder } }]);
   assert.equal(readFileSync(join(folder, 'asked'), 'utf8').trim(), 'update --no-package-lock --ignore-scripts --no-audit --no-fund');
+
+  assert.match(await refusal({ folder, add: '@mia/fences', remove: '@mia/fences' }), /^Which JackPack\?/);
+  assert.deepEqual(await installedWith({ add: { file: Buffer.from('nothing').toString('base64') } }), [{ error: 'This is no JackPack.' }]);
+  assert.deepEqual(await installedWith({ remove: '@mia/fences' }), [{ error: 'This project does not use @mia/fences.' }]);
+  assert.deepEqual((await json(`/api/projects/users?folder=${encodeURIComponent(folder)}&jackpack=@mia/fences`)).body, []);
 
   npmDoes('echo $$ > pid\necho started\nsleep 30\necho finished > finished');
   const closing = new AbortController(), answer = await fetch(`http://127.0.0.1:${serving.port}/api/projects/install`, {
@@ -387,7 +393,7 @@ test('stages of one\'s own: lent, listed with where they come from, watched, sha
   assert.ok(existsSync(join(folder, 'stage.ts')), 'the folder is the person\'s own');
 });
 
-test('a project made names no author; a .jackpack is added to it for npm to install; the JackPacks written in it are listed while lent, and served packed', async () => {
+test('a project made names no author; lent, it says what it uses and what is missing; the JackPacks written in it are listed while lent, and served packed', async () => {
   const parent = realpathSync(mkdtempSync(join(tmpdir(), 'projects-'))), folder = join(parent, 'yards'), about = () => JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
   assert.deepEqual((await post('/api/projects', { name: 'yards', parent })).body, { folder });
   assert.deepEqual([about().jacklings, about().workspaces], [{ jackpacks: ['@jacklings/body', '@jacklings/nature', '@jacklings/orientation'] }, ['jackpacks/*']]);
@@ -398,13 +404,11 @@ const made = { kind: 'thing', name: '${name}', about: 'A ${name}.', what: 'block
 `;
   const traits = (name: string) => [{ kind: 'thing', name, about: `A ${name}.` }];
   const farming = folderOf({ 'package.json': JSON.stringify({ name: '@ann/farming', version: '2.0.0', description: 'Fields.', type: 'module', exports: './index.js', jacklings: { traits: traits('field') } }), 'index.js': thing('field') });
-  const { file } = await packedJackPack(farming, 2), adding = `/api/projects/jackpacks?folder=${encodeURIComponent(folder)}`;
+  const { file } = await packedJackPack(farming, 2);
   const farmingSaid = { name: '@ann/farming', version: 2, card: { title: '@ann/farming', about: 'Fields.', cover: null }, traits: traits('field') };
-  assert.deepEqual(JSON.parse((await ask(adding, { method: 'POST', body: file })).data.toString()), farmingSaid);
-  assert.equal(about().dependencies['@ann/farming'], 'file:added/@ann/farming/2.tgz');
-  assert.ok(!existsSync(join(folder, 'node_modules')), 'npm is not run: /api/projects/install installs it');
-  assert.equal(JSON.parse((await ask(adding, { method: 'POST', body: 'nothing' })).data.toString()).error, 'This is no JackPack.');
-  assert.equal((await ask(`/api/projects/jackpacks?folder=${encodeURIComponent(parent)}`, { method: 'POST', body: file })).status, 400);
+  writeFileSync(join(folder, 'package.json'), JSON.stringify({ ...about(), dependencies: { '@ann/farming': 'file:added/@ann/farming/2.tgz' }, devDependencies: {}, jacklings: { jackpacks: ['@ann/farming'] } }));
+  mkdirSync(join(folder, 'added', '@ann', 'farming'), { recursive: true });
+  writeFileSync(join(folder, 'added', '@ann', 'farming', '2.tgz'), file);
 
   const fences = join(folder, 'jackpacks', 'fences');
   mkdirSync(fences, { recursive: true });
@@ -415,7 +419,7 @@ const made = { kind: 'thing', name: '${name}', about: 'A ${name}.', what: 'block
   const [listed] = (await json('/api/jackpacks')).body as { builtAt: number }[];
   assert.deepEqual(listed, { id: '@tom/fences', kind: 'jackpack', origin: 'lent', folder: fences, state: 'built', error: null, builtAt: listed!.builtAt, version: 1, card: { title: '@tom/fences', about: 'Fences.', cover: false }, traits: traits('fence') });
   await until(() => lines.some(line => 'project' in line), 'the project is told');
-  assert.deepEqual(lines.find(line => 'project' in line), { project: folder, installed: false, behind: false, uses: [{ ...farmingSaid, from: 'file' }] },
+  assert.deepEqual(lines.find(line => 'project' in line), { project: folder, installed: false, behind: false, missing: ['@ann/farming', '@tom/fences'], uses: [{ name: '@ann/farming', from: 'file', wants: 'file:added/@ann/farming/2.tgz', installed: false, jackpack: farmingSaid }] },
     'the one added is used, known by its file before it is installed');
 
   const packed = await ask('/api/jackpacks/@tom/fences/file');

@@ -8,13 +8,13 @@ import type { AddressInfo } from 'node:net';
 import { isAbsolute } from 'node:path';
 import { installs, usualOf, writeSecret } from '@jacklings/engine';
 import { create, nameProblem, problemOf } from '@jacklings/create';
-import { isPackName, JACKPACK_BYTES, KIND_NAMES, SHELF_NAMES, WORDS, type Shelf } from '@jacklings/host';
+import { isPackName, KIND_NAMES, SHELF_NAMES, WORDS, type Shelf } from '@jacklings/host';
 import { coverBytes, ID, lensRunOf } from '@jacklings/scene';
 import { keepKey, setups } from './ais.ts';
 import type { Home } from './home.ts';
 import type { Library } from './library.ts';
 import type { Recorder } from './recorder.ts';
-import { addedJackPack } from './jackpacks.ts';
+import { usersOf, type JackPackChange } from './jackpacks.ts';
 import { isProject } from '@jacklings/pack';
 import { isObject, startWishOf } from './start.ts';
 import { IMPORT_BYTES, type Listed, type Unread } from './scenes.ts';
@@ -111,17 +111,26 @@ async function project(wish: Wish, response: ServerResponse): Promise<void> {
 
 const NO_PROJECT = 'Which project? Its whole path, of a folder with a package.json';
 
-/** Installs a project with the computer's npm, saying how far it is in lines of JSON.
+/** What an install is asked to change of the project's JackPacks: nothing, one added, by its name or as its file, or one taken out. */
+function changeOf({ add, remove }: Wish): JackPackChange | undefined {
+  if (add === undefined && remove === undefined) return undefined;
+  if (typeof remove === 'string' && add === undefined) return { remove };
+  if (typeof add === 'string' && remove === undefined) return { add };
+  if (isObject(add) && typeof add.file === 'string' && remove === undefined) return { add: new Blob([new Uint8Array(Buffer.from(add.file, 'base64'))]) };
+  throw new Error('Which JackPack? { add: "@author/name" }, { add: { file: "<its bytes in base64>" } } or { remove: "@author/name" }');
+}
+
+/** Installs a project with the computer's npm, saying how far it is in lines of JSON, with a JackPack added to it or taken out if asked.
  *  Closing the request stops npm, and leaves the project as far as it got. */
 async function install(recorder: Recorder, wish: Wish, response: ServerResponse): Promise<void> {
   const folder = wish.folder;
   if (!wholePath(folder) || !isProject(folder)) return failed(response, `${NO_PROJECT}: { folder }`);
   if (!(await recorder.node.state()).enough) return failed(response, 'Installing a project needs Node.js.');
-  const told = (line: object) => response.write(`${JSON.stringify(line)}\n`), closed = new AbortController();
+  const change = changeOf(wish), told = (line: object) => response.write(`${JSON.stringify(line)}\n`), closed = new AbortController();
   response.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
   response.on('close', () => closed.abort());
   try {
-    await recorder.install(folder, { said: line => line.trim() && told({ say: line }), signal: closed.signal });
+    await recorder.install(folder, { said: line => line.trim() && told({ say: line }), signal: closed.signal }, change);
     told({ done: { folder } });
   } catch (error) {
     if (!closed.signal.aborted) told({ error: (error as Error).message });
@@ -191,6 +200,11 @@ async function handle(recorder: Recorder, request: IncomingMessage, response: Se
       if (parent !== null && !wholePath(parent)) return failed(response, 'In which folder? Its whole path: ?name=…&parent=…');
       return send(response, { problem: parent === null ? nameProblem(name) : problemOf(name, parent) });
     }
+    if (path === '/api/projects/users') {
+      const folder = url.searchParams.get('folder');
+      if (!wholePath(folder) || !isProject(folder)) return failed(response, `${NO_PROJECT}: ?folder=…&jackpack=…`);
+      return send(response, await usersOf(folder, url.searchParams.get('jackpack') ?? ''));
+    }
     if (what === 'setup' && action === 'providers') return send(response, await (Object.hasOwn(recorder.ais.kinds, id ?? '') ? recorder.ais.kinds[id!] : undefined)?.keys?.providers() ?? []);
     if (path === '/api/stages') return send(response, await recorder.stages());
     if (path === '/api/jackpacks') return send(response, (await library.all()).filter(one => one.kind === 'jackpack').map(one => library.about(one)));
@@ -250,11 +264,6 @@ async function handle(recorder: Recorder, request: IncomingMessage, response: Se
     return send(response, brought);
   }
   if (kind && rest.join('/') === 'install') return send(response, library.about(await library.install(await bytes(request), kind)));
-  if (path === '/api/projects/jackpacks') {
-    const folder = url.searchParams.get('folder');
-    if (!wholePath(folder) || !isProject(folder)) return failed(response, `${NO_PROJECT}: ?folder=…`);
-    return send(response, await addedJackPack(await bytes(request, JACKPACK_BYTES), folder));
-  }
   const wish = await json(request);
   if (path === '/api/scenes') return send(response, { id: await recorder.start(startWishOf(wish)) });
   if (path === '/api/forget') return done(response, recorder.forget(wish.what === 'everything'));

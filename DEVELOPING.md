@@ -154,8 +154,8 @@ they are. A recorder installs the starter set from its platform (`JACKLINGS_PLAT
 start, once, and updates what is installed from there.
 
 A project installs the SDK from npm and its JackPacks, of any scope, from the platform, each version there
-as `<n>.0.0`. A plain `npm install` in a project does not find its JackPacks: `jacklings install`, `jacklings add` and the
-app's Install do, serving them to npm as the registry of their scopes for that install alone
+as `<n>.0.0`. A plain `npm install` in a project does not find its JackPacks: `jacklings install`, `add` and `remove` and the
+app's Install and Remove do, serving them to npm as the registry of their scopes for that install alone
 (`recorder/src/registry.ts`). What is a JackPack, the project's `package.json` names
 (`"jacklings": { "jackpacks" }`), and a JackPack's those it needs: only these come from the platform, every other from npm. Such an install neither reads nor writes the project's `package-lock.json`, and resolves every dependency again.
 

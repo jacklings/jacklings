@@ -4,13 +4,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
-import { addedFromPlatform, addedJackPack, behindIn, installProject } from '../src/jackpacks.ts';
+import { behindIn, installProject, usesOf } from '../src/jackpacks.ts';
 import { isInstalled } from '../src/parts.ts';
 import { servedRegistry } from '../src/registry.ts';
 import { Library, type Change } from '../src/library.ts';
@@ -90,6 +90,8 @@ function toPlatform(name: string, version: number, more: object = {}): void {
 /** A project that names these JackPacks; null: one from before projects named them. */
 const projectWanting = (dependencies: Record<string, string>, jackpacks: string[] | null = Object.keys(dependencies).filter(name => name.startsWith('@mia/'))): string =>
   folderOf({ 'package.json': JSON.stringify({ name: 'mine', private: true, ...jackpacks && { jacklings: { jackpacks } }, dependencies }) });
+/** The project installed with this JackPack added, by its name or its file. */
+const addedTo = (add: string | Blob, project: string) => installProject(project, {}, { add });
 const namedBy = (project: string): unknown => (JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { jacklings?: { jackpacks?: unknown } }).jacklings?.jackpacks;
 const installed = (project: string, name: string): string => ['index.js', 'dist/index.js'].map(file => join(project, 'node_modules', name, file)).filter(file => existsSync(file)).map(file => readFileSync(file, 'utf8'))[0]!.slice("export default '".length, -3);
 
@@ -206,9 +208,9 @@ test('a JackPack is added by its name, in the place of a file of it, and `jackli
   toPlatform('@mia/birches', 1, about);
   toPlatform('@mia/birches', 2, about);
   const project = realpathSync(projectWanting({ '@jacklings/tiny': '^0.2.0' })), wants = () => (JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }).dependencies;
-  await assert.rejects(addedFromPlatform('@mia/none', project), { message: `There is no JackPack @mia/none on ${platform}.` });
-  await assert.rejects(addedFromPlatform('Birches!', project), /they are called @author\/name/);
-  await addedJackPack(new Blob([new Uint8Array(onPlatform.get('@mia/birches')!.get(1)!)]), project);
+  await assert.rejects(addedTo('@mia/none', project), { message: `There is no JackPack @mia/none on ${platform}.` });
+  await assert.rejects(addedTo('Birches!', project), /they are called @author\/name/);
+  await addedTo(new Blob([new Uint8Array(onPlatform.get('@mia/birches')!.get(1)!)]), project);
   assert.ok(existsSync(join(project, 'added', '@mia', 'birches', '1.tgz')));
   const adding = jacklings(freshHome().folder, ['add', '@mia/birches'], project);
   assert.equal(await adding.ended, 0, adding.said());
@@ -258,13 +260,13 @@ test('adding a JackPack names those it needs too, and says of each by someone el
   assert.equal(await adding.ended, 0, adding.said());
   assert.deepEqual(namedBy(project), ['@jacklings/bark', '@mia/nests', '@tom/twigs']);
   assert.deepEqual(adding.said().match(/^.*Nobody has checked it.*$/gm), ['@mia/nests is a JackPack by mia. Nobody has checked it, and when you test or build with it, it runs on this computer with all your rights, as any program does: take it if you trust mia.', '@tom/twigs is a JackPack by tom. Nobody has checked it, and when you test or build with it, it runs on this computer with all your rights, as any program does: take it if you trust tom.']);
-  await assert.rejects(addedFromPlatform('@mia/traps', project), { message: '@mia/traps needs the JackPack @jacklings/tiny, but this project has a package of that name from npm: it cannot have both.' });
+  await assert.rejects(addedTo('@mia/traps', project), { message: '@mia/traps needs the JackPack @jacklings/tiny, but this project has a package of that name from npm: it cannot have both.' });
 });
 
 test('a JackPack added as a file brings the JackPacks it needs from the platform, and `jacklings install` installs the project one is in', async () => {
   toPlatform('@mia/moss', 1, { description: 'Moss.', jacklings: { traits: [{ kind: 'thing', name: 'moss', about: 'Moss.' }] } });
   const project = realpathSync(projectWanting({}));
-  await addedJackPack(new Blob([new Uint8Array(jackpacked({ name: '@tom/logs', version: '1.0.0', description: 'Logs.', dependencies: { '@mia/moss': '*' }, jacklings: { traits: [{ kind: 'thing', name: 'log', about: 'A log.' }], jackpacks: ['@mia/moss'] } }))]), project);
+  await addedTo(new Blob([new Uint8Array(jackpacked({ name: '@tom/logs', version: '1.0.0', description: 'Logs.', dependencies: { '@mia/moss': '*' }, jacklings: { traits: [{ kind: 'thing', name: 'log', about: 'A log.' }], jackpacks: ['@mia/moss'] } }))]), project);
   const installing = jacklings(freshHome().folder, ['install'], project);
   assert.equal(await installing.ended, 0, installing.said());
   assert.deepEqual(['@tom/logs', '@mia/moss'].map(name => installed(project, name)), ['@tom/logs 1.0.0', '@mia/moss 1.0.0']);
@@ -278,6 +280,70 @@ test('a project lent, as the app lends the one it opens, is said at once, and ag
   const changes: Change[] = [], lending = library.lend([project], change => changes.push(change));
   await until(() => changes.some(one => 'project' in one && one.behind), 'it is said to be behind');
   lending.end();
-  assert.deepEqual(changes.filter(one => 'project' in one), [false, true].map(behind => ({ project, installed: true, behind, uses: [] })));
+  assert.deepEqual(changes.filter(one => 'project' in one), [false, true].map(behind => ({ project, installed: true, behind, missing: [], uses: [] })));
+  library.close();
+});
+
+/** What a JackPack says to be one, needing these. */
+const jackpack = (name: string, needs: string[] = []) => ({ description: name, dependencies: Object.fromEntries(needs.map(one => [one, '*'])), jacklings: { traits: [{ kind: 'thing', name, about: name }], ...needs.length && { jackpacks: needs } } });
+const manifestOf = (project: string): string => readFileSync(join(project, 'package.json'), 'utf8');
+const blobThere = (name: string, version: number) => new Blob([new Uint8Array(onPlatform.get(name)!.get(version)!)]);
+
+test('a JackPack is added by its name with nothing kept beside it, and taken out again, from package.json and node_modules; what another needs stays', async () => {
+  toPlatform('@tom/planks', 1, jackpack('plank'));
+  toPlatform('@mia/huts', 1, jackpack('hut', ['@tom/planks']));
+  toPlatform('@mia/sheds', 1, jackpack('shed', ['@tom/planks']));
+  const project = realpathSync(projectWanting({ '@jacklings/tiny': '^0.2.0' }, [])), before = manifestOf(project);
+  await addedTo('@mia/huts', project);
+  assert.deepEqual(readdirSync(project).sort(), ['node_modules', 'package.json'], 'no file of it is kept');
+  await addedTo('@mia/sheds', project);
+  await installProject(project, {}, { remove: '@mia/huts' });
+  assert.deepEqual([namedBy(project), installed(project, '@tom/planks'), existsSync(join(project, 'node_modules', '@mia', 'huts'))], [['@mia/sheds', '@tom/planks'], '@tom/planks 1.0.0', false]);
+  const removing = jacklings(freshHome().folder, ['remove', '@mia/sheds'], project);
+  assert.equal(await removing.ended, 0, removing.said());
+  assert.match(removing.said(), /@mia\/sheds is no longer in this project\.\n$/);
+  assert.deepEqual([JSON.parse(manifestOf(project)), existsSync(join(project, 'node_modules', '@tom', 'planks')), await usesOf(project, new Set())], [JSON.parse(before), false, []]);
+  await assert.rejects(installProject(project, {}, { remove: '@mia/sheds' }), { message: 'This project does not use @mia/sheds.' });
+});
+
+test('where the project cannot be installed with a JackPack added or taken out, its package.json is as it was, and no file stays', async () => {
+  toPlatform('@mia/kites', 1, { ...jackpack('kite'), dependencies: { '@jacklings/gone': '^9.0.0' } });
+  toPlatform('@mia/bells', 1, jackpack('bell'));
+  const project = projectWanting({ '@jacklings/tiny': '^0.2.0' }, []), before = manifestOf(project);
+  await assert.rejects(addedTo('@mia/kites', project), /@jacklings\/gone is not on npm/);
+  await assert.rejects(addedTo(blobThere('@mia/kites', 1), project), /@jacklings\/gone is not on npm/);
+  assert.deepEqual([manifestOf(project), existsSync(join(project, 'added'))], [before, false]);
+  await addedTo('@mia/bells', project);
+  const added = manifestOf(project), stopped = AbortSignal.abort();
+  await assert.rejects(installProject(project, { signal: stopped }, { remove: '@mia/bells' }));
+  assert.deepEqual([manifestOf(project), installed(project, '@mia/bells')], [added, '@mia/bells 1.0.0']);
+});
+
+test('a JackPack kept as a file that is the newest on the platform is had by its name, and its file goes; an older one, or one not there, stays a file', async () => {
+  for (const version of [1, 2]) toPlatform('@mia/lamps', version, jackpack(`lamp${version}`));
+  const wants = (project: string) => (JSON.parse(manifestOf(project)) as { dependencies: Record<string, string> }).dependencies['@mia/lamps'];
+  const older = projectWanting({}, []), newest = projectWanting({}, []);
+  await addedTo(blobThere('@mia/lamps', 1), older);
+  await addedTo(blobThere('@mia/lamps', 2), newest);
+  assert.deepEqual([await behindIn(older), await behindIn(newest)], [false, true]);
+  await installProject(older);
+  await installProject(newest);
+  assert.deepEqual([wants(older), wants(newest), existsSync(join(newest, 'added')), await behindIn(newest)], ['file:added/@mia/lamps/1.tgz', '*', false, false]);
+});
+
+test('a stage that imports a JackPack its project has not says which it lacks, and builds once that is added', async () => {
+  const project = realpathSync(projectWanting({ '@jacklings/tiny': '^0.2.0' }, [])), library = new Library(freshHome());
+  mkdirSync(join(project, 'stages', 'pond'), { recursive: true });
+  writeFileSync(join(project, 'stages', 'pond', 'stage.ts'), `import name from '@mia/mills';\nexport default name;\n`);
+  toPlatform('@mia/mills', 1, jackpack('mill'));
+  await installProject(project);
+  library.watch();
+  const lending = library.lend([project], () => {}), pond = async () => library.about((await library.get('local/pond'))!);
+  const lacking = await pond();
+  assert.deepEqual([lacking.state, lacking.lacks], ['broken', ['@mia/mills']], lacking.error ?? '');
+  assert.match(lacking.error!, /^stage\.ts:1:\d+: There is no "@mia\/mills": .*npx jacklings add @mia\/mills$/);
+  await addedTo('@mia/mills', project);
+  await until(async () => !(await pond()).lacks, 'it is built again, and lacks nothing');
+  lending.end();
   library.close();
 });

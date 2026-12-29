@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { sandboxReady } from '@jacklings/engine';
-import { JACKPACK_BYTES } from '@jacklings/host';
+import { JACKPACK_BYTES, type TraitAbout } from '@jacklings/host';
 import { built, packedJackPack } from '@jacklings/pack';
-import { addedJackPack, installProject, usesOf } from '../src/jackpacks.ts';
+import { installProject, usersOf, usesOf, type Used } from '../src/jackpacks.ts';
 import { folderOf } from './help.ts';
 
 before(() => sandboxReady());
@@ -27,7 +27,7 @@ const MANIFEST = `{
     "scripts": { "prepack": "node -e \\"require('fs').writeFileSync('ran', '')\\"", "postinstall": "node -e \\"require('fs').writeFileSync('ran', '')\\"" }
 }
 `;
-const LISTED = [{ kind: 'verb', name: 'sow', about: 'sow.' }, { kind: 'thing', name: 'field', about: 'field.' }];
+const LISTED: TraitAbout[] = [{ kind: 'verb', name: 'sow', about: 'sow.' }, { kind: 'thing', name: 'field', about: 'field.' }];
 
 test('a JackPack of someone else is added without their source, and a stage builds and type-checks against it; one npm packed with its source is refused', async () => {
   const stage = (deep: string) => `import { defineStage, wait } from '@jacklings/stage';
@@ -50,9 +50,8 @@ export const sow = trait.verb('sow', 'Sow.', ({ deep }: { deep: boolean }) => ({
   const old = folderOf({ ...source, 'package.json': JSON.stringify({ ...JSON.parse(readFileSync(join(theirs, 'package.json'), 'utf8')), version: '1.0.0' }) });
   execFileSync('npm', ['pack', '--silent', '--pack-destination', old], { cwd: old, stdio: 'ignore' });
   const mine = folderOf({ 'package.json': JSON.stringify({ name: 'mine', private: true, type: 'module' }), 'tsconfig.json': readFileSync(join(ROOT, 'create', 'template', 'tsconfig.json'), 'utf8'), 'stages/field/stage.ts': stage('true') });
-  await assert.rejects(addedJackPack(blobOf(readFileSync(join(old, 'tom-sowing-1.0.0.tgz'))), mine), /not as `jacklings pack` makes one/);
-  await addedJackPack(blobOf(file), mine);
-  await installProject(mine);
+  await assert.rejects(addedTo(blobOf(readFileSync(join(old, 'tom-sowing-1.0.0.tgz'))), mine), /not as `jacklings pack` makes one/);
+  await addedTo(blobOf(file), mine);
   assert.deepEqual(readdirSync(join(mine, 'node_modules', '@tom', 'sowing')).sort(), ['dist', 'package.json']);
   link(mine);
   assert.deepEqual((await built({ folder: join(mine, 'stages', 'field'), id: 'local/field' })).manifest.packs, [{ name: '@tom/sowing', version: 1 }]);
@@ -69,17 +68,15 @@ test('a JackPack packed is what npm pack makes, and a project adds it, with no s
 
   const project = folderOf({ 'package.json': JSON.stringify({ name: 'mine', private: true }), 'added/notes.txt': 'mine' });
   const about = () => JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies?: Record<string, string> };
-  assert.deepEqual(await addedJackPack(blobOf(file), project), held);
+  await addedTo(blobOf(file), project);
   assert.deepEqual([readdirSync(join(project, 'added', '@tom', 'farming')), about().dependencies['@tom/farming']], [['2.tgz'], 'file:added/@tom/farming/2.tgz']);
-  assert.ok(!existsSync(join(project, 'node_modules')), 'npm is not run: installing the project installs it');
-  await installProject(project);
   assert.ok(existsSync(join(project, 'node_modules', '@tom', 'farming', 'dist', 'index.js')));
   assert.ok(!existsSync(join(project, 'node_modules', '@tom', 'farming', 'ran')), 'its install script did not run');
 
-  assert.equal((await addedJackPack(blobOf(await packed({}, 3)), project)).version, 3);
+  await addedTo(blobOf(await packed({}, 3)), project);
   assert.deepEqual([readdirSync(join(project, 'added', '@tom', 'farming')), about().dependencies['@tom/farming'], readdirSync(join(project, 'added')).sort()],
     [['3.tgz'], 'file:added/@tom/farming/3.tgz', ['@tom', 'notes.txt']], 'the file of the one it replaces goes, nothing else');
-  await assert.rejects(addedJackPack(new Blob(['no jackpack']), project), { message: 'This is no JackPack.' });
+  await assert.rejects(addedTo(new Blob(['no jackpack']), project), { message: 'This is no JackPack.' });
 });
 
 /** A `.jackpack` of the farming JackPack of this version, its traits listed, with these in its package.json. */
@@ -88,17 +85,19 @@ async function packed(more: Record<string, unknown>, version = 1): Promise<Buffe
   return (await packedJackPack(folder, version)).file;
 }
 const blobOf = (file: Buffer) => new Blob([new Uint8Array(file)]);
+/** The project installed with this file added, as the app and `jacklings add` do. */
+const addedTo = (file: Blob, project: string) => installProject(project, {}, { add: file });
 
 test('a JackPack added is kept by its name and version, one place each; a file another dependency points at stays', async () => {
   const project = folderOf({ 'package.json': JSON.stringify({ name: 'mine', devDependencies: { old: 'file:added/@a/b/1.tgz' } }) });
-  await addedJackPack(blobOf(await packed({ name: '@a/b' })), project);
-  await addedJackPack(blobOf(await packed({ name: 'a-b' })), project);
+  await addedTo(blobOf(await packed({ name: '@a/b' })), project);
+  await addedTo(blobOf(await packed({ name: 'a-b' })), project);
   assert.deepEqual([readdirSync(join(project, 'added', '@a', 'b')), readdirSync(join(project, 'added', 'a-b'))], [['1.tgz'], ['1.tgz']], '@a/b and a-b are kept apart');
-  await addedJackPack(blobOf(await packed({ name: '@a/b' }, 2)), project);
+  await addedTo(blobOf(await packed({ name: '@a/b' }, 2)), project);
   assert.deepEqual(readdirSync(join(project, 'added', '@a', 'b')).sort(), ['1.tgz', '2.tgz'], 'a development dependency still points at the old file');
 
   const dev = folderOf({ 'package.json': JSON.stringify({ name: 'mine', devDependencies: { '@a/b': '1.0.0' } }) });
-  await addedJackPack(blobOf(await packed({ name: '@a/b' })), dev);
+  await addedTo(blobOf(await packed({ name: '@a/b' })), dev);
   assert.deepEqual(JSON.parse(readFileSync(join(dev, 'package.json'), 'utf8')), { name: 'mine', devDependencies: { '@a/b': 'file:added/@a/b/1.tgz' }, jacklings: { jackpacks: ['@a/b'] } }, 'where it is depended on already');
 });
 
@@ -106,21 +105,21 @@ test('a JackPack is added only into the project itself, never one it writes, and
   const outside = folderOf({ 'secret.txt': 'mine' }), file = await packed({});
   const linked = folderOf({ 'package.json': '{"name":"mine"}' });
   symlinkSync(outside, join(linked, 'added'));
-  await assert.rejects(addedJackPack(blobOf(file), linked), { message: `${join(linked, 'added')} is a link: a JackPack is kept in a folder of the project itself.` });
+  await assert.rejects(addedTo(blobOf(file), linked), { message: `${join(linked, 'added')} is a link: a JackPack is kept in a folder of the project itself.` });
   const through = folderOf({ 'package.json': '{"name":"mine"}', 'added/@tom/x.txt': '' });
   symlinkSync(join(outside, 'secret.txt'), join(through, 'added', '@tom', 'farming'));
-  await assert.rejects(addedJackPack(blobOf(file), through), /added\/@tom\/farming is a link/);
+  await assert.rejects(addedTo(blobOf(file), through), /added\/@tom\/farming is a link/);
   const planted = folderOf({ 'package.json': '{"name":"mine"}', 'added/@tom/farming/x.txt': '' });
   symlinkSync(join(outside, 'secret.txt'), join(planted, 'added', '@tom', 'farming', '1.tgz'));
-  await addedJackPack(blobOf(file), planted);
+  await addedTo(blobOf(file), planted);
   assert.equal(readFileSync(join(outside, 'secret.txt'), 'utf8'), 'mine', 'a link where the file goes is replaced, not written through');
   assert.deepEqual([readdirSync(outside), JSON.parse(readFileSync(join(planted, 'package.json'), 'utf8')).dependencies], [['secret.txt'], { '@tom/farming': 'file:added/@tom/farming/1.tgz' }]);
 
   const writing = folderOf({ 'package.json': '{"name":"mine"}', 'jackpacks/farming/package.json': JSON.stringify({ name: '@tom/farming' }) });
-  await assert.rejects(addedJackPack(blobOf(file), writing), { message: `@tom/farming is written in this project, in ${join(writing, 'jackpacks', 'farming')}: a JackPack it writes is not added to it.` });
+  await assert.rejects(addedTo(blobOf(file), writing), { message: `@tom/farming is written in this project, in ${join(writing, 'jackpacks', 'farming')}: a JackPack it writes is not added to it.` });
   const git = folderOf({ 'package.json': JSON.stringify({ ...JSON.parse(MANIFEST), version: '1.0.0', scripts: undefined, exports: './dist/index.js', jacklings: { traits: LISTED }, peerDependencies: { fences: 'file:../fences' } }), 'dist/index.js': FARMING });
   execFileSync('npm', ['pack', '--silent', '--pack-destination', git], { cwd: git, stdio: 'ignore' });
-  await assert.rejects(addedJackPack(blobOf(readFileSync(join(git, 'tom-farming-1.0.0.tgz'))), writing), /wants fences as "file:\.\.\/fences"/);
+  await assert.rejects(addedTo(blobOf(readFileSync(join(git, 'tom-farming-1.0.0.tgz'))), writing), /wants fences as "file:\.\.\/fences"/);
 });
 
 test('a project uses the JackPacks it depends on, also for development, but does not write: from npm once installed, from a file in it once it is there', async () => {
@@ -139,8 +138,22 @@ test('a project uses the JackPacks it depends on, also for development, but does
   writeFileSync(join(project, 'added', '@tom', 'farming', '1.tgz'), file);
   truncateSync(join(project, 'added', 'huge.tgz'), JACKPACK_BYTES + 1);
   assert.deepEqual(await usesOf(project, new Set(['@mia/fences'])), [
-    { name: '@jacklings/body', version: 2, card: { title: '@jacklings/body', about: 'Bodies.', cover: null }, traits: [{ kind: 'verb', name: 'walk', about: 'Walk.' }], from: 'npm' },
-    { name: '@tom/farming', version: 1, card: { title: '@tom/farming', about: 'Fields to sow.', cover: null }, traits: LISTED, from: 'file' },
-  ], 'not one not installed (social), one written here (fences), a package that is no JackPack (tools), a name that is none, a file outside the project, one too big, nor a folder');
+    { name: '@jacklings/body', from: 'npm', wants: '^0.2.0', installed: true, jackpack: { name: '@jacklings/body', version: 2, card: { title: '@jacklings/body', about: 'Bodies.', cover: null }, traits: [{ kind: 'verb', name: 'walk', about: 'Walk.' }] } },
+    { name: '@tom/farming', from: 'file', wants: 'file:added/@tom/farming/1.tgz', installed: false, jackpack: { name: '@tom/farming', version: 1, card: { title: '@tom/farming', about: 'Fields to sow.', cover: null }, traits: LISTED } },
+  ] satisfies Used[], 'not one not installed (social), one written here (fences), a package that is no JackPack (tools), a name that is none, a file outside the project, one too big, nor a folder');
+  const named = folderOf({ 'package.json': JSON.stringify({ dependencies: { '@jacklings/body': '*', '@jacklings/social': '*' }, jacklings: { jackpacks: ['@jacklings/body', '@jacklings/social'] } }), 'node_modules/@jacklings/body/package.json': listing('@jacklings/body') });
+  assert.deepEqual((await usesOf(named, new Set())).map(({ name, from, installed, jackpack }) => [name, from, installed, jackpack?.version]),
+    [['@jacklings/body', 'platform', true, 2], ['@jacklings/social', 'platform', false, undefined]], 'one it names is used, also while it is not installed yet');
 });
 
+test('who uses a JackPack in a project: the stages that import it, also one that does not build, and the JackPacks that need it', async () => {
+  const importing = (path: string, more = '') => `import { fence } from '${path}';\nimport './more.ts';\n${more}export default fence;\n`;
+  const project = folderOf({
+    'package.json': JSON.stringify({ dependencies: { '@mia/fences': '*', '@mia/yards': '*' }, jacklings: { jackpacks: ['@mia/fences', '@mia/yards'] } }),
+    'stages/treehouse/stage.ts': importing('@mia/fences/gates', "import './gone.ts';\n"), 'stages/treehouse/more.ts': "import '@mia/fences';", 'stages/pond/stage.ts': importing('@mia/water'), 'stages/pond/more.ts': '',
+    'jackpacks/farm/package.json': JSON.stringify({ name: '@tom/farm', dependencies: { '@mia/fences': '*' } }),
+    'node_modules/@mia/yards/package.json': JSON.stringify({ name: '@mia/yards', version: '1.0.0', description: 'Yards.', dependencies: { '@mia/fences': '*' }, jacklings: { traits: LISTED, jackpacks: ['@mia/fences'] } }),
+  });
+  assert.deepEqual(await usersOf(project, '@mia/water'), [{ id: 'local/pond', kind: 'stage' }]);
+  assert.deepEqual((await usersOf(project, '@mia/fences')).map(one => one.id).sort(), ['@mia/yards', '@tom/farm', 'local/treehouse']);
+});

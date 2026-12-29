@@ -9,7 +9,7 @@ import { forLens, keptOf, problemSaid, type Finished, type LensDefinition, probl
          type CardText, type Kind, type StageDefinition, type StageText, type VerbAbout } from '@jacklings/host';
 import { fileThere, latest, platformAddress, releaseBrings, type Platform } from '@jacklings/pack';
 import { homeAt, writeJson, type Home } from './home.ts';
-import { installProject } from './jackpacks.ts';
+import { installProject, type JackPackChange } from './jackpacks.ts';
 import { Library, type FiledAbout, type FiledKept, type Kept } from './library.ts';
 import { browserIn, clearPosters, posterOf } from './poster.ts';
 import { Scenes } from './scenes.ts';
@@ -165,11 +165,11 @@ export class Recorder {
     return { scenes: [...this.scenes.going.keys()].filter(id => this.scenes.running(id)).length, lenses: this.scenes.working.size, installs: this.installs };
   }
 
-  /** Installs a project (`installProject`), counted while it runs, until the recorder closes. */
-  async install(project: string, npming: Npming): Promise<void> {
+  /** Installs a project, with a JackPack added to it or taken out (`installProject`), counted while it runs, until the recorder closes. */
+  async install(project: string, npming: Npming, change?: JackPackChange): Promise<void> {
     this.installs++;
     try {
-      await installProject(project, { ...npming, signal: AbortSignal.any([this.quitting.signal, ...npming.signal ? [npming.signal] : []]) });
+      await installProject(project, { ...npming, signal: AbortSignal.any([this.quitting.signal, ...npming.signal ? [npming.signal] : []]) }, change);
     } finally {
       this.installs--;
     }

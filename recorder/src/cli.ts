@@ -9,14 +9,14 @@ import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { memberOf, named, type Layer, type Member } from '@jacklings/scene';
 import { envForOthers, installs, sandboxReady, writeWhole } from '@jacklings/engine';
-import { JACKPACK_EXTENSION, KIND_NAMES, KINDS, WORDS, fromFile, kindOfFile, ofOthers, ownRisk, problemSaid, usual, usualParams, versionSaid, type Problem, type Setting, type Shelf } from '@jacklings/host';
+import { isAuthorsPack, JACKPACK_EXTENSION, KIND_NAMES, KINDS, WORDS, fromFile, kindOfFile, ofOthers, ownRisk, problemSaid, usual, usualParams, versionSaid, type Problem, type Setting, type Shelf } from '@jacklings/host';
 import { CONNECT, described, forget, hostOf, jackpackSaid, loggedIn, loggedOut, me, pack, packSaid, platformOf, projectOf, publish, Refused, releaseOf, uploaded, type Me, type Platform, type Publisher } from '@jacklings/pack';
 import { scriptOf, written, type Line, type Phase } from '@jacklings/record';
 import { keepKey, setups } from './ais.ts';
 import { serve, type Serving } from './api.ts';
 import { asked, lent } from './client.ts';
 import { homeAt } from './home.ts';
-import { addedFromPlatform, addedJackPack, installProject, namedOf, usesOf } from './jackpacks.ts';
+import { installProject, namedOf, usersOf, usesOf, type JackPackChange } from './jackpacks.ts';
 import { type Change, type Claim, type FiledAbout } from './library.ts';
 import { Recorder, type FromPlatform, type StageListed } from './recorder.ts';
 import { filmLayer, type Failed, type Listed, type Working } from './scenes.ts';
@@ -298,11 +298,12 @@ async function installedAI(name: string | undefined) {
 const projectHere = (command: string): string =>
   projectAt(process.cwd()) ?? fail(`${process.cwd()} is in no project: jacklings ${command} works in a folder with a package.json.`);
 
-async function installHere(project: string): Promise<void> {
+/** Installs the project, with a JackPack added to it or taken out: what the app does too. */
+async function installHere(project: string, change?: JackPackChange): Promise<void> {
   console.log(`Installing ${project} …`);
-  const before = namedOf(project);
-  await installProject(project).catch(failed);
-  const now = namedOf(project).filter(name => !before.includes(name));
+  const before = change ? null : namedOf(project);
+  await installProject(project, {}, change).catch(failed);
+  const now = before ? namedOf(project).filter(name => !before.includes(name)) : [];
   if (now.length) console.log(`Its package.json names its JackPacks now, which come from the platform: ${now.join(', ')}.`);
   console.log('It is installed.');
 }
@@ -420,7 +421,13 @@ function keptSaid(about: FiledAbout): void {
   if (about.error) console.log(`${''.padEnd(22)} ${about.build ? 'Its newest save does not build' : 'It does not build'}: ${String(about.error).replaceAll('\n', `\n${''.padEnd(23)}`)}`);
 }
 
+/** An installed stage or lens taken off this computer, or a JackPack out of the project one is in, by its name. */
 async function removeCommand([id]: string[]): Promise<void> {
+  if (isAuthorsPack(id)) {
+    const project = projectHere('remove'), users = await usersOf(project, id).catch(failed);
+    await installHere(project, { remove: id });
+    return console.log(`${id} is no longer in this project.${users.length ? ` ${users.map(one => one.id).join(', ')} ${users.length > 1 ? 'use it: they do not build without it' : 'uses it: it does not build without it'}. To have it again:  npx jacklings add ${id}` : ''}`);
+  }
   const { library } = await open();
   try { library.remove(idOf(id ?? '', library.ids())); } catch (error) { fail((error as Error).message); }
   console.log('It is gone from here.');
@@ -443,22 +450,15 @@ async function riskSaid(shelf: Shelf, ids: string[]): Promise<void> {
   for (const id of ofOthers(ids, own)) console.log(ownRisk(shelf, id));
 }
 
-/** Adds a JackPack to the project, from a file or by its name from the platform, says whose it and what it needs are, then
- * installs the project: as the app does, by the same steps. */
+/** Adds a JackPack to the project, from a file or by its name from the platform, and installs the project; says before whose what comes
+ * is, and after what it brings. */
 async function addCommand([what]: string[]): Promise<void> {
   if (!what) fail(`Which JackPack?  jacklings add ${ADDABLE}`);
-  const project = projectHere('add'), before = namedOf(project), said = (name: string) => riskSaid('jackpack', [...new Set([name, ...namedOf(project).filter(one => !before.includes(one))])]);
-  if (what.endsWith(JACKPACK_EXTENSION)) {
-    const held = await addedJackPack(new Blob([new Uint8Array(readFileSync(resolve(what)))]), project).catch(failed);
-    console.log(jackpackSaid(held));
-    await said(held.name);
-    return installHere(project);
-  }
-  await addedFromPlatform(what, project).catch(failed);
-  await said(what);
-  await installHere(project);
-  const added = (await usesOf(project, new Set())).find(one => one.name === what);
-  if (added) console.log(jackpackSaid(added));
+  const project = projectHere('add'), file = what.endsWith(JACKPACK_EXTENSION) ? new Blob([new Uint8Array(readFileSync(resolve(what)))]) : null;
+  let added = what;
+  await installHere(project, { add: file ?? what, coming: names => { added = names[0]!; return riskSaid('jackpack', names); } });
+  const { jackpack } = (await usesOf(project, new Set())).find(one => one.name === added)!;
+  console.log(jackpackSaid(jackpack!));
 }
 
 function platformHere(): Platform {
@@ -572,7 +572,7 @@ const COMMANDS: Record<string, Command> = {
     about: "runs the project's tests, then uploads a stage or a lens, as yours, or a\nJackPack, to the platform, public at once; --release: what comes\nwith Jacklings, as the release's author, where a release token can be asked for",
   },
   install: { args: '[file]', about: `installs the project you are in: its JackPacks from the platform, the rest\nfrom npm; or, from a file, a stage or a lens (${FILES})`, run: installCommand },
-  remove: { args: '<id>', about: 'deletes an installed stage or lens', run: removeCommand },
+  remove: { args: '<id|@author/name>', about: 'deletes an installed stage or lens; or, by its name, takes a JackPack out\nof the project you are in', run: removeCommand },
   serve: { options: { port: 'N', after: 'review,<lens> …', 'with-parent': '' }, about: 'the local API, without the app: for tests and headless use;\n--after: what follows every scene whose start names nothing to follow it;\nwith --with-parent it ends when its stdin closes, as the app that started it ends', run: serveCommand },
   garage: {
     args: '[folder]', run: garageCommand,

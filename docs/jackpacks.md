@@ -96,10 +96,22 @@ the sandbox, but where you test or build with it, it runs with all your rights. 
 `import { fence } from '@mia/fences'`. What there is: the JackPacks page of the platform, or as JSON
 `https://jacklings.ai/api/jackpacks`, with `?q=<words>` to search.
 
+**Install** on a JackPack's page in the app does the same in the project that is open there. Where the project cannot be
+installed with it, its `package.json` stays as it was. A stage that imports a JackPack its project does not have does not build,
+and says which it is.
+
+```
+npx jacklings remove @mia/fences
+```
+
+takes it out again, as **Remove** in the app does: from `package.json` and `node_modules`. It says which stages, lenses and
+JackPacks of the project use it: they do not build without it.
+
 A `.jackpack` file somebody gave you is added the same way: `npx jacklings add mia-fences-v1.jackpack`. It is
 kept in the project's `added/`, by its name and version, as `added/@mia/fences/1.tgz` (npm takes a file only as a
 tarball), and depended on there (`"@mia/fences": "file:added/@mia/fences/1.tgz"`). Adding another version of it
-replaces the one before, whose file in `added/` goes; nothing else there is touched. Only a file as `jacklings pack` makes
+replaces the one before, whose file in `added/` goes; nothing else there is touched. A file that is the newest version on the
+platform, byte for byte, is the same JackPack: installing the project next asks for it by its name, and its file goes. Only a file as `jacklings pack` makes
 it is taken, here and by the platform: its built code, types, `package.json`, cover and licence, each a plain file. One
 made otherwise, by `npm pack` or by an older version of ours, is refused: its author packs it again.
 

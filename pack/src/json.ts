@@ -1,4 +1,4 @@
-// One value set in the text of a JSON file, the rest left as it was written, to the byte.
+// One value set in the text of a JSON file, or taken out of it, the rest left as it was written, to the byte.
 
 const SPACE = /\s/;
 
@@ -32,14 +32,14 @@ function endOf(text: string, at: number): number {
   return i;
 }
 
-/** The members of the object from `at`: where each value starts and ends, and where the object closes. */
-function membersOf(text: string, at: number): { members: Map<string, [number, number]>; close: number } {
-  const members = new Map<string, [number, number]>();
+/** The members of the object from `at`: where each value starts and ends, where its key starts, and where the object closes. */
+function membersOf(text: string, at: number): { members: Map<string, [from: number, to: number, key: number]>; close: number } {
+  const members = new Map<string, [number, number, number]>();
   let i = skipped(text, at + 1);
   while (text[i] !== '}') {
     const keyEnd = endOf(text, i), key = JSON.parse(text.slice(i, keyEnd)) as string;
     const from = skipped(text, skipped(text, keyEnd) + 1), to = endOf(text, from);
-    members.set(key, [from, to]);
+    members.set(key, [from, to, i]);
     i = skipped(text, to);
     if (text[i] === ',') i = skipped(text, i + 1);
   }
@@ -73,6 +73,24 @@ export function withValue(text: string, path: string[], value: unknown): string 
     const member = `${JSON.stringify(key)}: ${written(made, indent, inner)}`;
     const before = text.slice(0, close).replace(/\s*$/, ''), opened = before.endsWith('{');
     return `${before}${opened ? '' : ','}\n${inner}${member}\n${outer}${text.slice(close)}`;
+  }
+  return text;
+}
+
+/** The text without the value at `path`; as it was where there is none. */
+export function withoutValue(text: string, path: string[]): string {
+  let object = skipped(text, 0);
+  for (const [step, key] of path.entries()) {
+    if (text[object] !== '{') return text;
+    const { members, close } = membersOf(text, object), found = members.get(key);
+    if (!found) return text;
+    if (step < path.length - 1) {
+      object = found[0];
+      continue;
+    }
+    const all = [...members.values()], at = all.indexOf(found), before = all[at - 1], after = all[at + 1];
+    if (before) return text.slice(0, before[1]) + text.slice(found[1]);
+    return after ? text.slice(0, found[2]) + text.slice(after[2]) : text.slice(0, object + 1) + text.slice(close);
   }
   return text;
 }

@@ -5,8 +5,8 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, type BuildFailure, type Loader, type Plugin, type PluginBuild } from 'esbuild';
-import { BUILT_IN_MODULE, BUILT_IN_PACK, cardOf, entrySource, versionIn, KIND_NAMES, KINDS, SDK_PACKAGES, holdsNothing, manifestOf, usual, type Beside, type Built, type Host, type Kind, type Scenery, type PackRef, type StageDefinition, type TraitAbout } from '@jacklings/host';
+import { build, type BuildFailure, type Loader, type PartialMessage, type Plugin, type PluginBuild } from 'esbuild';
+import { BUILT_IN_MODULE, BUILT_IN_PACK, cardOf, entrySource, versionIn, isAuthorsPack, KIND_NAMES, KINDS, SDK_PACKAGES, holdsNothing, manifestOf, usual, type Beside, type Built, type Host, type Kind, type Scenery, type PackRef, type StageDefinition, type TraitAbout } from '@jacklings/host';
 import { asId } from '@jacklings/scene';
 import { chance, opened, RULES, USUAL_LIMITS, whereOf, withMap, type Limits } from '@jacklings/engine';
 
@@ -55,6 +55,24 @@ function packageOf(file: string): Root {
 /** The name of the package an import is of: `@mia/fences` of `@mia/fences/gates`, `tools` of `tools/sub`. */
 const packNameOf = (path: string): string => path.split('/').slice(0, path.startsWith('@') ? 2 : 1).join('/');
 
+/** What an error of a package that is not there says it is of. */
+interface Lack { lacks: string }
+
+/** A module of a package that its project has not. */
+function notThere(path: string): PartialMessage & { detail: Lack } {
+  const name = packNameOf(path), add = isAuthorsPack(name) ? ` If it is a JackPack this project does not have yet:  npx jacklings add ${name}` : '';
+  return { text: `There is no "${path}": install it (npx jacklings install), or give its path in tsconfig.json.${add}`, detail: { lacks: name } };
+}
+
+/** It does not build, as packages it imports are not there: `lacks`, by name. */
+export class Lacking extends Error {
+  readonly lacks: string[];
+  constructor(message: string, lacks: string[]) {
+    super(message);
+    this.lacks = lacks;
+  }
+}
+
 /** `against`: the SDK packages it imports are added to it; `imported`: the modules of other packages it imports, by the name it imports each by, with its package. */
 function resolving(building: Building, against: Set<string>, imported: Map<string, Root>): Plugin {
   const own: Root = { folder: realpathSync(resolve(building.folder)), name: '' };
@@ -75,7 +93,7 @@ function resolving(building: Building, against: Set<string>, imported: Map<strin
   };
   const fromPackage = async (esbuild: PluginBuild, path: string, from: { file: string }, kind: NonNullable<Parameters<PluginBuild['resolve']>[1]>['kind']) => {
     const found = await esbuild.resolve(path, { resolveDir: dirname(from.file), kind, pluginData: NAMESPACE });
-    if (found.errors.length || !found.path) return { errors: [{ text: `There is no "${path}": install it (npx jacklings install), or give its path in tsconfig.json.` }] };
+    if (found.errors.length || !found.path) return { errors: [notThere(path)] };
     const file = realpathSync(found.path), root = packageOf(file);
     if (root.folder !== own.folder) building.from?.add(root.folder);
     if (!path.startsWith('.') && root.folder !== own.folder) {
@@ -121,7 +139,9 @@ const unnamed = (file: string): string => file.replace(new RegExp(`^${NAMESPACE}
 function failure(error: unknown): Error {
   const errors = (error as Partial<BuildFailure>).errors;
   if (!errors?.length) return error as Error;
-  return new Error(errors.map(({ text, location }) => (location ? `${unnamed(location.file)}:${location.line}:${location.column + 1}: ${text}` : text)).join('\n'));
+  const message = errors.map(({ text, location }) => (location ? `${unnamed(location.file)}:${location.line}:${location.column + 1}: ${text}` : text)).join('\n');
+  const lacks = new Set(errors.flatMap(({ detail }) => (detail as Lack | undefined)?.lacks ?? []));
+  return lacks.size ? new Lacking(message, [...lacks]) : new Error(message);
 }
 
 /** Bundled into rules from an entry the host writes (see `entrySource`). */
@@ -151,6 +171,23 @@ async function rulesOf(building: Building, entry: string): Promise<{ rules: stri
     return [name, { name, version }];
   }));
   return { rules: await bundled(building, entry, modules, against, imported), against, packs: [...packs.values()].sort((one, other) => (one.name < other.name ? -1 : 1)) };
+}
+
+/** The packages a stage's or a lens's own files import, by name, whether they are there or not; of one that does not build, as far as its files can be read. */
+export async function importedBy(folder: string): Promise<string[]> {
+  const found = new Set<string>();
+  await build({
+    entryPoints: [join(folder, KINDS[kindIn(folder)].entry)], bundle: true, write: false, format: 'esm', logLevel: 'silent',
+    plugins: [{
+      name: 'jacklings-imports',
+      setup: esbuild => esbuild.onResolve({ filter: /^[^.]/ }, ({ path, kind }) => {
+        if (kind === 'entry-point') return undefined;
+        found.add(packNameOf(path));
+        return { path, external: true };
+      }),
+    }],
+  }).catch(() => {});
+  return [...found];
 }
 
 /** The traits the JackPack in this folder lists: those it exports and what they bring, asked in the sandbox, as a stage built with them asks them. Its traits are imported by its name. */

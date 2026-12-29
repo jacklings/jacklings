@@ -1,14 +1,14 @@
-// A `.jackpack` added to a project, which depends on it then, kept in its ADDED; the JackPacks a project uses; and a
+// The JackPacks a project uses, as its package.json says, one added to them or taken out; and a
 // project installed, with its scripts off: the JackPacks its package.json names from the platform, every other package from npm. Describing and packing
 // a JackPack are the packer's (@jacklings/pack).
 
-import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, realpathSync, rmdirSync, rmSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { ADDED } from '@jacklings/create';
 import { npm, writeWhole, type Npming } from '@jacklings/engine';
-import { isAuthorsPack, isPackName, JACKPACK_BYTES, jackpackOf, NAMED, namedIn, packageJsonOf, packedJackPackIn, type JackPack } from '@jacklings/host';
-import { besideIn, fileThere, latest, platformAddress, versionsThere, withValue, writtenIn, type Platform } from '@jacklings/pack';
+import { isAuthorsPack, isPackName, JACKPACK_BYTES, jackpackOf, NAMED, namedIn, packageJsonOf, packedJackPackIn, type JackPack, type Shelf } from '@jacklings/host';
+import { besideIn, fileThere, foldersIn, importedBy, latest, platformAddress, versionsThere, withoutValue, withValue, writtenIn, type Platform } from '@jacklings/pack';
 import { dependenciesIn } from './parts.ts';
 import { neededBy, servedRegistry, type Registry } from './registry.ts';
 
@@ -23,6 +23,9 @@ const isIn = (folder: string, path: string): boolean => {
 /** Where a `file:` dependency points, in its project; null for one of npm. */
 const fileOf = (project: string, wanted: string): string | null => (wanted.startsWith('file:') ? resolve(project, wanted.slice('file:'.length)) : null);
 
+/** The version a JackPack of the platform is asked for in: any, so that installing brings its newest. */
+const ANY = '*';
+
 /** Where a JackPack added is kept in a project, by its npm name and its version: `added/@mia/fences/2.tgz`, one
  * place for each name and version. npm takes a file only as a tarball. */
 const keptOf = ({ name, version }: Pick<JackPack, 'name' | 'version'>): string => `${ADDED}/${name}/${version}.tgz`;
@@ -33,28 +36,46 @@ function noLinks(project: string, file: string): void {
     if (lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${at} is a link: a JackPack is kept in a folder of the project itself.`);
 }
 
-/** Throws if a project writes the JackPack of this name itself. */
-function notWritten(project: string, name: string): void {
+/** Throws if a project writes the JackPack of this name itself; `so`: what follows from it. */
+function notWritten(project: string, name: string, so: string): void {
   const written = writtenIn(project).found.find(one => one.id === name);
-  if (written) throw new Error(`${name} is written in this project, in ${written.folder}: a JackPack it writes is not added to it.`);
+  if (written) throw new Error(`${name} is written in this project, in ${written.folder}: ${so}`);
 }
 
-/** What makes a project depend on a JackPack and name `named` among its JackPacks, in its package.json, in the place of what it
- * wanted of it before, all checked before it is run; a file of it in ADDED that it wanted then goes, unless another dependency points at it too. */
-function dependingOn(project: string, name: string, wants: string, named: string[]): () => void {
-  const manifest = join(project, 'package.json'), text = readFileSync(manifest, 'utf8'), about = JSON.parse(text) as Record<string, unknown>;
-  const section = Object.hasOwn(Object(about.devDependencies), name) && !Object.hasOwn(Object(about.dependencies), name) ? 'devDependencies' : 'dependencies';
-  const dependencies = dependenciesIn(about), before = dependencies.filter(([one]) => one === name).flatMap(([, wanted]) => fileOf(project, wanted) ?? []);
-  const others = new Set(dependencies.filter(([one]) => one !== name).map(([, wanted]) => fileOf(project, wanted)));
-  const after = withValue(withValue(text, [section, name], wants), [...NAMED], named);
-  return () => {
-    writeWhole(manifest, after);
-    for (const old of before) {
-      if (old === fileOf(project, wants) || !isIn(join(project, ADDED), old) || others.has(old) || !lstatSync(old, { throwIfNoEntry: false })?.isFile()) continue;
-      // It is added already: an old file that cannot go stays behind, and nothing depends on it.
-      try { rmSync(old); } catch {}
+/** A project's package.json written anew, to be installed: `undo` puts back the one before, where the project cannot be
+ * installed so, unless it was saved since; `settle` keeps it. Either way each file in its ADDED that nothing depends on any more goes. */
+interface Rewritten { undo(): void; settle(): void }
+
+function rewritten(project: string, now: string): Rewritten {
+  const manifest = join(project, 'package.json'), before = readFileSync(manifest, 'utf8'), added = join(project, ADDED);
+  const filesIn = (text: string) => dependenciesIn(JSON.parse(text) as object).flatMap(([, wanted]) => fileOf(project, wanted) ?? []);
+  const freed = (from: string, to: string) => {
+    const wanted = new Set(filesIn(to));
+    for (const file of filesIn(from)) {
+      if (wanted.has(file) || !isIn(added, file) || !lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+      // A file that cannot go stays behind, and nothing depends on it; a folder goes once it is empty.
+      try {
+        rmSync(file);
+        for (let at = dirname(file); isIn(project, at); at = dirname(at)) rmdirSync(at);
+      } catch {}
     }
   };
+  writeWhole(manifest, now);
+  return {
+    undo() {
+      if (readFileSync(manifest, 'utf8') !== now) return;
+      writeWhole(manifest, before);
+      freed(now, before);
+    },
+    settle: () => freed(before, now),
+  };
+}
+
+/** A project's package.json, depending on a JackPack in the place of what it wanted of it before, and naming `named`. */
+function dependingOn(project: string, name: string, wants: string, named: string[]): string {
+  const text = readFileSync(join(project, 'package.json'), 'utf8'), about = JSON.parse(text) as Record<string, unknown>;
+  const section = Object.hasOwn(Object(about.devDependencies), name) && !Object.hasOwn(Object(about.dependencies), name) ? 'devDependencies' : 'dependencies';
+  return withValue(withValue(text, [section, name], wants), [...NAMED], named);
 }
 
 const there = (): Platform => ({ address: platformAddress() });
@@ -79,28 +100,88 @@ async function namedWith(project: string, name: string, needs: string[]): Promis
   return [...named].sort();
 }
 
-/** Adds a `.jackpack` to a project: kept in its ADDED (`keptOf`), and depended on there; with it, the project names the
- * JackPacks it needs. Refused for one written in the project. npm is not run: installing the project installs it. */
-export async function addedJackPack(file: Blob, project: string): Promise<JackPack> {
-  const held = await jackpackOf(file), bytes = new Uint8Array(await file.arrayBuffer());
-  notWritten(project, held.name);
-  const path = keptOf(held), kept = join(project, path), depend = dependingOn(project, held.name, `file:${path}`, await namedWith(project, held.name, held.jackpacks ?? []));
+/** A JackPack in its newest version on the platform, with its file. */
+async function newestThere(name: string): Promise<{ held: JackPack; bytes: Buffer } | null> {
+  const newest = await latest(there(), 'jackpack', name), bytes = newest && await fileThere(there(), 'jackpack', name, newest.version);
+  return bytes ? { held: await jackpackOf(new Blob([new Uint8Array(bytes)])), bytes } : null;
+}
+
+const NOT_ADDED = 'a JackPack it writes is not added to it.';
+
+/** A JackPack added to a project, which names those it needs with it: one of the platform by its name, in any version, so that
+ * installing brings its newest; a `.jackpack` somebody gave one as that file, kept in the project's ADDED (`keptOf`). All is
+ * checked before anything is written. */
+async function added(project: string, { add, coming }: Adding): Promise<Rewritten> {
+  if (typeof add === 'string') {
+    if (!isAuthorsPack(add)) throw new Error(`${add} is no name of a JackPack: they are called @author/name.`);
+    notWritten(project, add, NOT_ADDED);
+  }
+  const held = typeof add === 'string' ? (await newestThere(add))?.held : await jackpackOf(add);
+  if (!held) throw new Error(`There is no JackPack ${String(add)} on ${there().address}.`);
+  notWritten(project, held.name, NOT_ADDED);
+  const before = namedOf(project), named = await namedWith(project, held.name, held.jackpacks ?? []);
+  await coming?.([...new Set([held.name, ...named.filter(name => !before.includes(name))])]);
+  if (typeof add === 'string') return rewritten(project, dependingOn(project, add, ANY, named));
+  const path = keptOf(held), kept = join(project, path);
   noLinks(project, kept);
   mkdirSync(dirname(kept), { recursive: true });
   noLinks(project, kept);
-  writeWhole(kept, bytes);
-  depend();
-  return held;
+  writeWhole(kept, new Uint8Array(await add.arrayBuffer()));
+  return rewritten(project, dependingOn(project, held.name, `file:${path}`, named));
 }
 
-/** Adds a JackPack on the platform to a project, by its name: depended on in any version, so installing brings its
- * newest; with it, the project names the JackPacks it needs. Refused for one written in the project, or not on the platform. */
-export async function addedFromPlatform(name: string, project: string): Promise<void> {
-  if (!isAuthorsPack(name)) throw new Error(`${name} is no name of a JackPack: they are called @author/name.`);
-  notWritten(project, name);
-  const newest = await latest(there(), 'jackpack', name), file = newest && await fileThere(there(), 'jackpack', name, newest.version);
-  if (!file) throw new Error(`There is no JackPack ${name} on ${there().address}.`);
-  dependingOn(project, name, '*', await namedWith(project, name, (await jackpackOf(new Blob([new Uint8Array(file)]))).jackpacks ?? []))();
+/** The package.json of a package installed in a project; null where it is not installed. */
+function installedAbout(project: string, name: string): Record<string, unknown> | null {
+  try {
+    return aboutOf(join(project, 'node_modules', name));
+  } catch {
+    return null;
+  }
+}
+
+/** The JackPacks a project names without `gone`: those it still depends on, those the ones it writes need, and what these need. Where one is
+ * not installed, what it needs is not known: then all others stay named. */
+function namedWithout(project: string, gone: string): string[] {
+  const named = namedOf(project), needed = new Set([...dependenciesIn(aboutOf(project)).map(([name]) => name).filter(name => name !== gone), ...writtenIn(project).found.flatMap(one => neededBy(aboutOf(one.folder)))]);
+  let known = true;
+  for (const name of needed) {
+    if (!named.includes(name)) continue;
+    const about = installedAbout(project, name);
+    if (about) for (const need of neededBy(about)) needed.add(need);
+    else known = false;
+  }
+  return named.filter(name => needed.has(name) || (!known && name !== gone));
+}
+
+/** A JackPack taken out of a project: it depends on it no more. Refused for one it writes, or does not depend on. */
+function removed(project: string, name: string): Rewritten {
+  notWritten(project, name, 'delete that folder to be rid of it.');
+  const about = aboutOf(project), sections = ['dependencies', 'devDependencies'].filter(section => Object.hasOwn(Object(about[section]), name));
+  if (!sections.length) throw new Error(`This project does not use ${name}.`);
+  const without = sections.reduce((text, section) => withoutValue(text, [section, name]), readFileSync(join(project, 'package.json'), 'utf8'));
+  return rewritten(project, namedIn(about) ? withValue(without, [...NAMED], namedWithout(project, name)) : without);
+}
+
+/** Who in a project uses a JackPack, and does not build without it: the stages and lenses that import it, also while they do not build, and the
+ * JackPacks, written in it or added to it, that need it. */
+export async function usersOf(project: string, name: string): Promise<{ id: string; kind: Shelf }[]> {
+  const { found } = foldersIn(project), own = new Set(found.map(one => one.id));
+  const using = await Promise.all(found.map(async one => (one.kind === 'jackpack' ? neededBy(aboutOf(one.folder)) : await importedBy(one.folder)).includes(name)));
+  return [...found.filter((_, at) => using[at]).map(({ id, kind }) => ({ id, kind })),
+    ...(await usesOf(project, own)).filter(one => one.jackpack?.jackpacks?.includes(name)).map(one => ({ id: one.name, kind: 'jackpack' as const }))];
+}
+
+/** The JackPacks a project has as a file that is, byte for byte, the platform's newest version: by their name they are the
+ * same, and stay the newest. None where the platform cannot be asked. */
+async function alsoThere(project: string): Promise<string[]> {
+  const files = dependenciesIn(aboutOf(project)).flatMap(([name, wanted]) => {
+    const file = fileOf(project, wanted);
+    return file && isIn(join(project, ADDED), file) && isAuthorsPack(name) ? [{ name, file }] : [];
+  });
+  return (await Promise.all(files.map(async ({ name, file }) => {
+    const bytes = await bytesOf(file), newest = bytes && await newestThere(name).catch(() => null);
+    return newest && bytes.equals(newest.bytes) ? [name] : [];
+  }))).flat();
 }
 
 /** The JackPacks a project's package.json names. */
@@ -134,9 +215,10 @@ async function onNpm(project: string, name: string): Promise<boolean> {
   return !failed;
 }
 
-/** A JackPack a project uses, as its package.json depends on it: `from` npm, or a file (`file:`, as `addedJackPack`
- * adds one). Of one from npm, what its package installed says; of one from a file, what the file says. */
-export interface Used extends JackPack { from: 'npm' | 'file' }
+/** A JackPack a project uses, as its package.json depends on it. `from`: the platform, a file in the project, or npm, for a package
+ * that is a JackPack and that the project does not name as one. `wants`: the version asked for, as package.json has it. `jackpack`: what it says it
+ * is, by its file, else as installed; null while neither is there. */
+export interface Used { name: string; from: 'platform' | 'file' | 'npm'; wants: string; installed: boolean; jackpack: JackPack | null }
 
 /** A file's bytes, if it is a file and not too big for a JackPack: no device, pipe or folder is read. */
 async function bytesOf(path: string): Promise<Buffer | null> {
@@ -156,15 +238,14 @@ async function jackpackOfPackage(at: string): Promise<JackPack | null> {
 }
 
 /** The JackPacks a project uses, by its package.json's dependencies, also for development, but for those written in it
- * (`written`, by name): one from npm once it is installed, one from a file in the project once the file is there.
- * Sorted by name. */
+ * (`written`, by name): each it names as one, installed or not, and each other package that says it is one. Sorted by name. */
 export async function usesOf(project: string, written: ReadonlySet<string>): Promise<Used[]> {
-  const wanted = dependenciesIn(aboutOf(project)).filter(([name]) => isPackName(name) && !written.has(name));
-  const used = await Promise.all(wanted.map(async ([name, wanted]): Promise<Used | null> => {
-    const file = fileOf(project, wanted);
-    if (file && !isIn(project, file)) return null;
-    const held = await jackpackOfPackage(file ?? join(project, 'node_modules', name));
-    return held && { ...held, from: file ? 'file' : 'npm' };
+  const named = new Set(namedOf(project)), wanted = dependenciesIn(aboutOf(project)).filter(([name]) => isPackName(name) && !written.has(name));
+  const used = await Promise.all(wanted.map(async ([name, wants]): Promise<Used | null> => {
+    const file = fileOf(project, wants), held = await jackpackOfPackage(join(project, 'node_modules', name));
+    const kept = file && isIn(project, file) ? await jackpackOfPackage(file) : null, jackpack = kept ?? held;
+    if (!jackpack && !named.has(name)) return null;
+    return { name, from: file ? 'file' : named.has(name) ? 'platform' : 'npm', wants, installed: !!held && (!kept || kept.version === held.version), jackpack };
   }));
   return used.filter(one => one !== null).sort((one, other) => (one.name < other.name ? -1 : 1));
 }
@@ -208,21 +289,43 @@ async function servedIn(project: string): Promise<string[]> {
   return [...namedOf(project), ...written.flatMap(one => namedOf(one.folder))].filter(name => !own.has(name));
 }
 
+/** A JackPack to add: its name on the platform, or its file. `coming`: told the names of what comes, itself first, before it does. */
+export interface Adding { add: string | Blob; coming?(names: string[]): void | Promise<void> }
+
+/** What is changed of a project's JackPacks as it is installed: one added, or one removed, by its name. */
+export type JackPackChange = Adding | { remove: string };
+
 /** Installs a project with the computer's npm, its scripts off: what a project depends on runs nothing as it comes.
- * The JackPacks it names come from the platform, served for this install alone (`servedRegistry`), every other package from npm;
- * one from before projects named them names them first (`namedBy`). No
- * package-lock.json is read or written, and every package is resolved again (`npm update`), to the newest it asks for. */
-export async function installProject(project: string, npming: Npming = {}): Promise<void> {
+ * The JackPacks it names come from the platform, served for this install alone (`servedRegistry`), every other package from npm.
+ * No package-lock.json is read or written, and every package is resolved again (`npm update`), to the newest it asks for.
+ * With a `change`, a JackPack is added or removed by it: where the project cannot be installed so, its package.json is as it was. */
+export async function installProject(project: string, npming: Npming = {}, change?: JackPackChange): Promise<void> {
   return alone(project, async () => {
-    if (!namedIn(aboutOf(project))) {
-      const named = await namedBy(project), manifest = join(project, 'package.json');
-      if (named.length) {
-        writeWhole(manifest, withValue(readFileSync(manifest, 'utf8'), [...NAMED], named));
-        npming.said?.(`Its package.json names its JackPacks now, which come from the platform: ${named.join(', ')}.`);
-      }
+    if (!change || 'remove' in change) await namedFirst(project, npming);
+    await filesByName(project);
+    const made = change && ('add' in change ? await added(project, change) : removed(project, change.remove));
+    try {
+      await withRegistry(project, registry => install(project, registry, npming));
+    } catch (error) {
+      made?.undo();
+      throw error;
     }
-    return withRegistry(project, registry => install(project, registry, npming));
+    made?.settle();
   });
+}
+
+/** A project from before projects named their JackPacks names them (`namedBy`); adding one does too. */
+async function namedFirst(project: string, npming: Npming): Promise<void> {
+  if (namedIn(aboutOf(project))) return;
+  const named = await namedBy(project), manifest = join(project, 'package.json');
+  if (!named.length) return;
+  writeWhole(manifest, withValue(readFileSync(manifest, 'utf8'), [...NAMED], named));
+  npming.said?.(`Its package.json names its JackPacks now, which come from the platform: ${named.join(', ')}.`);
+}
+
+/** A project that has JackPacks of the platform as files, as the app once added them, has them by their name (`alsoThere`). */
+async function filesByName(project: string): Promise<void> {
+  for (const name of await alsoThere(project)) rewritten(project, dependingOn(project, name, ANY, await namedWith(project, name, []))).settle();
 }
 
 const installing = new Map<string, Promise<unknown>>();
@@ -237,9 +340,9 @@ function alone<Done>(project: string, run: () => Promise<Done>): Promise<Done> {
 }
 
 /** Whether installing a project would bring a newer version of a package it depends on than is installed, as npm says it
- *  of the versions its package.json asks for; or would name its JackPacks first. */
+ *  of the versions its package.json asks for; or would change its package.json first (`namedFirst`, `filesByName`). */
 export async function behindIn(project: string): Promise<boolean> {
-  if (!namedIn(aboutOf(project)) && (await namedBy(project)).length) return true;
+  if ((!namedIn(aboutOf(project)) && (await namedBy(project)).length) || (await alsoThere(project)).length) return true;
   return withRegistry(project, registry => isBehind(project, registry));
 }
 
