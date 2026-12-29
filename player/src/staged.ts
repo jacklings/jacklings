@@ -191,8 +191,8 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
   };
 }
 
-/** The stage's light (0 night, 1 full day), the level of its sea, and its sky, from the facts its look names; on the way there while a change of them takes its time. */
-export interface Weather { light: number; sea: number; sky?: string }
+/** The stage's light (0 night, 1 full day), the level of its sea, its sky, and the effect that is its weather, from the facts its look names; on the way there while a change of them takes its time. */
+export interface Weather { light: number; sea: number; sky?: string; effect?: string }
 
 export function weatherAt(looks: Looks, things: ReadonlyMap<string, ThingState>, going: readonly Going[], seconds: number): Weather {
   const stage = thingOf(things, STAGE), look = looks.stage;
@@ -204,6 +204,6 @@ export function weatherAt(looks: Looks, things: ReadonlyMap<string, ThingState>,
     const was = changing?.was && number(changing.was[fact]) ? changing.was[fact] : usual;
     return changing ? was + (now - was) * partOf(changing.line.t, changing.until, seconds) : now;
   };
-  const sky = look.sky === undefined ? undefined : stage[look.sky];
-  return { light: Math.min(1, Math.max(0, read(look.light, 1))), sea: read(look.sea, 0), ...isColour(sky) && { sky } };
+  const sky = look.sky === undefined ? undefined : stage[look.sky], effect = look.weather === undefined ? undefined : stage[look.weather];
+  return { light: Math.min(1, Math.max(0, read(look.light, 1))), sea: read(look.sea, 0), ...isColour(sky) && { sky }, ...typeof effect === 'string' && { effect } };
 }

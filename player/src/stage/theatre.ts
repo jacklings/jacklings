@@ -69,7 +69,8 @@ export class Theatre {
   private readonly clocks = new Clocks();
   private readonly dust = new Passings();
   private readonly effects = new Passings();
-  private readonly falling = new Map<number, Passing>();
+  /** What falls, by the effect that goes on: each once, however many say so. */
+  private readonly falling = new Map<string, Passing[]>();
   private readonly flying = new THREE.Group();
   private readonly flights = new Map<string, Flight>();
   /** The effects shown since the last jump, by their lines. */
@@ -79,6 +80,7 @@ export class Theatre {
   private drawnBlocks: readonly Standing[] | null = null;
   private readonly lights = daylight();
   private weathered = '';
+  private weatherEffect: string | undefined;
   private lit: { object: THREE.Object3D; was: [THREE.Mesh, THREE.Material][] } | null = null;
   private pointer: { clientX: number; clientY: number } | null = null;
   private recordSecond = 0;
@@ -169,7 +171,8 @@ export class Theatre {
     if (this.clocks.ticking || this.flights.size) this.wake(1);
   }
 
-  set weather({ light, sea, sky }: Weather) {
+  set weather({ light, sea, sky, effect }: Weather) {
+    this.weatherEffect = effect;
     const key = `${light} ${sea} ${sky}`;
     if (key === this.weathered) return;
     this.weathered = key;
@@ -288,11 +291,13 @@ export class Theatre {
 
   /** Every effect that goes on at this moment is shown, however the moment was reached. */
   private showEffects({ going, things }: Shown, played: boolean): void {
-    for (const [number, falling] of this.falling) {
-      if (going.some(one => one.number === number)) continue;
-      this.effects.remove(falling);
-      this.falling.delete(number);
+    const goesOn = new Set([this.weatherEffect, ...going.map(one => one.line.type === 'effect' ? one.line.what : undefined)]);
+    for (const [what, falling] of this.falling) {
+      if (goesOn.has(what)) continue;
+      for (const one of falling) this.effects.remove(one);
+      this.falling.delete(what);
     }
+    for (const what of goesOn) if (what !== undefined && !this.falling.has(what)) this.fall(what);
     for (const one of going) {
       if (one.line.type !== 'effect' || this.begun.has(one.number)) continue;
       this.begun.add(one.number);
@@ -303,13 +308,16 @@ export class Theatre {
         else if (show.shows === 'links' && of && at) this.pass(link(of, at, since, show.colour), this.effects);
         else if (show.shows === 'rises' && here && effect.text) this.pass(risingWords(here, effect.text, since), this.effects);
         else if (show.shows === 'shakes') for (const camera of this.cameras()) camera.jolt(ago);
-        else if (show.shows === 'falls') {
-          const falling = falls(this.camera.whole.at, this.camera.whole.wide, show.colour, show.many, show.speed, since);
-          this.falling.set(one.number, falling);
-          this.pass(falling, this.effects);
-        }
       }
     }
+  }
+
+  private fall(what: string): void {
+    const { at, wide } = this.camera.whole, since = this.clock - this.recordSecond * 1000;
+    const shows = Object.hasOwn(this.looks.effects, what) ? this.looks.effects[what]!.shows : [];
+    const falling = shows.flatMap(show => (show.shows === 'falls' ? [falls(at, wide, show.colour, show.many, show.speed, since)] : []));
+    if (falling.length) this.falling.set(what, falling);
+    for (const one of falling) this.pass(one, this.effects);
   }
 
   private changed(before: readonly Standing[], now: Staged): void {

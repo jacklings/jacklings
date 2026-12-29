@@ -6,7 +6,7 @@ import { ROLES, cardProblem, textOf, traitKey, usual, type ActAnswer, type Args,
 import { checkedLooks, type ActLook, type Look, type Looks, type Shape, type StageLook } from '@jacklings/looks';
 import { BLOCK, ITEM, allPhases, markOf } from '@jacklings/record';
 import { type BodyThing, type Events, type Thing, type LookOf, type Option, type Stage, type Text, type Verb } from './sdk.ts';
-import { gathered, jacklingOf, worn, type Effect, type PhaseTrait, type ShapeTrait, type Sight, type ThingTrait, type Trait } from './trait.ts';
+import { gathered, jacklingOf, stageOf, worn, type Effect, type PhaseTrait, type ShapeTrait, type Sight, type ThingTrait, type Trait } from './trait.ts';
 import { placesOf } from './places.ts';
 import { Running } from './running.ts';
 import { offered } from './tools.ts';
@@ -191,9 +191,10 @@ export function defineStage<const S extends Settings>(definition: Definition<S>)
     if (twice !== undefined) throw new Error(`Two phases are of the kind "${twice}": a phase is named by its kind.`);
     const verbs = [...new Set(allPhases(phases).flatMap(phase => phase.verbs))];
     const traits = gathered([...verbs, ...allPhases(phases).flatMap(phase => phase.trait ?? []), ...definition.things ?? [], ...definition.effects ?? [], ...definition.shapes ?? [], ...definition.sight ? [definition.sight] : [], ...worn(definition.jackling?.look)]);
+    const stage = stageOf(traits, { look: definition.look, on: definition.on });
     const built: Built = {
       things: new Map(ofKind(traits, 'thing').map((one): [string, { what: string; thing: Thing }] => [one.name, { what: one.what, thing: one }])),
-      jackling: jacklingOf(traits, definition.jackling ?? {}), stage: { ...definition.on && { on: definition.on } },
+      jackling: jacklingOf(traits, definition.jackling ?? {}), stage: { on: stage.on },
       ...definition.sight && { sight: definition.sight }, effects: new Set(ofKind(traits, 'effect').map(one => one.name)),
       phases, roles, settings: definition.settings, about: definition.about, ...definition.outcome && { outcome: definition.outcome }, ...definition.tellsNames && { tellsNames: true },
     };
@@ -202,15 +203,15 @@ export function defineStage<const S extends Settings>(definition: Definition<S>)
     const hostTools = Object.fromEntries(allPhases(phases).flatMap(phase => Object.entries(phase.host?.tools ?? {})));
     const clash = Object.keys(hostTools).find(name => verbs.some(verb => verb.name === name));
     if (clash !== undefined) throw new Error(`A host's tool and a verb are both called "${clash}": a tool is named by its name.`);
-    return { built, verbs, traits, hostTools };
+    return { built, verbs, traits, hostTools, look: stage.look };
   };
   const usually = madeOf(usual(definition.settings)), offeredKeys = new Set(usually.verbs.map(traitKey)), effectKeys = new Set(ofKind(usually.traits, 'effect').map(traitKey));
   for (const one of highlights)
     if (!(one.kind === 'verb' ? offeredKeys : effectKeys).has(traitKey(one)))
       throw new Error(one.kind === 'verb' ? `The highlight "${one.name}" is no verb a phase offers with the usual settings.` : `The highlight "${one.name}" is no effect of this stage.`);
   const looks = (chosen: Record<string, any>) => {
-    const { built, verbs, traits, hostTools } = madeOf(chosen);
-    return looksOf({ shapes: new Map(ofKind(traits, 'shape').map(one => [one.name, one])), things: built.things, jackling: built.jackling, stage: definition.look ?? {}, verbs, hostTools, effects: ofKind(traits, 'effect'), highlights });
+    const { built, verbs, traits, hostTools, look } = madeOf(chosen);
+    return looksOf({ shapes: new Map(ofKind(traits, 'shape').map(one => [one.name, one])), things: built.things, jackling: built.jackling, stage: look, verbs, hostTools, effects: ofKind(traits, 'effect'), highlights });
   };
   const toolsOf = ({ built, verbs }: ReturnType<typeof madeOf>, chosen: Record<string, any>) => offered(verbs, built, placesOf(locatedOf(built.sight, chosen)));
   return {

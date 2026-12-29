@@ -2,7 +2,7 @@
 // exports its stage by default: `export default defineStage({ … })`. A trait is made with `trait.verb()` and the like.
 
 export { defineStage, type Definition, type HostOf, type HostTool, type PhaseOf, type RoleOf } from './define.ts';
-export { trait, type Effect, type JacklingPart, type Maker, type Needs, type PhaseMaker, type PhaseTrait, type ShapeTrait, type Sight, type SightDefinition, type ThingDefinition, type ThingTrait, type Trait, type VerbDefinition } from './trait.ts';
+export { trait, type Effect, type JacklingPart, type Maker, type Needs, type PhaseMaker, type PhaseTrait, type ShapeTrait, type Sight, type SightDefinition, type StagePart, type ThingDefinition, type ThingTrait, type Trait, type VerbDefinition } from './trait.ts';
 export { SEES, isBody, isJackling, withArticle } from './sdk.ts';
 export { POSITION, WHERE } from './aim.ts';
 export { inDisc } from './world.ts';

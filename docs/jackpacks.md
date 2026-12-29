@@ -35,7 +35,8 @@ traits it needs, made with the options it gives them (`vote(rules)`) or by their
 usually are (`wood`; only a maker whose options may be left out, else TypeScript says so): a tree brings what it turns into, wood, apples, flames. A thing with
 `look: { shape: bell() }` brings the bell one rings, and the verb `chop` with `look: { holds: axe() }` brings
 the axe. A trait may also add to every jackling (`jackling`: a look, events): the sights give each
-jackling its ring of sight.
+jackling its ring of sight. And it may add to the stage itself (`stage`: a look, events): the rain of
+`@jacklings/weather` names the fact its drops and the light are drawn from.
 
 **A stage has one trait of a kind and a name**: the one it picks (in a phase's `verbs`, its `things`,
 `effects`, `shapes` or `sight`), else the one its traits bring. Two traits that bring different ones
@@ -75,6 +76,7 @@ Ours are these JackPacks, released together:
 | `@jacklings/home` | The shapes of what a jackling has around a house: `hammer`, `key`, `bucket`; `door`, `chest`, `bed`, and `fence`, whose rails join a fence beside it. |
 | `@jacklings/camping` | The things `log` and `hammock`, to sit on, and their shapes `lyingTrunk` and `hungCloth`; the shapes `campfire`, `tent` and `lantern`. |
 | `@jacklings/nature` | The things `water`, `stone`, `soil`, `grass`, `sand`, `wood`, `tree` (with `thirst`) and its states, `bush`, `berry` (it makes who eats it `sick`, a fact an apple takes away), `apple`, `rabbit`; the shapes they wear (`appleShape`, `treetopShape` …), and the shapes of what else grows and lives: `birdShape`, `fishShape`, `foxShape`, `sheepShape`, `cactusShape`, `flowersShape`, `mushroomsShape`, `tallGrassShape`, `cropShape`, `ripeCropShape`, `sownShape`, `rockShape`, `stoneShape`, `logShape`; and makers of an island's land. |
+| `@jacklings/weather` | The effects `rain`, `snow` and `thunder`. `rain({ every: 300, lasts: 60 })` comes and goes by itself; or the stage says when, with `startWeather(stage, 'rain', { lasts: 60 })` and `stopWeather(stage)`. Everyone is told; who has no block above its head gets `wet` (in snow `cold`), a fact of it, until it was out of it for a minute. `foretell(stage, 'rain', { in: 420, comes: 120 })` tells everyone that rain is expected in 7 minutes, and it comes after 2: a forecast can be wrong, and with `comes: null` nothing comes. `strike(stage)` lets lightning strike the highest place around, which `thunder({ every: 20 })` does by itself while it rains; who stands there in the open has the fact `struck`. `weatherNow(stage)` and `inTheOpen(stage, body)` are for a stage's own rules: what being wet, cold or struck does, the stage says. |
 
 What each trait is for is listed in its JackPack's own
 `node_modules/@jacklings/<name>/package.json`, under `"jacklings": { "traits" }`; their types are in

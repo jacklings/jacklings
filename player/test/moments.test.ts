@@ -11,10 +11,10 @@ const { Player } = await import('../src/player.ts');
 
 const DROPS = 20;
 const looks: Looks = {
-  ...NO_LOOKS, blocks: { grass: { colour: '#3a3' } }, acts: { hop: { moves: 'jump' } },
+  ...NO_LOOKS, stage: { weather: 'weather' }, blocks: { grass: { colour: '#3a3' } }, acts: { hop: { moves: 'jump' } },
   effects: { rain: { shows: [{ shows: 'falls', colour: '#9fb8d8', many: DROPS, speed: 14 }] }, cry: { shows: [{ shows: 'rises' }] } },
 };
-const RAIN = 20, LASTS = 30, WALK = 60, CRY = 70, HOP = 80, END = 100;
+const RAIN = 20, LASTS = 30, WALK = 60, CRY = 70, HOP = 80, POURS = 85, CLEARS = 95, END = 100;
 const me = { what: 'jackling', id: 1 } as const;
 const waits = (t: number): Line => ({ t, type: 'act', who: 1, tool: 'wait', args: {} });
 const record: Line[] = [
@@ -29,6 +29,9 @@ const record: Line[] = [
   { t: CRY, type: 'effect', what: 'cry', at: [0, 0, 0], text: 'Oh!' },
   { t: HOP, type: 'act', who: 1, tool: 'hop', args: {} },
   { t: HOP, type: 'change', thing: me, now: { hopped: true }, of: 9 },
+  { t: POURS, type: 'change', thing: STAGE, now: { weather: 'rain' } },
+  { t: 90, type: 'effect', what: 'rain' },
+  { t: CLEARS, type: 'change', thing: STAGE, now: { weather: null } },
   waits(END),
 ];
 
@@ -49,6 +52,9 @@ function drawn(player: InstanceType<typeof Player>) {
   };
 }
 
+/** How many effects have drops in the air. */
+const raining = (player: InstanceType<typeof Player>) => player['theatre']['effects'].object.children.filter(one => one.children.length === DROPS).length;
+
 function sought(t: number, from: number) {
   const player = new Player(element());
   player.load(scene(), { moment: from });
@@ -67,6 +73,14 @@ test('an effect that goes on is there wherever one jumps into it, from before an
     for (const t of [RAIN - 1, RAIN + LASTS + 1]) assert.equal(sought(t, from).rain, undefined, `at ${t}, from ${from}`);
     for (const t of [RAIN + 1, 35, RAIN + LASTS - 1]) assert.notEqual(sought(t, from).rain, undefined, `at ${t}, from ${from}`);
   }
+});
+
+test('the weather a stage has by its fact falls for as long as the fact says so, once, though an effect of it goes on too', () => {
+  const player = new Player(element());
+  player.load(scene(), { moment: END });
+  const at = (t: number) => { player.seek(t); while (player['now'] !== t) player['tick'](0.05); return raining(player); };
+  assert.deepEqual([POURS - 1, POURS + 1, 91, 94, CLEARS + 1, POURS + 1].map(at), [0, 1, 1, 1, 0, 1]);
+  player.close();
 });
 
 test('it is as far on as it would have come by then', () => {

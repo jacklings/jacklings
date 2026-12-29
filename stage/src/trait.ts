@@ -3,7 +3,7 @@
 // so a stage has it all by picking the trait. A JackPack exports their makers.
 
 import { traitKey, type Args, type Trait as HostTrait, type TraitAbout, type TraitKind } from '@jacklings/host';
-import type { BlockLook, EffectLook, Look, Shape } from '@jacklings/looks';
+import type { BlockLook, EffectLook, Look, Shape, StageLook } from '@jacklings/looks';
 import { BLOCK, CREATURE, ITEM } from '@jacklings/record';
 import type { PhaseOf } from './define.ts';
 import type { Body, BodyThing, Cell, Event, Events, Option, Stage, Thing, Verb } from './sdk.ts';
@@ -11,13 +11,17 @@ import type { Body, BodyThing, Cell, Event, Events, Option, Stage, Thing, Verb }
 /** What a trait adds to every jackling: its look, its events, and what others and itself notice about it. */
 export type JacklingPart = Pick<BodyThing, 'look' | 'on' | 'seen'>;
 
+/** What a trait adds to the stage itself: what of its look is drawn from which of its facts, and its events. */
+export interface StagePart { look?: StageLook; on?: Events }
+
 /** A trait another brings: made, with the options it gives it; or by its maker, as it usually is, unless the stage picks it: a maker whose options may be left out. */
 export type Brought = Trait | Maker<Trait, []>;
 
-/** What every trait may have besides its parts: the traits it brings, and what it adds to every jackling. */
+/** What every trait may have besides its parts: the traits it brings, and what it adds to every jackling and to the stage. */
 export interface Needs {
   brings?: readonly Brought[];
   jackling?: JacklingPart;
+  stage?: StagePart;
 }
 
 /** A trait as its maker made it. `brings`: the traits it brings, the shapes it wears among them. */
@@ -26,6 +30,7 @@ export interface Made<Kind extends TraitKind> extends HostTrait {
   maker: Maker;
   brings: readonly Brought[];
   jackling?: JacklingPart;
+  stage?: StagePart;
 }
 
 export type ThingDefinition = Needs & (({ what: typeof BLOCK } & Thing<BlockLook>) | ({ what: typeof ITEM } & Thing) | ({ what: typeof CREATURE } & Thing<Look, Body>));
@@ -143,19 +148,18 @@ export function gathered(picked: readonly Trait[]): Trait[] {
 
 const EVENTS = ['appears', 'changes', 'leaves', 'entered', 'settles'] as const;
 
-/** What every jackling is: the stage's own, with what its traits add: the look all bring, each part said once, their events, which all happen, and what is noticed, all of it; a verb done to it is the deed of one. */
-export function jacklingOf(traits: readonly Trait[], own: BodyThing): BodyThing {
-  const owners: [owner: string, part: JacklingPart | undefined][] = [...traits.map((one): [string, JacklingPart | undefined] => [`the ${one.kind} ${one.name}`, one.jackling]), ['the stage', own]];
+/** What `whose` is by all these parts: the look all bring, each part said once, and their events, which all happen; a verb done to it is the deed of one. */
+function joined(whose: string, owners: readonly (readonly [owner: string, part: { look?: object; on?: Events } | undefined])[]): { look: Record<string, unknown>; on: Events } {
   const look: Record<string, unknown> = {}, said: Record<string, string> = {}, deeds: Events = {}, doers: Record<string, string> = {};
   for (const [owner, part] of owners) {
     for (const [name, value] of Object.entries(part?.look ?? {})) {
-      if (Object.hasOwn(look, name) && JSON.stringify(look[name]) !== JSON.stringify(value)) throw new Error(`The look of a jackling has two "${name}": of ${said[name]} and of ${owner}.`);
+      if (Object.hasOwn(look, name) && JSON.stringify(look[name]) !== JSON.stringify(value)) throw new Error(`The look of ${whose} has two "${name}": of ${said[name]} and of ${owner}.`);
       look[name] = value;
       said[name] = owner;
     }
     for (const [name, deed] of Object.entries(part?.on ?? {})) {
       if ((EVENTS as readonly string[]).includes(name)) continue;
-      if (Object.hasOwn(deeds, name)) throw new Error(`The event of a jackling "${name}" is defined twice: by ${doers[name]} and by ${owner}.`);
+      if (Object.hasOwn(deeds, name)) throw new Error(`The event of ${whose} "${name}" is defined twice: by ${doers[name]} and by ${owner}.`);
       deeds[name] = deed;
       doers[name] = owner;
     }
@@ -165,8 +169,19 @@ export function jacklingOf(traits: readonly Trait[], own: BodyThing): BodyThing 
     const all = owners.flatMap(([, part]) => part?.on?.[name] ?? []) as Event[];
     if (all.length) on[name] = (stage, happened) => all.map(event => event(stage, happened)).filter(Boolean).join(' ') || undefined;
   }
+  return { look, on };
+}
+
+/** What every jackling is: the stage's own, with what its traits add; what is noticed is all of it. */
+export function jacklingOf(traits: readonly Trait[], own: BodyThing): BodyThing {
+  const owners = [...traits.map(one => [said(one), one.jackling] as const), ['the stage', own] as const], { look, on } = joined('a jackling', owners);
   const noticed = owners.flatMap(([, part]) => part?.seen ?? []);
   const seen: BodyThing['seen'] = (stage, seeing) => noticed.map(one => one(stage, seeing)).filter(Boolean).join(' ') || undefined;
   return { ...own, ...noticed.length && { seen }, ...Object.keys(look).length && { look: look as BodyThing['look'] }, on };
+}
+
+/** The stage's own look and events, with what its traits add. */
+export function stageOf(traits: readonly Trait[], own: StagePart): Required<StagePart> {
+  return joined('the stage', [...traits.map(one => [said(one), one.stage] as const), ['the stage', own]]);
 }
 

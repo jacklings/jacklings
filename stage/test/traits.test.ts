@@ -1,7 +1,8 @@
 // A trait brings what it needs: a stage has it all by picking the trait.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { box, shape } from '@jacklings/looks';
+import { played } from '@jacklings/engine/test';
+import { box, shape, type StageLook } from '@jacklings/looks';
 import { BLOCK, ITEM, defineStage, trait, wait, type Maker, type ShapeTrait, type ThingTrait } from '../src/index.ts';
 
 const crown = trait.shape('crown', 'A green crown.', ({ size = 12 }: { size?: number } = {}) => ({ shape: shape([box([size, size, size], [0, 0, 0])]) }));
@@ -58,4 +59,16 @@ test('the shapes things wear are in the looks, by their names: a shape the stage
   assert.deepEqual([Object.keys(looks.shapes), looks.blocks.tree?.shape], [['crown'], 'crown']);
   const big = crown({ size: 16 });
   assert.deepEqual(grove([tree()], [big]).looks({}).shapes.crown, big.shape);
+});
+
+test('a trait adds to the stage itself: its look says which facts are drawn, and its events happen beside the stage\'s own', () => {
+  const tide = trait.effect('tide', 'The tide.', () => ({ look: { shows: [] }, stage: { look: { sea: 'tide' }, on: { appears: stage => stage.set({ tide: 1 }) } } }));
+  const shore = (look: StageLook) => defineStage({
+    title: 'Shore', about: 'A test.', teaser: 'Who swims?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
+    phases: () => [{ kind: 'play', most: 60, verbs: [wait()] }], effects: [tide()], look, on: { appears: stage => stage.set({ built: stage.fact('tide') }) },
+  });
+  assert.deepEqual(shore({ light: 'light', sea: 'tide' }).looks({}).stage, { sea: 'tide', light: 'light' });
+  const things = [...played(shore({})).things().values()];
+  assert.deepEqual(things.filter(thing => thing.what === 'stage').map(({ tide, built }) => ({ tide, built })), [{ tide: 1, built: 1 }]);
+  assert.throws(() => shore({ sea: 'depth' }).looks({}), /The look of the stage has two "sea": of the effect "tide" and of the stage\./);
 });

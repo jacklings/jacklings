@@ -39,7 +39,8 @@ export interface BlockLook extends Look { surface?: 'water' }
 /** A fact of the stage, a text or a number, that whoever watches has in sight all along, under a short label. */
 export interface Pinned { fact: string; label: string }
 
-/** Each names the fact of the stage it is drawn from; `pinned` stands over the scene, whatever the camera shows. */
+/** Each names the fact of the stage it is drawn from. `light`: 0 night to 1 full day. `sky`: a colour. `sea`: how many levels it rose. `weather`: the name of an effect,
+ *  what of it falls falling for as long as the fact says so. `pinned` stands over the scene, whatever the camera shows. */
 export interface StageLook { light?: string; sea?: string; sky?: string; weather?: string; pinned?: Pinned[] }
 
 export const MOVES = ['jump', 'push', 'throw', 'eat'] as const;
