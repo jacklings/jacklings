@@ -7,7 +7,7 @@ import type { By } from './maker.ts';
 import { LEAVES } from './motion.ts';
 
 /** What this is, said to anyone who has never seen a scene, a line at a time. */
-export const OPENER_LINES = ['Real AIs.', 'Nobody tells them what to do.'] as const;
+export const OPENER_LINES = ['Real AIs. Left alone.', 'What will they do?'] as const;
 /** Seconds a line is read: to be caught, and for each of its words. They are short, so they pass faster than a film's. Then it leaves. */
 export const LINE_SECONDS = { itself: 0.7, word: 0.23 } as const;
 /** Seconds into a scene that still are its beginning, for one who goes back to it by hand. */
