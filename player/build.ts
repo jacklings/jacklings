@@ -13,7 +13,7 @@ import { asText, filesBuiltIn, noticesOf, NOTICES } from './src/notices.ts';
 
 const HERE = import.meta.dirname, DIST = join(HERE, 'dist'), TYPES = join(DIST, 'types');
 const BUILT_IN: Record<string, string> = {
-  '@jacklings/record': 'record/src/index.js', '@jacklings/looks': 'looks/src/index.js', '@jacklings/scene': 'scene/src/index.js', '@jacklings/host': 'host/src/index.js', '@jacklings/engine/files': 'engine/src/files.js', '@jacklings/engine/found': 'engine/src/found.js',
+  '@jacklings/record': 'record/src/index.js', '@jacklings/looks': 'looks/src/index.js', '@jacklings/scene': 'scene/src/index.js', '@jacklings/host': 'host/src/index.js', '@jacklings/engine/files': 'engine/src/files.js', '@jacklings/engine/found': 'engine/src/found.js', '@jacklings/engine/places': 'engine/src/places.js',
 };
 
 const require = createRequire(import.meta.url);

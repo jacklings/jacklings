@@ -4,16 +4,14 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { setTimeout as nap } from 'node:timers/promises';
 import { WORDS, type Kind, type Shelf } from '@jacklings/host';
-import { TOKEN_REQUEST, writeSecret } from '@jacklings/engine';
-
-const PLATFORM = 'https://jacklings.ai';
+import { platformHere, TOKEN_REQUEST, writeSecret } from '@jacklings/engine';
 
 /** The hosts a platform may be asked at without https: this computer's. */
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 /** Where the platform is: JACKLINGS_PLATFORM, else ours. Only over https, but on this computer. */
 export function platformAddress(): string {
-  const given = process.env.JACKLINGS_PLATFORM || PLATFORM;
+  const given = platformHere();
   let url: URL;
   try { url = new URL(given); } catch { throw new Error(`The platform's address ${given} is no address.`); }
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname)))

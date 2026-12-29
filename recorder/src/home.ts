@@ -1,9 +1,8 @@
-// The home folder: everything the recorder keeps is in it. `~/.jacklings`, or what JACKLINGS_HOME says.
+// The home folder: everything the recorder keeps is in it. Where it is, the engine's places.ts says.
 
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { writeWhole } from '@jacklings/engine';
+import { homeFor, platformHere, writeWhole } from '@jacklings/engine';
 
 export interface Home {
   folder: string;
@@ -21,7 +20,7 @@ export interface Home {
   starterSet: string;
 }
 
-export function homeAt(folder = process.env.JACKLINGS_HOME || join(homedir(), '.jacklings')): Home {
+export function homeAt(folder = homeFor(platformHere())): Home {
   const library = join(folder, 'library');
   return {
     folder, ais: join(folder, 'ais'), scenes: join(folder, 'scenes'),

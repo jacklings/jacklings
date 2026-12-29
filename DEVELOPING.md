@@ -153,6 +153,11 @@ Lent, they are `local/…` (`local/meadow`), beside those installed from the pla
 they are. A recorder installs the starter set from its platform (`JACKLINGS_PLATFORM`) at its first
 start, once, and updates what is installed from there.
 
+What is kept goes by the platform (`engine/src/places.ts`): with jacklings.ai the home is `~/.jacklings` and the app's folder for
+projects `~/Jacklings`; with any other they are `~/.jacklings-dev` and `~/Jacklings-dev`, so what you try stays apart
+from what you made. `JACKLINGS_HOME`, when set, is the home with either. A command finds only the recorder of its own
+platform: beside an app on another one, set `JACKLINGS_PLATFORM` for `jacklings` too.
+
 A project installs the SDK from npm and its JackPacks, of any scope, from the platform, each version there
 as `<n>.0.0`. A plain `npm install` in a project does not find its JackPacks: `jacklings install`, `add` and `remove` and the
 app's Install and Remove do, serving them to npm as the registry of their scopes for that install alone

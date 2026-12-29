@@ -170,6 +170,6 @@ as the scene says. How that works: [DEVELOPING.md](DEVELOPING.md).
 
 ## Where things are kept
 
-Everything the recorder keeps is in one folder on your computer, `~/.jacklings` (or where
-`JACKLINGS_HOME` says): the scenes, the library of stages and lenses, the AIs it installed and the token for its API.
+Everything the recorder keeps is in one folder on your computer, `~/.jacklings` (with another
+platform than ours `~/.jacklings-dev`, or where `JACKLINGS_HOME` says): the scenes, the library of stages and lenses, the AIs it installed and the token for its API.
 What each file is: [recorder/README.md](recorder/README.md#where-things-are-kept).

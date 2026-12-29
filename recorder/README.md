@@ -260,7 +260,7 @@ on the platform and deletes the token here (also when the platform cannot be rea
 
 What `jacklings publish` uploads, and what it checks first: the docs, [sharing.md](https://github.com/jacklings/jacklings/blob/main/docs/sharing.md). A stage, a lens or a JackPack whose newest version there is the same apart from its version is not sent again.
 
-The platform is `JACKLINGS_PLATFORM` when set, else ours.
+The platform is `JACKLINGS_PLATFORM` when set, else ours. With another than ours, everything is kept apart, in `~/.jacklings-dev`.
 
 ## The local API
 
@@ -270,7 +270,7 @@ app is built on it; it serves no page of its own.
 
 ## Where things are kept
 
-Everything is in one folder, `~/.jacklings` (or wherever `JACKLINGS_HOME` says):
+Everything is in one folder, `~/.jacklings` (with another platform than ours `~/.jacklings-dev`, or wherever `JACKLINGS_HOME` says):
 
 | | |
 |---|---|

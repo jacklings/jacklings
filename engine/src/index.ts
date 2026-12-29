@@ -7,6 +7,7 @@ export { populate, type Hearing } from './jacklings.ts';
 export { Doors, type Served } from './doors.ts';
 export { keepAwake } from './awake.ts';
 export { clearLeft, folderWhole, making, writeWhole } from './files.ts';
+export { homeFor, isLive, platformHere } from './places.ts';
 export { envForOthers, TOKEN_REQUEST, writeSecret } from './secrets.ts';
 export { aisIn, aisOf, answeredObject, usualOf, type Ais, type AisWorld, type Asking, type Thinker } from './ais.ts';
 export { programsIn, type Programs, type Terminal } from './programs.ts';

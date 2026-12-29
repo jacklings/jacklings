@@ -32,7 +32,7 @@ reports nothing.
 - No CORS: browsers on other origins get no answer they can read. (The desktop app does not ask
   from a page: its main process forwards the page's requests, with the token.)
 
-`<home>` is `~/.jacklings` (or `JACKLINGS_HOME`): `ais/` (the AIs the recorder installed and
+`<home>` is `~/.jacklings` (with another platform than ours `~/.jacklings-dev`, or `JACKLINGS_HOME`): `ais/` (the AIs the recorder installed and
 their logins), `scenes/<id>/` (each scene: its `.jacky` file unpacked, one file per field: `format.json`, `about.json`,
 `jacklings.json`, `stage.json`, `looks.json`, `record.jsonl`, `usage.json`, `layers/<maker>.json`, `cover.jpg`; a folder of an older format is brought up to
 date when the recorder starts; one whose files are damaged, or of a format this recorder does not know, is listed as that and not read;
