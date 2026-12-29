@@ -82,7 +82,8 @@
   & .legend .who { display: flex; align-items: center; gap: 7px; padding: 3px 8px 3px 6px; border: 0; border-radius: 99px; cursor: pointer;
                    background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--text); font-size: 12px; text-align: left;
                    transition: background-color .5s; }
-  & .legend .who:hover { background: var(--panel); }
+  & .legend .who:disabled { cursor: default; }
+  & .legend .who:enabled:hover { background: var(--panel); }
   & .legend .who.talks { background: color-mix(in srgb, var(--place) 38%, var(--panel)); }
   & .legend .who.follows { box-shadow: inset 0 0 0 2px var(--place); }
   & .legend .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--place); flex: none; }

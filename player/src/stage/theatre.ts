@@ -215,6 +215,11 @@ export class Theatre {
   }
   along(part: number): void { for (const camera of this.cameras()) camera.along(part); }
   direct(on: boolean): void { this.camera.direct(on); }
+  /** A film takes the camera, or gives it back: held, nothing on the stage can be clicked but its notes. */
+  hold(held: boolean): void {
+    this.camera.hold(held);
+    this.wake();
+  }
   film(on: boolean): void {
     this.filming = on;
     for (const camera of this.cameras()) camera.film(on);
@@ -421,7 +426,7 @@ export class Theatre {
 
   private hover(): void {
     const on = this.pointer && !this.camera.dragging ? this.pointedAt(this.pointer, false) : {};
-    const object = on.body !== undefined ? this.figures.all.get(on.body)!.group.children[0]! : on.note ?? null;
+    const object = on.body !== undefined && !this.camera.held ? this.figures.all.get(on.body)!.group.children[0]! : on.note ?? null;
     if (object === (this.lit?.object ?? null)) return;
     for (const [mesh, own] of this.lit?.was ?? []) {
       (mesh.material as THREE.Material).dispose();
@@ -449,8 +454,9 @@ export class Theatre {
 
   private pick(event: PointerEvent): void {
     const { body, note, land } = this.pointedAt(event);
-    if (body !== undefined) this.onPick(body);
-    else if (note) this.onNote(note.userData.note, new DOMRect(event.clientX - 12, event.clientY - 12, 24, 24));
+    if (note) this.onNote(note.userData.note, new DOMRect(event.clientX - 12, event.clientY - 12, 24, 24));
+    else if (this.camera.held) return;
+    else if (body !== undefined) this.onPick(body);
     else if (land) this.camera.goTo(land.point);
   }
 

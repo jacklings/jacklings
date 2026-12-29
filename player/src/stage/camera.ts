@@ -124,10 +124,26 @@ export class CameraWork {
       from = this.camera.position.clone();
     });
     this.controls.addEventListener('end', () => {
+      if (!this.dragging) return;
       this.dragging = false;
       if (this.directing && this.camera.position.distanceTo(from) > 0.05) this.undirect();
       if (this.followed !== null && this.controls.target.distanceTo(before) > 0.05) this.unfollow();
     });
+  }
+
+  /** Whether a film holds it: then no hand moves it. */
+  get held(): boolean {
+    return !this.controls.enabled;
+  }
+
+  /** Taken by a film, it leaves the hand that is on it, and where that had moved it. */
+  hold(held: boolean): void {
+    if (held === this.held) return;
+    this.controls.enabled = !held;
+    if (!held) return;
+    this.dragging = false;
+    this.aim = null;
+    if (this.fitted) this.overview();
   }
 
   get shooting(): boolean {
@@ -173,8 +189,13 @@ export class CameraWork {
     const far = Math.max(size.x, size.z, 8) * 1.4;
     this.far = far * 1.25;
     this.middle.set(middle.x, 0, middle.z);
-    this.controls.target.copy(this.middle);
-    this.camera.position.set(middle.x, far * 0.75, middle.z + far);
+    this.overview();
+  }
+
+  private overview(): void {
+    const { at, wide } = this.whole;
+    this.controls.target.copy(at);
+    this.camera.position.set(at.x, wide * 0.75, at.z + wide);
     this.controls.update();
   }
 

@@ -64,7 +64,7 @@ export class Player {
   private readonly bits = {
     live: button('live chip', 'Go to the newest moment'), films: el('select', 'films chip'), directed: button('directed chip'),
     play: button('play ctl'), clock: el('span', 'clock'), countdown: el('span', 'countdown'), speed: button('speed ctl text', 'Speed', '1×'), sound: button('sound ctl'),
-    side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
+    help: el('span', 'help'), side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
   };
   private readonly theatre: Theatre;
   private readonly sound = new Sound(remembered());
@@ -134,7 +134,7 @@ export class Player {
       released: () => this.showControls(),
     });
     this.controls = el('div', 'controls', this.timeline.node,
-      el('div', 'bar', b.play, b.clock, b.countdown, el('span', 'grow', el('span', 'help', 'Drag to turn · scroll to zoom · space to play')),
+      el('div', 'bar', b.play, b.clock, b.countdown, el('span', 'grow', b.help),
         ...options.buttons ?? [], b.sound, b.speed, b.side, b.camera, b.info, b.full));
     this.view = el('div', 'view', stage);
     this.conversation = new Conversation(this.view, by => {
@@ -555,6 +555,7 @@ export class Player {
     const bundle = this.bundle;
     if (!bundle) return;
     const b = this.bits, playback = this.playback, at = this.now, filmed = this.inFilm(), step = this.step(at);
+    this.drawn.changed('film', String(filmed), () => this.hold(filmed));
     this.theatre.moment = at;
     this.markScript(false, step);
     const moments = this.ticks();
@@ -588,7 +589,7 @@ export class Player {
       if (this.following !== null && !bodies.some(body => body.key === this.following)) this.following = null;
       const named = namesShown(staged.jacklings, moment.things, staged.jacklings.find(body => body.key === this.following)?.id);
       this.theatre.show({ staged, things: moment.things, going: moment.going, aboves, named }, !forward, played);
-      this.legend.draw({ bodies: staged.jacklings, jacklings: this.jacklings(), roles: bundle.stage.roles, lastDoing: lastDoing(playback, step), aboves, named: named.jacklings, following: this.following });
+      this.legend.draw({ bodies: staged.jacklings, jacklings: this.jacklings(), roles: bundle.stage.roles, lastDoing: lastDoing(playback, step), aboves, named: named.jacklings, following: this.following, held: filmed });
       this.notes.draw(staged, playback.nameOf);
       this.shown = step;
     }
@@ -608,7 +609,6 @@ export class Player {
     const bundle = this.bundle!, on = this.inFilm(), { shots, credits, introduced, angles } = this.screened;
     const shot = on ? shots[this.shot] : undefined, card = shot?.shot === 'card' ? shot : undefined, take = shot?.shot === 'take' ? shot : undefined;
     const credit = on ? credits.get(this.shot) : undefined, since = shot ? this.screen - shot.start : 0, lasts = shot ? Math.max(shot.end - shot.start, 0.001) : 1;
-    this.drawn.changed('film', String(on), () => this.view.classList.toggle('film', on));
     if (this.words.draw({ bundle, by: this.by, layer: this.chosen, film: this.chosen?.shows.film, lines: this.playback.lines, starring: on ? this.starring() : [], shot, at: this.shot, since, credit,
                           met: take ? introduced.get(this.shot) : undefined })) this.drawBeside();
     const told = card || credit ? [] : this.announcements.at(this.playback.lines, bundle.looks, this.now);
@@ -622,11 +622,11 @@ export class Player {
                ...(body !== undefined || !fromItself(framing.view)) && { view: framing.view }, move: framing.move, seconds: framed!.end - framed!.start };
     });
     this.theatre.along(take ? since / lasts : 0);
-    const key = this.directing ? `${this.shot} ${filmings.map(one => `${one.on} ${one.with}`).join(' ')}` : '';
+    const key = `${this.shot} ${filmings.map(one => `${one.on} ${one.with}`).join(' ')}`;
     let cut = false;
     this.drawn.changed('shot', String(this.shot), () => { cut = true; });
     this.drawn.changed('shoot', key, () => {
-      if (!key || !filmings.length) return this.theatre.shoot();
+      if (!filmings.length) return this.theatre.shoot();
       // The parts of a split are filmed from sides apart.
       const angled = filmings.map((filming, i): Filming => (cut ? { ...filming, angle: angles[this.shot]! + i * 2.1, ...take?.whip && { whip: take.whip } } : filming));
       if (angled.length > 1) this.theatre.split(angled);
@@ -733,6 +733,18 @@ export class Player {
     this.idle = setTimeout(() => {
       if (this.playing && !this.timeline.dragging && !this.controls.matches(':hover')) this.view.classList.add('idle');
     }, IDLE);
+  }
+
+  /** The film holds the camera, or gives it back: held, it is offered nowhere, and what a person had it do is over. */
+  private hold(held: boolean): void {
+    this.view.classList.toggle('film', held);
+    this.bits.camera.hidden = this.bits.camera.disabled = held;
+    this.bits.help.textContent = held ? 'Space to play' : 'Drag to turn · scroll to zoom · space to play';
+    this.legend.hold(held);
+    this.theatre.hold(held);
+    if (!held) return;
+    if (!this.directing) this.direct(true);
+    if (this.following !== null) this.follow(null);
   }
 
   private pick(body: string): void {

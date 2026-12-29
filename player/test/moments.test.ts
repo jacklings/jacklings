@@ -139,3 +139,29 @@ test('its page plays and pauses it, and is told each time once', () => {
   player.close();
   assert.deepEqual(said, ['plays', 'stops', 'plays', 'stops']);
 });
+
+test('a film holds the camera: it is not offered and no hand moves it, nor carries its own view in; the whole scene gives it back', () => {
+  const player = new Player(element()), camera = player['theatre'].camera, { controls } = camera;
+  player.load(scene({ shots: [{ shot: 'take', from: 2, to: 11, seconds: 6 }] }));
+  const bits = player['bits'], step = () => player['theatre']['frame']();
+  const offered = () => [!bits.camera.hidden, !bits.camera.disabled, controls.enabled, !player['legend']['shown']!.held];
+  assert.deepEqual(offered(), [false, false, false, false]);
+  step();
+  const filmed = camera.camera.position.clone();
+
+  player.raw = true;
+  assert.deepEqual(offered(), [true, true, true, true]);
+  player['pick']('1');
+  player['direct'](false);
+  controls.dispatchEvent({ type: 'start' });
+  camera.camera.position.set(50, 60, 70);
+  player.raw = false;
+  controls.dispatchEvent({ type: 'end' });
+  assert.deepEqual([offered(), player['following'], camera.following, player['directing'], camera.dragging], [[false, false, false, false], null, null, true, false]);
+  step();
+  assert.ok(camera.camera.position.distanceTo(filmed) < 0.01, 'filmed as before the hand was on it');
+
+  player.seek(30);
+  assert.deepEqual(offered(), [true, true, true, true], 'a moment sought in the record leaves the film');
+  player.close();
+});
