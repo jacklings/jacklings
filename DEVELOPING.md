@@ -18,7 +18,7 @@ Each folder is an npm package. Each one builds only on those above it in this ta
 | [`lens`](lens/) | The lens SDK: `lens()`, and readings of a record that lenses share. |
 | [`engine`](engine/) | Runs a scene: its phases, the minds, the doors (MCP), the record. Runs built stages and lenses in the sandbox. Runs lenses. |
 | [`player`](player/) | Plays a scene in 3D, in a web page. |
-| [`create`](create/) | `@jacklings/create`: makes a project to write stages in from its template, with no stage yet, and `npm run garage` to see them in the app's Garage; the recorder makes one with it. |
+| [`create`](create/) | `@jacklings/create`: makes a project to write stages in from its template, with no stage yet, and `npm run studio` to see them in the app's Studio; the recorder makes one with it. |
 | [`pack`](pack/) | The packer: what is one's own in a folder, a stage or a lens built into its file, a JackPack described and packed, and publishing on the platform. Packing lives here, and only here: the recorder builds what is lent with it, and its `jacklings pack`, `describe` and `publish` are the packer's. |
 | [`recorder`](recorder/) | The home folder, the library of stages and lenses of this computer, the CLI and the local API. |
 | [`docs`](docs/) | How to build stages, lenses and JackPacks, as Markdown: the one source, shipped as `@jacklings/docs` into every project, for its version. Everything else points there. |
@@ -145,7 +145,7 @@ have what it writes lent to the app, or recorded:
 
 ```
 cd ../my-project
-node ../jacklings/recorder/src/cli.ts garage                             # its stages and lenses in the Garage of the app that runs
+node ../jacklings/recorder/src/cli.ts studio                             # its stages and lenses in the Studio of the app that runs
 node ../jacklings/recorder/src/cli.ts record local/meadow --minutes 3    # a scene, with its stages and lenses lent while it runs
 ```
 

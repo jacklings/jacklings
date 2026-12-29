@@ -26,4 +26,4 @@ if (!given.includes('--no-install')) {
     process.exit(1);
   }
 }
-console.log(`Now open your AI in it and tell it what you want: it reads AGENTS.md. Or by hand:\n\n  cd ${name}\n${given.includes('--no-install') ? `  ${INSTALL}\n` : ''}  npm test\n  npm run garage\n`);
+console.log(`Now open your AI in it and tell it what you want: it reads AGENTS.md. Or by hand:\n\n  cd ${name}\n${given.includes('--no-install') ? `  ${INSTALL}\n` : ''}  npm test\n  npm run studio\n`);

@@ -12,7 +12,7 @@ const run = (cwd: string, ...args: string[]) => execFileSync(process.execPath, [
 
 test('a project is made by its name, its packages of Jacklings of this version, and never over another folder', () => {
   const at = mkdtempSync(join(tmpdir(), 'create-')), { version } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { version: string };
-  assert.match(run(at, 'river', '--no-install'), /jacklings install\n.*npm run garage/s);
+  assert.match(run(at, 'river', '--no-install'), /jacklings install\n.*npm run studio/s);
   const about = JSON.parse(readFileSync(join(at, 'river', 'package.json'), 'utf8')) as { name: string; dependencies: Record<string, string>; workspaces: string[]; jacklings: { jackpacks: string[] } };
   assert.deepEqual([about.name, about.dependencies['@jacklings/stage']], ['river', `^${version}`]);
   assert.deepEqual(about.jacklings.jackpacks, Object.keys(about.dependencies).filter(name => about.dependencies[name] === '*'), 'it names its JackPacks, which come from the platform');

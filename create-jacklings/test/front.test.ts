@@ -8,6 +8,6 @@ import { test } from 'node:test';
 
 test('the front makes the project @jacklings/create makes', () => {
   const at = mkdtempSync(join(tmpdir(), 'create-'));
-  assert.match(execFileSync(process.execPath, [join(import.meta.dirname, '..', 'index.js'), 'river', '--no-install'], { cwd: at, encoding: 'utf8' }), /npm run garage/);
+  assert.match(execFileSync(process.execPath, [join(import.meta.dirname, '..', 'index.js'), 'river', '--no-install'], { cwd: at, encoding: 'utf8' }), /npm run studio/);
   assert.ok(existsSync(join(at, 'river', 'AGENTS.md')));
 });

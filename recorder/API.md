@@ -8,7 +8,7 @@ One recorder serves a home. While it serves, it says where in `<home>/serving.js
 `{ port, pid, run }`, made when it listens and removed when it ends. `run` is a random id of this run of the recorder,
 which `/api/hello` answers. A file whose process is gone or not the user's, or whose port does not answer `/api/hello`
 with its `run`, is left over: it is ignored, and replaced by the next recorder that serves. The token is sent only once
-the `run` is answered. `jacklings garage`, `stages`, `lenses`, `record` and `lens` find the recorder that runs so. A recorder that finds
+the `run` is answered. `jacklings studio`, `stages`, `lenses`, `record` and `lens` find the recorder that runs so. A recorder that finds
 another serving its home does not start: `jacklings serve` says so in one sentence, with the other's process and
 address, and ends with 1; `serve` of the package throws `AlreadyServed` (`{ pid, port }`). The file is made only where
 there is none, so of two that start at once one serves.

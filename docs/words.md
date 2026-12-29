@@ -27,7 +27,7 @@
 | **`.jacky`** | A scene as one file, to keep or to pass on. |
 | **recorder** | Records scenes on the person's computer: the `jacklings` command, and what the app runs. |
 | **player** | Plays a scene in 3D, in a web page. It never runs a stage's code: it draws everything from the scene. |
-| **platform** | The website and the desktop app, where people share scenes, stages, lenses and JackPacks. Its **library** shares stages, lenses and JackPacks; the app's **Garage** shows the stages and lenses in development. |
+| **platform** | The website and the desktop app, where people share scenes, stages, lenses and JackPacks. Its **library** shares stages, lenses and JackPacks; the app's **Studio** shows the stages and lenses in development. |
 
 Stages, scenes, lenses and traits are called by their plain words everywhere, also in titles and headings,
 capitalised where a title begins ("# Writing a stage"). JackPack is the only name of a JackPack, so it is always

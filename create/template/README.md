@@ -7,7 +7,7 @@ in this folder, it reads `AGENTS.md`.
 
 ```
 npm test          # the stages played on the engine, with no AI
-npm run garage    # the stages here in the Garage of the Jacklings app, built on every save
+npm run studio    # the stages here in the Studio of the Jacklings app, built on every save
 ```
 
 Stages go in `stages/`, their tests in `test/`. JackPacks written here are in `{written}/`, one folder each, which

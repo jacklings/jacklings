@@ -62,7 +62,7 @@ The library knows two kinds:
   start, every ten minutes, and after each scene once its lenses are done; never while a scene runs
   or lenses work, so that what they use is not changed under them. If the platform cannot be
   reached, `GET /api/from-platform` says why, what is installed stays, and it is tried again later.
-- **Lent**: your own, from a project lent for a while: for as long as `jacklings garage` runs, or
+- **Lent**: your own, from a project lent for a while: for as long as `jacklings studio` runs, or
   `jacklings stages`, `lenses`, `record` or `lens` in it. The recorder builds it with the SDK it has,
   at once and again on every save of its folder or of the packages it imports. That is the one way
   your own folders are in the recorder: nothing of them is kept once the lending ends.
@@ -104,7 +104,7 @@ npm install -g ./recorder     # puts the `jacklings` command of this checkout on
 | `jacklings remove <id>` | deletes an installed stage or lens |
 | `jacklings remove <@author/name>` | takes a JackPack out of the project you are in, as Remove in the app does, and says what used it |
 | `jacklings serve [--port N] [--after review,<lens> …] [--with-parent]` | the local API at http://127.0.0.1:8765/api/, without the app: for tests and headless use. `--after`: what follows every scene whose start names nothing to follow it, on the usual AI; none without it. With `--with-parent` it ends when its stdin closes, as the app that started it ends, however it ends. One recorder serves a home: while another serves it (the app's, or another `jacklings serve` or `jacklings record`), it says which and does not start |
-| `jacklings garage [folder]` | lends the stages and lenses of a project (here, unless named) to the recorder that runs, the app's, for as long as it runs: they are in the app's Garage; prints each build and what does not build (see [The Garage](#the-garage)) |
+| `jacklings studio [folder]` | lends the stages and lenses of a project (here, unless named) to the recorder that runs, the app's, for as long as it runs: they are in the app's Studio; prints each build and what does not build (see [The Studio](#the-studio)) |
 
 An option a command does not take, or one without its value, is refused in one sentence.
 
@@ -112,12 +112,12 @@ An option a command does not take, or one without its value, is refused in one s
 `jacklings serve`), with what is lent to it, else one of their own while they run. Started in a project
 (a folder with a `package.json`, or one in it), they lend it its stages and lenses while they run;
 `record` with a setup file lends the project the file is in, else the one it is started in. To work
-with a project you are not in: `cd` there, or `jacklings garage <folder>` in a second terminal. A stage
+with a project you are not in: `cd` there, or `jacklings studio <folder>` in a second terminal. A stage
 or a lens is called by its id, or by its name alone where only one has that name: `jacklings record orchard`.
 So a lens you write runs on a scene while you work on it: `jacklings lens <lens> <id> --model <ai>/<model>` in its project.
 A lens that makes nothing says why: `<lens> made nothing: <why>`, after `record` and `lens` alike.
 
-`jacklings record` records on the recorder that runs, else on one of its own, which serves your home like any other for as long as the command runs: `jacklings garage`
+`jacklings record` records on the recorder that runs, else on one of its own, which serves your home like any other for as long as the command runs: `jacklings studio`
 finds it, and the app or a `jacklings serve` started meanwhile does not start. It takes a stage, or a
 **setup** file: what a scene starts with, as `POST /api/scenes` takes it ([API.md](https://github.com/jacklings/jacklings/blob/main/recorder/API.md)), and as the docs
 describe it ([scenes.md](https://github.com/jacklings/jacklings/blob/main/docs/scenes.md)). The stages and lenses of the project you are in are
@@ -231,10 +231,10 @@ little for everyone: six hungry jacklings on a small island.
 `jacklings record hungry.json` records it; `jacklings record hungry.json --model <ai>/<model>` the same scene
 with another AI (see `jacklings ais` for the models), which is how scenes are compared.
 
-## The Garage
+## The Studio
 
-The Garage is where the app keeps the stages and lenses in development: those of your own, read from
-their folders. `jacklings garage` finds the recorder that runs for your home (the app's, or a
+The Studio is where the app keeps the stages and lenses in development: those of your own, read from
+their folders. `jacklings studio` finds the recorder that runs for your home (the app's, or a
 `jacklings serve`) and lends it every stage and lens of the project (the folder itself if it has a
 `stage.ts` or a `lens.ts`, else every such folder in it, at most three folders deep, not in `node_modules`,
 a dot-folder or another project) for as long as it runs: listed as lent, built again on
@@ -279,7 +279,7 @@ Everything is in one folder, `~/.jacklings` (with another platform than ours `~/
 | `library/` | `installed/` (the stages and lenses installed), `starter-set.json` (there once the starter set was installed) |
 | `token` | the token for the local API, readable only by you |
 | `platform-token.json` | while you are logged in to the platform: its token, and the platform's address, readable only by you |
-| `serving.json` | while a recorder serves this folder: `{ port, pid, run }`, where it listens and which run of it. Commands like `jacklings garage` find it so, and no second recorder serves this folder while it does: to run two side by side, give each a folder of its own |
+| `serving.json` | while a recorder serves this folder: `{ port, pid, run }`, where it listens and which run of it. Commands like `jacklings studio` find it so, and no second recorder serves this folder while it does: to run two side by side, give each a folder of its own |
 
 To remove everything, delete that folder.
 

@@ -6,7 +6,7 @@
     "{written}/*"
   ],
   "scripts": {
-    "garage": "jacklings garage",
+    "studio": "jacklings studio",
     "test": "node --test \"test/*.test.ts\"",
     "check": "tsc --noEmit"
   },

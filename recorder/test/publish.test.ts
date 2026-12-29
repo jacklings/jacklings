@@ -84,7 +84,7 @@ async function listening(answering: (request: IncomingMessage, body: Buffer) => 
 before(async () => {
   [server, address] = await listening(({ method, url, headers: { authorization, 'content-type': type } }, body) => {
     const route = `${method} ${url}`, found = answers[route], json = type === 'application/json' ? JSON.parse(body.toString() || '{}') as Record<string, unknown> : {};
-    const wanted = route === 'POST /api/release' ? `Bearer ${OIDC}` : /^(POST \/api\/auth\/|GET \/api\/(stages|lenses|jackpacks|garage)\/)/.test(route) ? authorization : `Bearer ${TOKEN}`;
+    const wanted = route === 'POST /api/release' ? `Bearer ${OIDC}` : /^(POST \/api\/auth\/|GET \/api\/(stages|lenses|jackpacks)\/)/.test(route) ? authorization : `Bearer ${TOKEN}`;
     return authorization !== wanted ? [401, { error: 'Not logged in.' }] : typeof found === 'function' ? found(json) : found ?? [404, { error: 'There is none.' }];
   });
   [issuer, issuerAddress] = await listening(({ url, headers: { authorization } }) => github(new URL(url!, issuerAddress), authorization), () => undefined);

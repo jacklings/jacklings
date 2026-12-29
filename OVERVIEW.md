@@ -75,7 +75,7 @@ How to write each: [docs/](docs/README.md).
   lens from its page into the app, or install its file with `jacklings install`. What is installed
   updates itself to its newest version there: at every start, every ten minutes, and after each
   scene, never while one runs.
-- **Your own folders.** A project is lent while `jacklings garage` runs, or a command you start in
+- **Your own folders.** A project is lent while `jacklings studio` runs, or a command you start in
   it; that is the one way your folders are in the recorder. The recorder builds it again every time you
   save it, or a package it imports.
 
@@ -86,8 +86,8 @@ Ours are built the same way as anyone's.
 - **Players** use the desktop app. It brings the recorder and the starter stage and lenses, and wires them
   up. They pick a stage, set up the cast and watch. They never see the command line.
 - **Stage developers** write stages, lenses and JackPacks in a project of their own
-  (`npm create jacklings`). `jacklings garage` lends them to the app's recorder: they show in the
-  app's Garage, built again on every save. Without the app, `jacklings record <setup.json>` records a
+  (`npm create jacklings`). `jacklings studio` lends them to the app's recorder: they show in the
+  app's Studio, built again on every save. Without the app, `jacklings record <setup.json>` records a
   scene headless, and `jacklings export` gives its `.jacky` file. The
   way from an idea to a stage is in the docs, [docs/README.md](docs/README.md).
 - **Researchers** combine what exists: a stage, its settings, the AIs and the lenses. They

@@ -22,7 +22,7 @@ These docs are for people, and AI coding tools, who build what scenes are played
 
 ## Your first stage
 
-In the Jacklings app's Garage, one click opens your AI in a project that is ready. By hand:
+In the Jacklings app's Studio, one click opens your AI in a project that is ready. By hand:
 `npm create jacklings my-stages`, which installs it too. Then either
 
 - open your AI in the folder and tell it what you want, "a treehouse to build together before the rain comes": it

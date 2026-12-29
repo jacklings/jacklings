@@ -100,10 +100,10 @@ function changeSaid(change: Change): void {
   console.log(`${at}  ${change.state === 'refused' ? `Not taken: ${told}` : `${change.id} ${change.state === 'built' ? 'built' : change.state === 'broken' ? `does not build: ${told}` : 'is gone'}`}`);
 }
 
-async function garageCommand([folder]: string[]): Promise<void> {
-  const project = folder ? resolve(folder) : projectAt(process.cwd()) ?? fail(`${process.cwd()} is in no project: name the folder,  jacklings garage <folder>`);
+async function studioCommand([folder]: string[]): Promise<void> {
+  const project = folder ? resolve(folder) : projectAt(process.cwd()) ?? fail(`${process.cwd()} is in no project: name the folder,  jacklings studio <folder>`);
   const at: Running = await running(home) ?? fail('No recorder serves this computer: start the Jacklings app (or, without it,  jacklings serve  in another terminal).');
-  console.log(`The recorder of this computer serves at http://127.0.0.1:${at.port}/: what is in ${project} is lent to it, and in the app's Garage, while this runs.`);
+  console.log(`The recorder of this computer serves at http://127.0.0.1:${at.port}/: what is in ${project} is lent to it, and in the app's Studio, while this runs.`);
   const held = await lent(at, [project], changeSaid).catch((error: Error) => fail(error.message));
   for (const signal of SIGNALS) process.on(signal, () => process.exit(0));
   console.log('Every stage and lens in it is built again on every save.   (Ctrl+C to end)');
@@ -574,11 +574,14 @@ const COMMANDS: Record<string, Command> = {
   install: { args: '[file]', about: `installs the project you are in: its JackPacks from the platform, the rest\nfrom npm; or, from a file, a stage or a lens (${FILES})`, run: installCommand },
   remove: { args: '<id|@author/name>', about: 'deletes an installed stage or lens; or, by its name, takes a JackPack out\nof the project you are in', run: removeCommand },
   serve: { options: { port: 'N', after: 'review,<lens> …', 'with-parent': '' }, about: 'the local API, without the app: for tests and headless use;\n--after: what follows every scene whose start names nothing to follow it;\nwith --with-parent it ends when its stdin closes, as the app that started it ends', run: serveCommand },
-  garage: {
-    args: '[folder]', run: garageCommand,
-    about: 'the stages and lenses of a project (here, unless named) in the Garage of the\nJacklings app, lent to its recorder, built on every save, while this runs',
+  studio: {
+    args: '[folder]', run: studioCommand,
+    about: 'the stages and lenses of a project (here, unless named) in the Studio of the\nJacklings app, lent to its recorder, built on every save, while this runs',
   },
 };
+
+/** Commands by a name they had before: it still works, and the help does not say it. */
+const OLD_NAMES: Record<string, string> = { garage: 'studio' };
 
 /** How a command is called: its name, what it takes, and its options. */
 const usageOf = (name: string, { args, options = {} }: Command): string =>
@@ -616,7 +619,7 @@ function given(name: string, { options: taken = {} }: Command, words: string[]):
   return { args, options };
 }
 
-const [first = '', ...rest] = process.argv.slice(2), two = `${first} ${rest[0] ?? ''}`;
+const [word = '', ...rest] = process.argv.slice(2), first = Object.hasOwn(OLD_NAMES, word) ? OLD_NAMES[word]! : word, two = `${first} ${rest[0] ?? ''}`;
 const name = Object.hasOwn(COMMANDS, two) ? two : Object.hasOwn(COMMANDS, first) ? first : fail(HELP);
 const { args, options } = given(name, COMMANDS[name]!, name === two ? rest.slice(1) : rest);
 await COMMANDS[name]!.run(args, options).catch(failed);

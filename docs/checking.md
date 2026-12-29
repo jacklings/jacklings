@@ -54,10 +54,10 @@ Error: Rules have no chance of their own: draw from the stage, so that a scene c
     at appears (stage.ts:19:76)
 ```
 
-## 3. Builds: `npm run garage`
+## 3. Builds: `npm run studio`
 
-`npm run garage` (`jacklings garage`) hands the project's stages and lenses to the recorder that
-runs, the Jacklings app's: they are in the app's Garage for as long as the command runs. It builds
+`npm run studio` (`jacklings studio`) hands the project's stages and lenses to the recorder that
+runs, the Jacklings app's: they are in the app's Studio for as long as the command runs. It builds
 them again every time you save one, or a trait it has, and prints each build, and what does not
 build, with file and line; the last good build stays:
 

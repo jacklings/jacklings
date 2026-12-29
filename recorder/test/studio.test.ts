@@ -1,4 +1,4 @@
-// The Garage: folders lent to the recorder for as long as a request holds them, and `jacklings garage` and
+// The Studio: folders lent to the recorder for as long as a request holds them, and `jacklings studio` and
 // `jacklings record` on the recorder that runs. They share the recorder, so each lends a stage of its own name, and
 // what a test ran or lent ends with it.
 import assert from 'node:assert/strict';
@@ -67,8 +67,8 @@ test('folders lent are listed as one\'s own while the request holds them: built 
   await post('/api/stages/mia/meadow/remove');
 });
 
-test('jacklings garage on the recorder that runs: what its project holds is lent while it runs, and given back when it is killed', async () => {
-  const folder = project('hill'), { child, said } = jacklings(home.folder, ['garage', folder]);
+test('jacklings studio on the recorder that runs: what its project holds is lent while it runs, and given back when it is killed', async () => {
+  const folder = project('hill'), { child, said } = jacklings(home.folder, ['studio', folder]);
   await until(() => said().includes('local/hill built'), 'the stage built, as the command says');
   assert.match(said(), new RegExp(`serves at http://127\\.0\\.0\\.1:${serving.port}/`));
   assert.equal((await listedAs('local/hill'))?.folder, join(folder, 'stages', 'hill'));
@@ -76,8 +76,8 @@ test('jacklings garage on the recorder that runs: what its project holds is lent
   await until(async () => !await listedAs('local/hill'), 'gone with the command');
 });
 
-test('jacklings garage lends what /api/lend lends: a folder that is no project and holds no stage or lens is refused', async () => {
-  const folder = folderOf({ 'stages/meadow/stage.ts': MEADOW }), { said, ended } = jacklings(home.folder, ['garage', folder]);
+test('jacklings studio lends what /api/lend lends: a folder that is no project and holds no stage or lens is refused', async () => {
+  const folder = folderOf({ 'stages/meadow/stage.ts': MEADOW }), { said, ended } = jacklings(home.folder, ['studio', folder]);
   assert.equal(await ended, 1);
   assert.match(said(), new RegExp(`${folder} is no project \\(it has no package.json\\) and holds no stage.ts or lens.ts: lend a project, or a folder with a stage or a lens.`));
 });
@@ -89,8 +89,8 @@ test('jacklings stages in a project, on the recorder that runs: its stages are l
   await until(async () => !await listedAs('local/dune'), 'given back when it ended');
 });
 
-test('jacklings garage without a folder lends the project it runs in', async () => {
-  const folder = project('marsh'), { child, said } = jacklings(home.folder, ['garage'], join(folder, 'stages'));
+test('jacklings studio without a folder lends the project it runs in', async () => {
+  const folder = project('marsh'), { child, said } = jacklings(home.folder, ['studio'], join(folder, 'stages'));
   await until(() => said().includes('local/marsh built'), 'the stage built');
   assert.match(said(), new RegExp(`what is in ${folder} is lent to it`));
   child.kill('SIGKILL');
@@ -174,8 +174,18 @@ test('an option a command does not take, or one without the value it needs, is r
   }
 });
 
-test('jacklings garage without a recorder that runs says so', async () => {
-  const { said, ended } = jacklings(freshHome().folder, ['garage', project('fen')]);
+test('jacklings garage, its old name, still does the same, and the help says only the new one', async () => {
+  const { said, ended } = jacklings(freshHome().folder, ['garage', project('heath')]);
+  assert.equal(await ended, 1);
+  assert.match(said(), /No recorder serves this computer/);
+  const help = jacklings(freshHome().folder, ['help']);
+  await help.ended;
+  assert.match(help.said(), /jacklings studio \[folder\]/);
+  assert.doesNotMatch(help.said(), /garage/i);
+});
+
+test('jacklings studio without a recorder that runs says so', async () => {
+  const { said, ended } = jacklings(freshHome().folder, ['studio', project('fen')]);
   assert.equal(await ended, 1);
   assert.match(said(), /No recorder serves this computer: start the Jacklings app \(or, without it,  jacklings serve  in another terminal\)\./);
 });
