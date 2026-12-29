@@ -20,10 +20,10 @@ test('each shows long enough to be read, and all of it is over soon', () => {
   assert.ok(pictures.every(one => one.seconds >= 1.4) && all < 8.5, String(all));
 });
 
-test('who published the scene is named as Jacklings presents it, with the time to read it, and only where a name is given', () => {
-  const [named, ...lines] = picturesOf(bundle, { name: 'Mia' }), [unnamed, ...same] = picturesOf(bundle);
-  assert.ok(named?.shows === 'presents' && named.by?.name === 'Mia' && named.seconds > PRESENTS_SECONDS + 0.5);
-  assert.deepEqual(unnamed, { shows: 'presents', seconds: PRESENTS_SECONDS });
+test('who published the scene is named after Jacklings presents it, in a picture of its own with the time to read it, and only where a name is given', () => {
+  const [presents, whose, ...lines] = picturesOf(bundle, { name: 'Mia' }), [first, ...same] = picturesOf(bundle);
+  assert.deepEqual([presents, first], Array(2).fill({ shows: 'presents', seconds: PRESENTS_SECONDS }));
+  assert.deepEqual(whose, { shows: 'whose', by: { name: 'Mia' }, seconds: LINE_SECONDS.itself + LINE_SECONDS.word * 4 + LEAVES });
   assert.deepEqual(lines, same);
 });
 

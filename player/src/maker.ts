@@ -23,7 +23,10 @@ function mark(): HTMLElement {
 const byLine = (before: string, { name }: By): HTMLElement => el('span', 'by', before, el('bdi', '', name));
 
 /** Before a scene: as a film's maker presents it. */
-export const presents = (by?: By): HTMLElement => el('div', 'presents', mark(), el('b', '', SITE), el('span', 'verb', 'presents'), by && byLine('a scene by ', by));
+export const presents = (): HTMLElement => el('div', 'presents', mark(), el('b', '', SITE), el('span', 'verb', 'presents'));
+
+/** Then whose scene it is, in words like the opener's lines. */
+export const whose = (by: By): HTMLElement => el('div', 'shown headline', byLine('A scene by ', by));
 
 /** Over a scene as it plays. */
 export function madeWith(): HTMLElement {

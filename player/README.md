@@ -23,7 +23,8 @@ whole record (one of several, where there are several; it holds the camera: mean
 moves it, and nothing on the stage answers the pointer), tables in the panel, and long lines in a few words.
 
 Before a scene plays from its beginning, also when one goes back there, the player shows its opener: Jacklings
-presents the scene, then what this is in two lines, then its stage's teaser, one at a time, some 8 seconds in all. "Skip", any
+presents the scene, then whose it is, where a name is given, then what this is in two lines, then its stage's teaser, one
+at a time, some 8 to 10 seconds in all. "Skip", any
 key or a click passes it. It is the viewer's alone: nothing of it is in the scene, and it never shows where playback
 starts elsewhere or follows a scene live. A small "Made with Jacklings" stands over every scene, and a film ends
 with it, after its credits.

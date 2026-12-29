@@ -11,9 +11,9 @@ import { Conversation } from './conversation.ts';
 import { Drawn, button, clock, el } from './dom.ts';
 import { FilmWords, shownNode } from './film-words.ts';
 import { FullScreen } from './full-screen.ts';
-import { madeWith, presents, type By } from './maker.ts';
+import { madeWith, presents, whose, type By } from './maker.ts';
 import { moved } from './motion.ts';
-import { BEGINNING, Opening } from './opener.ts';
+import { BEGINNING, Opening, type Picture } from './opener.ts';
 import { icon } from './icons.ts';
 import { Panel } from './info/panel.ts';
 import type { InfoShown, More } from './info/shown.ts';
@@ -55,6 +55,13 @@ const PHONE = '(max-width: 700px)';
 function remembered(): Voice {
   try { const kept = localStorage.getItem(SOUND_KEY) as Voice; if (VOICES.includes(kept)) return kept; } catch { /* nothing is kept here */ }
   return 'babble';
+}
+
+/** A picture of the opener. */
+function pictureNode(picture: Picture): HTMLElement {
+  if (picture.shows === 'presents') return presents();
+  if (picture.shows === 'whose') return whose(picture.by);
+  return shownNode({ of: { role: 'headline' }, text: picture.text, effect: 'fade' });
 }
 
 export class Player {
@@ -707,7 +714,7 @@ export class Player {
     const showing = this.opening.showing();
     this.openerNode.hidden = !showing;
     this.drawn.changed('opener', showing ? `${showing.shows} ${showing.shows === 'line' ? showing.text : ''}` : '', () =>
-      this.opener.words.replaceChildren(...!showing ? [] : [showing.shows === 'presents' ? presents(showing.by) : shownNode({ of: { role: 'headline' }, text: showing.text, effect: 'fade' })]));
+      this.opener.words.replaceChildren(...showing ? [pictureNode(showing)] : []));
     if (showing) moved(this.opener.words.firstElementChild as HTMLElement, showing.since, showing.seconds);
   }
 
