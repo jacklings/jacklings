@@ -46,8 +46,9 @@ function doneTo(verb: Verb, world: World, me: Piece, args: { what?: string; wher
   if (typeof pointed === 'string') return { told: pointed, refused: true };
   const { things } = pointed, found = things.find(one => canBe(verb, world.thingOf(one.thing)!, one.thing.what));
   if (!found) {
-    const first = things[0]!;
-    return { told: things.map(one => refused(verb, world.thingOf(one.thing)!)).find(Boolean) ?? `You cannot ${verb.called ?? verb.name} ${isBody(first.thing) ? first.called : withArticle(first.called)}.`, refused: true };
+    const [first] = things, does = verb.called ?? verb.name;
+    if (!first) return { told: `There is nothing to ${does} at ${world.said(me, pointed.cell)}.`, refused: true };
+    return { told: things.map(one => refused(verb, world.thingOf(one.thing)!)).find(Boolean) ?? `You cannot ${does} ${isBody(first.thing) ? first.called : withArticle(first.called)}.`, refused: true };
   }
   world.turn(me, [found.cell[0] - me.cell[0], found.cell[1] - me.cell[1]]);
   const thing = found.thing as Piece;

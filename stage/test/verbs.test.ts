@@ -34,3 +34,16 @@ test('a verb whose code waits: what it acted on hears of it once it is through, 
   const rung = lines.find(line => line.type === 'change' && line.now.rung === true);
   assert.equal(rung?.type === 'change' && rung.of, pulled);
 });
+
+test('pointing at an empty height, a verb that can be done alone is told that nothing is there', async () => {
+  const rest = trait.verb('rest', 'Rest.', () => ({ to: 'thing', called: 'rest on', alone: 'where you stand', usually: (_, what) => what === BLOCK, does: () => ({ told: 'You rest.' }) }));
+  const { act } = played(defineStage({
+    title: 'Floor', about: 'A test.', teaser: 'Who wins?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
+    roles: { jackling: { title: 'Jackling', least: 1, most: 1, brief: 'You are on a floor.' } },
+    phases: () => [{ kind: 'play', most: 60, verbs: [rest()] }],
+    things: [trait.thing('floor', 'The floor.', () => ({ what: BLOCK, fixed: true, falls: false }))()],
+    on: { appears(stage) { for (const x of [0, 1]) stage.place('floor', [x, 0, -1]); stage.jacklings[0]!.enter([0, 0]); } },
+  }));
+  assert.equal(await act(1, 'rest', { where: '1 east', height: 2 }), 'There is nothing to rest on at (1 east).');
+  assert.equal(await act(1, 'rest', { where: '1 east' }), 'You rest.');
+});
