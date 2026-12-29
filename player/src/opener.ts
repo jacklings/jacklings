@@ -31,7 +31,7 @@ export function picturesOf(bundle: Pick<Bundle, 'stage'>, by?: By): Picture[] {
 }
 
 /** The whoosh each picture comes with, in seconds: the swell heard before it lands, then how long it is heard and dies away. */
-const WHOOSH = { swell: 0.36, seconds: 1.4, fades: 0.7, level: 0.5 } as const;
+const WHOOSH = { swell: 0.36, seconds: 1.4, fades: 0.7, level: 0.25 } as const;
 
 /** Where the opener's clock begins: before its first picture, as its whoosh swells. */
 export const OPENS = COMES - WHOOSH.swell;

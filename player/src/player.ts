@@ -1,7 +1,7 @@
 // The player: a scene on its stage, with the controls of a video player around it. This is where
 // the parts meet: time goes on here, and each part is told the moment to show.
 
-import { compactionsOf, isLive, type About, type Bundle, type Member, LAPSE, fromItself, gistsOf, posterTake, spoken, type Layer } from '@jacklings/scene';
+import { compactionsOf, isLive, type About, type Bundle, type Member, LAPSE, fromItself, gistsOf, posterTake, type Layer } from '@jacklings/scene';
 import { NO_LOOKS } from '@jacklings/looks';
 import { STAGE, restsAt, thingOf, titleOf, type Line } from '@jacklings/record';
 import { aboveAt, lastDoing, type Above } from './above.ts';
@@ -26,7 +26,7 @@ import { Pace } from './pace.ts';
 import { Pinned, pinsAt } from './pinned.ts';
 import { Playback, type Going } from './playback.ts';
 import { NO_FILM, chapterAt, partsOn, rate, screenOf, screening, shotAt, type Screening } from './screening.ts';
-import { Sound, VOICES, type Voice } from './sound.ts';
+import { Sound } from './sound.ts';
 import type { Filming } from './stage/camera.ts';
 import { Theatre } from './stage/theatre.ts';
 import { staging, weatherAt, type Staged } from './staged.ts';
@@ -47,14 +47,14 @@ export interface PlayerOptions {
 const EASE = 0.07;
 const IDLE = 2500;
 const SPEEDS = [1, 2, 4, 10];
-const SOUND_KEY = 'jacklings.sound';
+const SOUND_KEY = 'jacklings.sound', MUTE = 'mute';
 const HOLDS: Record<Moment['kind'], number> = { act: 1, death: 1.5, stage: 1.5, chapter: 0, layer: 0 };
 const HOLD_GAP = 4;
 const PHONE = '(max-width: 700px)';
 
-function remembered(): Voice {
-  try { const kept = localStorage.getItem(SOUND_KEY) as Voice; if (VOICES.includes(kept)) return kept; } catch { /* nothing is kept here */ }
-  return 'babble';
+/** Whether the sound was left on. */
+function soundKept(): boolean {
+  try { return localStorage.getItem(SOUND_KEY) !== MUTE; } catch { return true; }
 }
 
 /** A picture of the opener. */
@@ -74,7 +74,7 @@ export class Player {
     help: el('span', 'help'), side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
   };
   private readonly theatre: Theatre;
-  private readonly sound = new Sound(remembered());
+  private readonly sound = new Sound(soundKept());
   private readonly conversation: Conversation;
   private readonly timeline: Timeline;
   private readonly legend = new Legend(body => this.pick(body));
@@ -595,7 +595,6 @@ export class Player {
       const forward = !this.cutting && this.shown >= 0 && step >= this.shown && step - this.shown < 20 && at >= this.drawnAt;
       const played = forward && this.playing && at > this.sought;
       this.cutting = false;
-      if (forward && this.playing) for (let next = this.shown + 1; next <= step; next++) this.happens(next);
       const bodies = [...staged.jacklings, ...staged.figures];
       if (this.following !== null && !bodies.some(body => body.key === this.following)) this.following = null;
       const named = namesShown(staged.jacklings, moment.things, staged.jacklings.find(body => body.key === this.following)?.id);
@@ -607,13 +606,6 @@ export class Player {
     this.drawnAt = at;
     this.conversation.draw(this.now, this.whole(), this.playing, this.speed, moment.revealed);
     if (step >= 0) this.drawShot(step);
-  }
-
-  private happens(number: number): void {
-    const line = this.playback.lines[number]!, said = line.type === 'act' && this.playback.sees(line) ? spoken(line, this.bundle!.looks) : null;
-    if (line.type === 'act' && said?.kind === 'says') {
-      this.sound.say(line.who, this.gists[number] ?? said.text, said.loudness, this.live ? 1 : this.speed);
-    }
   }
 
   private drawShot(step: number): void {
@@ -688,9 +680,9 @@ export class Player {
   }
 
   private drawSound(): void {
-    const b = this.bits.sound, { mode, heldBack } = this.sound;
-    b.replaceChildren(icon(heldBack ? 'volume-x' : mode === 'babble' ? 'audio-lines' : mode === 'speech' ? 'speech' : 'volume-x'));
-    b.title = heldBack ? 'Your browser keeps the sound off until you click: click to hear it' : mode === 'babble' ? 'Sound: babble and music (next: voices read the lines)' : mode === 'speech' ? 'Sound: voices read the lines, with music (next: mute)' : 'Sound off (next: babble and music)';
+    const b = this.bits.sound, { on, heldBack } = this.sound;
+    b.replaceChildren(icon(on && !heldBack ? 'volume-2' : 'volume-x'));
+    b.title = heldBack ? 'Your browser keeps the sound off until you click: click to hear it' : on ? 'Turn the sound off' : 'Turn the sound on';
     b.setAttribute('aria-label', b.title);
   }
 
@@ -814,8 +806,8 @@ export class Player {
     };
     b.sound.onclick = () => {
       if (this.sound.heldBack) return this.sound.release();
-      this.sound.mode = VOICES[(VOICES.indexOf(this.sound.mode) + 1) % VOICES.length]!;
-      try { localStorage.setItem(SOUND_KEY, this.sound.mode); } catch { /* it is not kept */ }
+      this.sound.on = !this.sound.on;
+      try { localStorage.setItem(SOUND_KEY, this.sound.on ? 'on' : MUTE); } catch { /* it is not kept */ }
       this.drawSound();
     };
     b.side.onclick = () => { this.conversation.side.classList.toggle('closed'); this.drawSide(); };

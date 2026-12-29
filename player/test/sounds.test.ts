@@ -6,6 +6,7 @@ import { setImmediate as soon } from 'node:timers/promises';
 import { EMPTY_STAGE } from '@jacklings/scene';
 import { COMES, LEAVES } from '../src/motion.ts';
 import { cuesOf, Opening, OPENS, picturesOf } from '../src/opener.ts';
+import { Sound } from '../src/sound.ts';
 import { Cues, heardAt, SOUNDS, type Cue } from '../src/sounds.ts';
 
 const bundle = { stage: { ...EMPTY_STAGE, card: { title: 'Orchard', about: '', teaser: 'Hungry AIs on an island. Who shares?' } } };
@@ -101,4 +102,29 @@ test('a skipped opener has no sound left, and one that plays again has all of it
   opening.put(true);
   opening.play(bundle);
   assert.deepEqual([opening.cues.length, opening.time], [4, OPENS]);
+});
+
+test('the sound asks for the page\'s audio when there is first something to hear, says when the browser holds it back, and is not asked while it is off', t => {
+  let made = 0, state = 'suspended', now = 0;
+  const { context } = audio();
+  Object.assign(globalThis, { AudioContext: function () { made++; return { ...context, destination: { context }, get state() { return state; }, resume: () => Promise.resolve(), close: () => Promise.resolve() }; } });
+  t.after(() => { Reflect.deleteProperty(globalThis, 'AudioContext'); });
+  t.mock.method(performance, 'now', () => now);
+  const sound = new Sound(false);
+  sound.play(true);
+  sound.follow(CUES, 0);
+  assert.equal(made, 0, 'off');
+  sound.on = true;
+  sound.follow([], 0);
+  assert.equal(made, 0, 'nothing to hear');
+  sound.follow(CUES, 0);
+  assert.deepEqual([made, sound.heldBack], [1, false]);
+  now = 1000;
+  assert.equal(sound.heldBack, true);
+  sound.release();
+  state = 'running';
+  sound.follow(CUES, 1);
+  now = 2000;
+  assert.deepEqual([made, sound.heldBack], [1, false]);
+  sound.close();
 });
