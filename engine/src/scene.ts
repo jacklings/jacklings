@@ -83,7 +83,7 @@ const SAYS = {
   last: 'The last jackling is gone.',
   timeUp: (most: number) => `The time was up after ${timeSaid(most)}.`,
   nowhere: 'You are not in this world.',
-  notNow: 'You cannot do that now.',
+  notNow: ({ notNow = 'You cannot do that now.', verbs }: Phase) => `${notNow} What you can do: ${verbs.join(', ')}.`,
   ended: 'The world has ended.',
   noTool: (name: string) => `There is no "${name}" here.`,
   broke: 'That did not work.',
@@ -518,10 +518,10 @@ export class Scene {
     return this.chatOf(who) ? this.asked.tools(who) : {};
   }
 
-  /** A jackling keeps the tools it was given at its start: the phase decides which of their verbs may be done now. A host's tools are no verbs of the world. */
-  private allowed(chat: Chat, name: string): boolean {
-    const offered = this.running()?.phase.verbs;
-    return !('jackling' in chat.is) || !offered || offered.includes(name);
+  /** A jackling keeps the tools it was given at its start: the phase decides which of their verbs may be done now, and says why not. A host's tools are no verbs of the world. */
+  private notNow(chat: Chat, name: string): ActAnswer | undefined {
+    const phase = this.running()?.phase;
+    return 'jackling' in chat.is && phase?.verbs && !phase.verbs.includes(name) ? { told: SAYS.notNow(phase), refused: true } : undefined;
   }
 
   act(who: number, tool: string, args: unknown): Promise<string> {
@@ -545,7 +545,7 @@ export class Scene {
     chat.acting = true;
     let answer: ActAnswer;
     try {
-      answer = this.allowed(chat, name) ? await this.under(act, () => this.stage.act(who, name, args, act)) : { told: SAYS.notNow, refused: true };
+      answer = this.notNow(chat, name) ?? await this.under(act, () => this.stage.act(who, name, args, act));
     } catch (error) {
       this.inform(listener => listener.broke?.(toldOf(error), { who, tool: name }));
       answer = { told: SAYS.broke };

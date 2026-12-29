@@ -26,6 +26,8 @@ export interface PhaseOf {
    *  Without, it goes on with those in the world. */
   everyone?: true;
   verbs: Verb[];
+  /** What one is told that tries a verb this phase does not offer, before the verbs it does: why, in the words of its world. Without: "You cannot do that now." */
+  notNow?: string;
   opening?: Text;
   /** As it begins fresh, after who waited to enter has entered, and of a phase for `everyone`, who was out has come back: not as it goes on after its own line. */
   begins?(stage: Stage): void;
@@ -168,7 +170,7 @@ const roleOf = ({ title, least, most, usual, icon }: RoleOf): Role => ({ title, 
 /** A phase as whoever runs the scene reads it. */
 function declared({ phases, ...phase }: PhaseOf): Phase {
   const { phases: _, ...marked } = markOf(phase);
-  return { ...marked, ...phase.starts && { starts: true }, verbs: phase.verbs.map(verb => verb.name), ...phases && { phases: phases.map(declared) } };
+  return { ...marked, ...phase.starts && { starts: true }, verbs: phase.verbs.map(verb => verb.name), ...phase.notNow && { notNow: phase.notNow }, ...phases && { phases: phases.map(declared) } };
 }
 
 export const optionOf = <Value>(option: Option<Value>, chosen: Record<string, any>): Value =>

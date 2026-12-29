@@ -95,7 +95,9 @@ that silence ends it; when one speaks, those who hear it wake, and the quiet has
 `allDid(verb)` ends it once everyone did a verb, for a sign in the world, like ringing a bell.
 
 A jackling's tools are all the verbs of all the phases, given once as it wakes; one used where the
-phase that runs does not offer it is refused: "You cannot do that now." Jacklings are never told of
+phase that runs does not offer it is refused, and told what it can do: "You cannot do that now. What you
+can do: look, say, wait." Say why with the phase's `notNow`, in the words of the world, instead of the first
+sentence: `notNow: 'The market has closed.'`. Jacklings are never told of
 phases: when a tool is for, only the stage's own words say, as a phase's `opening`. Nor are they
 told why one ended, which is the record's: the time was up, a person ended it by hand. An opening
 says what happened in the world from what the stage knows, its facts.
@@ -115,7 +117,8 @@ A phase can be a trait, made with `trait.phase()`: called, it gives the phase it
 trait's name as its kind (or of the `kind` given, for a stage that has two of it), and the stage
 puts it among its phases where it runs. Many stages end with two of `@jacklings/social`:
 `epilogue`, where the jacklings talk about what happened until all are `quiet()` or its time is
-up, and `groupInterview`. Give either `everyone: true` to have the dead and those that left back
+up, and `groupInterview`. What they can do in the epilogue is the stage's choice, its `verbs`: without `walk` they stand
+still. Give either `everyone: true` to have the dead and those that left back
 for it; without, only those still in the world take part.
 
 A phase may have a **host**: a mind with no body, an AI of the stage's `ai` setting, that comes for
@@ -134,7 +137,7 @@ minutes: { usual: 15, least: 6 },
 settings: { interviewer: { type: 'ai', title: 'Interviewer', hint: '…' } },
 phases: (_chosen, minutes) => [
   { kind: 'play', most: minutes * 60 - 60 - 180, verbs: [look(), walk(), say(), wait()] },
-  epilogue({ verbs: [look(), say(), wait()], most: 60, everyone: true }),
+  epilogue({ verbs: [look(), walk(), say(), wait()], most: 60, everyone: true }),
   groupInterview({ host: 'interviewer', most: 180, everyone: true }),
 ],
 ```
@@ -195,7 +198,7 @@ What a body can do is a few numbers, and verbs read them instead of having numbe
 | Ability | Usual | What reads it |
 |---|---|---|
 | `sees` | 3 | How many steps it sees; from higher up, as much further. Its sight, and pointing at what is in sight. |
-| `hears` | 5 | How many steps away it hears somebody talk or walk. A whisper is heard at 0.4 of it, a shout at twice of it, and words get lost further away. |
+| `hears` | 5 | How many steps away it hears somebody talk, and somebody it does not see walk into that distance or out of it. A whisper is heard at 0.4 of it, a shout at twice of it, and words get lost further away. |
 | `reaches` | 2 | How many levels up and down from its feet it reaches: every verb done to a thing, and `put`. Sideways it is always the place beside it. |
 | `jumps` | 2 | How high and far: `jump`. |
 | `climbs` | 0 | How many levels it walks up in a step: `walk`. |

@@ -218,6 +218,8 @@ export interface ActAnswer { told: string; refused?: true; rests?: true }
 export interface Phase extends Omit<Marked, 'phases'> {
   /** The verbs it offers, by name. */
   verbs: readonly string[];
+  /** Why no other verb can be done now, as a jackling is told that tries one. */
+  notNow?: string;
   /** It runs only when the stage says so: as its line reaches it, or while the phase whose line it is runs. */
   starts?: true;
   phases?: Phase[];

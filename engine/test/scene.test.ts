@@ -284,7 +284,7 @@ test('a phase waits while one of its own line runs: the stage begins it, it offe
   const runs: Run[] = [];
   const nested: StageDefinition = {
     ...pond,
-    phases: () => [{ kind: 'play', most: 300, verbs: ['look', 'ring', 'wait'], phases: [{ kind: 'meeting', most: 60, verbs: ['hush'] }, { kind: 'vote', most: 30, verbs: ['look'] }] }],
+    phases: () => [{ kind: 'play', most: 300, verbs: ['look', 'ring', 'wait'], phases: [{ kind: 'meeting', most: 60, verbs: ['hush'] }, { kind: 'vote', most: 30, verbs: ['look'], notNow: 'They vote now.' }] }],
     create(chosen, host) {
       const made = unbriefed.create(chosen, host);
       return {
@@ -305,11 +305,11 @@ test('a phase waits while one of its own line runs: the stage begins it, it offe
   time.pass(100);
   await scene.act(1, 'ring', { seconds: 1 });
   time.pass(0);
-  assert.deepEqual([scene.phase(), scene.left(), await scene.act(1, 'ring', { seconds: 1 })], ['meeting', 60, 'You cannot do that now.']);
+  assert.deepEqual([scene.phase(), scene.left(), await scene.act(1, 'ring', { seconds: 1 })], ['meeting', 60, 'You cannot do that now. What you can do: hush.']);
   time.pass(10);
   await scene.act(1, 'hush', {});
   time.pass(0);
-  assert.equal(scene.phase(), 'vote');
+  assert.deepEqual([scene.phase(), await scene.act(1, 'ring', { seconds: 1 })], ['vote', 'They vote now. What you can do: look.'], 'in the phase\'s own words');
   time.pass(30);
   const phases = scene.lines.filter(line => line.type === 'change' && line.thing.what === STAGE.what).map(line => line.type === 'change' && line.now);
   assert.deepEqual(phases, [{ phase: 'play' }, { phase: 'meeting', why: 'The bell rang.' }, { phase: 'vote', why: 'Hushed.' }, { phase: 'play', left: 200, why: 'The pond froze over.' }]);
@@ -365,6 +365,7 @@ test('a tool says nothing of phases; used where its phase does not offer it, it 
   scene.stop();
   await scene.act(1, 'look', {});
   const from = scene.lines.length;
-  assert.equal(await scene.act(1, 'hop', { by: 1 }), 'You cannot do that now.');
-  assert.deepEqual(scene.lines.slice(from), [{ t: 0, type: 'act', who: 1, tool: 'hop', args: { by: 1 } }, { t: 0, type: 'told', who: 1, text: 'You cannot do that now.', refused: true, of: from }]);
+  const refused = 'You cannot do that now. What you can do: look, croak, wait.';
+  assert.equal(await scene.act(1, 'hop', { by: 1 }), refused);
+  assert.deepEqual(scene.lines.slice(from), [{ t: 0, type: 'act', who: 1, tool: 'hop', args: { by: 1 } }, { t: 0, type: 'told', who: 1, text: refused, refused: true, of: from }]);
 });
