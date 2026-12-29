@@ -31,8 +31,8 @@ const HOVER_GLOW = new THREE.Color('#5a4a20');
 /** Pixels between the parts of a split picture. */
 const SEAM = 3;
 
-/** One camera of a split picture, in its part of it, with the labels of what it is on. */
-interface Part { camera: CameraWork; labels: CSS2DRenderer; box: HTMLElement; rect: [x: number, y: number, wide: number, high: number] }
+/** One camera of a split picture, in its part of it, with the labels of what it is on. `on`: from black, 0, to all there, 1. */
+interface Part { camera: CameraWork; labels: CSS2DRenderer; box: HTMLElement; rect: [x: number, y: number, wide: number, high: number]; on: number }
 
 /** Where each part of a split picture is, as parts of the whole: two side by side; three as one tall on the left and two
  *  above each other on the right; four in two rows. */
@@ -246,10 +246,20 @@ export class Theatre {
       camera.film(this.filming);
       if (this.drawnBlocks) camera.fit(this.drawnBlocks.map(block => block.at));
       this.box.insertBefore(box, this.labels.domElement);
-      this.parts.push({ camera, labels: new CSS2DRenderer({ element: box }), box, rect: [0, 0, 1, 1] });
+      this.parts.push({ camera, labels: new CSS2DRenderer({ element: box }), box, rect: [0, 0, 1, 1], on: 1 });
     }
     shots.forEach((shot, i) => this.parts[i]?.camera.shoot(shot));
     if (wanted !== had) this.resize();
+  }
+
+  /** How far each part of a split picture is on, its labels with it. */
+  partsOn(on: readonly number[]): void {
+    for (const [i, part] of this.parts.entries()) {
+      if (part.on === on[i]) continue;
+      part.on = on[i]!;
+      part.box.style.setProperty('--on', String(part.on));
+      this.wake(2);
+    }
   }
 
   private cameras(): CameraWork[] {
@@ -508,7 +518,7 @@ export class Theatre {
     }
     this.renderer.clear();
     this.renderer.setScissorTest(true);
-    for (const part of parts) {
+    for (const part of parts.filter(one => one.on > 0)) {
       const [x, y, wide, high] = part.rect;
       this.renderer.setViewport(x, height - y - high, wide, high);
       this.renderer.setScissor(x, height - y - high, wide, high);

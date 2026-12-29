@@ -43,8 +43,10 @@ Lines of the script are pointed at by their numbers in square brackets. The shot
   camera instead of a cut. Best between two different jacklings: from one who speaks to the one who answers, a
   sudden turn of attention. Now and then only.
   "split": [{"on": 1, "view": "chase"}, {"on": 2, "with": 1}]: the screen cut into 2 to ${MOST_SPLIT} parts, each its own
-  camera ("on", "close", "with", "at", "view", "move" as above), all showing the same lines at once: two who talk,
+  camera ("on", "close", "with", "at", "view", "move" as above), all showing the same lines: two who talk,
   each in a part of its own; one who runs, and what it runs to. Each one's words show in the part that is on it.
+  The parts come on one after another in the order you give, the first at once, the last by the middle of the take; the rest is
+  black until then. So order them as they should be discovered, and give the take a second or so for each part.
   A split take has no camera of its own, and no "whip", "cover" or "intro". For a moment or two in a film, not more.
   "voice" (optional): a line of the record shown as words over the picture: a
   THINKS, WRITES, SAYS or ANSWERS line, of any time, with "part" the words of it to show (at most

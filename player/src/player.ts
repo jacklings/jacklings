@@ -25,7 +25,7 @@ import { Notes } from './notes.ts';
 import { Pace } from './pace.ts';
 import { Pinned, pinsAt } from './pinned.ts';
 import { Playback, type Going } from './playback.ts';
-import { NO_FILM, chapterAt, rate, screenOf, screening, shotAt, type Screening } from './screening.ts';
+import { NO_FILM, chapterAt, partsOn, rate, screenOf, screening, shotAt, type Screening } from './screening.ts';
 import { Sound, VOICES, type Voice } from './sound.ts';
 import type { Filming } from './stage/camera.ts';
 import { Theatre } from './stage/theatre.ts';
@@ -639,6 +639,7 @@ export class Player {
       if (angled.length > 1) this.theatre.split(angled);
       else this.theatre.shoot(angled[0]);
     });
+    this.theatre.partsOn(partsOn(filmings.length, take ? since : 0, lasts));
   }
 
   private drawLive(step: number): void {

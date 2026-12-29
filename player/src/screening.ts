@@ -53,6 +53,16 @@ export function shotAt(shown: Screening, seconds: number): { index: number; alon
   return { index, along: shot ? Math.min(1, Math.max(0, (seconds - shot.start) / Math.max(shot.end - shot.start, 0.001))) : 0 };
 }
 
+/** Seconds between two parts of a split take coming on, where the take is long enough for it, and a part's way from black. */
+const APART = { least: 0.4, most: 1.2 }, FROM_BLACK = 0.2;
+
+/** How far each part of a split take is on, `since` seconds into it: 0 is black, 1 all there. The first is there from the
+ *  start, the others come on one after another, over the first 40% of the take where that fits, and the last by its half. */
+export function partsOn(parts: number, since: number, lasts: number): number[] {
+  const waits = Math.max(parts - 1, 1), apart = Math.min(Math.max(lasts * 0.4 / waits, APART.least), APART.most, lasts / 2 / waits);
+  return Array.from({ length: parts }, (_, at) => (at ? Math.min(1, Math.max(0, (since - at * apart) / FROM_BLACK)) : 1));
+}
+
 export function screenOf(shown: Screening, lines: readonly Line[], step: number): number | undefined {
   const shot = shown.shots.find((one, at) => one.shot === 'take' && !shown.credits.has(at) && one.from <= step && step <= one.to);
   if (!shot) return undefined;

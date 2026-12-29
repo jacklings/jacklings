@@ -77,7 +77,7 @@ export interface Camera extends Framing {
   whip?: true;
 }
 
-/** Cameras a split take shows at once, at most. */
+/** Cameras of a split take, at most. */
 export const MOST_SPLIT = 4;
 
 export interface Card {
@@ -92,7 +92,7 @@ export interface Take extends Camera {
   shot: 'take';
   /** Lines of the record, on screen for `seconds`. */
   from: number; to: number; seconds: number;
-  /** Instead of its own camera, 2 to MOST_SPLIT at once, each in its part of the screen. */
+  /** Instead of its own camera, 2 to MOST_SPLIT, each in its part of the screen; the parts come on one after another, in their order. */
   split?: Framing[];
   voice?: Voice;
   /** The maker's words over it, one after another. */

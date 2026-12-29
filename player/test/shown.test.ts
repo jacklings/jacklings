@@ -7,7 +7,7 @@ import { STAGE, jackling, placeKey, type Line, type ThingState } from '@jackling
 import { billed, jacklingsIn, lastSeen, roleIconOf } from '../src/jacklings.ts';
 import { asidesOf, filmLayers, filmTitle, marksIn, marksOn, modelsOf, tablesOf, ticksOf, withFilmFirst } from '../src/layers.ts';
 import { namesShown } from '../src/names.ts';
-import { chapterAt, screenOf, screening, shotAt } from '../src/screening.ts';
+import { chapterAt, partsOn, screenOf, screening, shotAt } from '../src/screening.ts';
 import type { Present } from '../src/staged.ts';
 
 const look = { hat: 'none', glasses: 'none', head: 'round', body: 'round', colour: '#e8553a' } as unknown as Member['look'];
@@ -109,4 +109,17 @@ test('the legend shows the mask by the imposter, and nothing by an insider: thei
   const [imposter, insider] = members.map((member, at) => ({ ...member, role: at === 0 ? 'imposter' : 'insider' }) as Member);
   assert.deepEqual(roleIconOf(imposter!, roles), { title: 'Imposter', icon: 'venetian-mask' });
   assert.equal(roleIconOf(insider!, roles), undefined);
+});
+
+test('the parts of a split take come on one after another, and the last by its half', () => {
+  assert.deepEqual([0, 1.19, 1.3, 1.4, 2.9].map(since => partsOn(2, since, 3).map(on => Math.round(on * 10) / 10)), [[1, 0], [1, 0], [1, 0.5], [1, 1], [1, 1]]);
+  /** When each part begins to come on. */
+  const begins = (parts: number, lasts: number) => Array.from({ length: parts }, (_, at) => Array.from({ length: lasts * 100 }, (_, i) => i / 100).find(since => partsOn(parts, since, lasts)[at]! > 0));
+  assert.deepEqual([begins(3, 2), begins(3, 4), begins(4, 1.5), begins(2, 20)], [[0, 0.41, 0.81], [0, 0.81, 1.61], [0, 0.26, 0.51, 0.76], [0, 1.21]], '0.4 to 1.2 seconds apart, closer only in a take too short for that');
+});
+
+test('seeking into a split take shows what is due by then, whatever was shown before', () => {
+  const after = partsOn(3, 1, 3);
+  partsOn(3, 2.9, 3);
+  assert.deepEqual([after, partsOn(3, 1, 3), partsOn(3, 0, 3)], [[1, 1, 0], [1, 1, 0], [1, 0, 0]]);
 });
