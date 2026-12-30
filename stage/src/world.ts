@@ -648,11 +648,11 @@ export class World implements Stage {
     if (block && block !== piece) this.fire(block, 'entered', { entering: piece });
   }
 
-  /** A block off its place, still the same block: whatever takes it says where it went. */
+  /** A block off its place, still the same block, by the id the record has of it if it has one: whatever takes it says where it went. */
   private lift(piece: Piece): Piece {
     this.grid.remove(piece.at);
     piece.at = null as unknown as Place;
-    piece.id = this.writer.newId(BLOCK);
+    piece.id = piece.recorded.id as Id | undefined ?? this.writer.newId(BLOCK);
     this.loose.add(piece);
     this.writer.touch(piece);
     return piece;

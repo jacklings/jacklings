@@ -48,3 +48,36 @@ test('where a jackling stands is told once the world has settled: a block it sto
   const { act } = played(definition);
   assert.equal(await act(1, 'step'), 'You are on a floor block.');
 });
+
+test('a block put into a liquid that carries it on, into the next and then to dry land, stays one block to the record', async () => {
+  const put = trait.verb('put', 'Put.', () => ({ does: (stage, me) => (stage.drop(me.hand!, [1, 0, -1]), { told: 'You put it.' }) }));
+  const take = trait.verb('take', 'Take.', () => ({ does: (stage, me) => (stage.hold(me, stage.block([0, 1, 0])!), { told: 'You take it.' }) }));
+  const water = trait.thing('water', 'Water.', () => ({ what: BLOCK, liquid: true, on: { entered: (stage, { thing, entering }) => {
+    const [x] = thing.at!;
+    stage.drop(entering!, x === 1 ? [2, 0, -1] : [0, 1, 0]);
+    stage.place('water', [x, 0, -1]);
+  } } }));
+  const definition = defineStage({
+    title: 'Square', about: 'A test.', teaser: 'Who wins?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
+    roles: { jackling: { title: 'Jackling', least: 1, most: 1, brief: 'You are on a square.' } },
+    phases: () => [{ kind: 'play', most: 60, verbs: [put(), take()] }],
+    things: [water(), trait.thing('floor', 'The floor.', () => ({ what: BLOCK, fixed: true, falls: false }))(), trait.thing('stone', 'A stone.', () => ({ what: BLOCK }))()],
+    on: {
+      appears(stage) {
+        for (const cell of stage.square(5)) stage.place('floor', [...cell, -2]);
+        for (const cell of stage.square(5)) stage.place(cell[1] === 0 && cell[0] > 0 ? 'water' : 'floor', [...cell, -1]);
+        stage.jacklings[0]!.enter([0, 0]);
+        stage.hold(stage.jacklings[0]!, stage.place('stone', [0, 1, 0]));
+      },
+    },
+  });
+  const { act, ended, things } = played(definition);
+  const blocks = (kind: string) => [...things().values()].filter(thing => thing.kind === kind).map(thing => thing.at);
+  for (let time = 0; time < 2; time++) {
+    assert.equal(await act(1, 'put'), 'You put it.');
+    assert.equal(ended(), null);
+    assert.deepEqual(blocks('stone'), [[0, 1, 0]]);
+    assert.equal(blocks('water').length, 2);
+    await act(1, 'take');
+  }
+});
