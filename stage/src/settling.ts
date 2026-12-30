@@ -1,8 +1,8 @@
 // Everything comes to rest: blocks that nothing holds fall, items and bodies fall to what is
-// under them, liquids flow, what lacks what it needs then goes, and what falls out of the world is lost.
+// under them, liquids flow, then what each thing needs is asked, and what falls out of the world is lost.
 
 import { ITEM, SIDES, placeKey } from '@jacklings/record';
-import { floating, lacks, rest, restingPlace, clings } from './holding.ts';
+import { floating, rest, restingPlace, clings } from './holding.ts';
 import { falls, type Place } from './sdk.ts';
 import type { Piece, World } from './world.ts';
 
@@ -77,14 +77,6 @@ function flow(world: World): boolean {
   return flowed;
 }
 
-/** What lies where it lacks something it needs. */
-function wither(world: World): boolean {
-  const lying = [...[...world.grid.all()].map(([, block]) => block), ...world.growths.values(), ...[...world.loose].filter(piece => piece.what === ITEM && piece.at)];
-  const withers = lying.filter(piece => lacks(world, piece.at, piece));
-  for (const piece of withers) world.remove(piece);
-  return withers.length > 0;
-}
-
 export function settle(world: World): void {
   for (let round = 0, moved = true; moved && round < 100; round++) {
     moved = fall(world);
@@ -103,6 +95,6 @@ export function settle(world: World): void {
       else world.die(body, 'lost', LOST);
     }
     moved = flow(world) || moved;
-    moved = wither(world) || moved;
+    moved = world.needing.settle() || moved;
   }
 }

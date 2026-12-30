@@ -7,10 +7,15 @@ import type { Cell, Thing, Place } from './sdk.ts';
 /** What the grid holds: any block thing. */
 export interface Filling { kind: string; def: Thing }
 
+/** Whether a cell so far off is in a round of this radius. */
+export const inDisc = (dx: number, dy: number, radius: number): boolean => dx * dx + dy * dy <= radius * radius + radius;
+
 export class Grid<Block extends Filling = Filling> {
   private readonly blocks = new Map<string, Block>();
   private readonly columns = new Map<string, Map<number, Block>>();
   private readonly liquids = new Map<string, Place>();
+  /** Where a block came or went since whoever reads them took them away. */
+  readonly changes: Place[] = [];
 
   get(at: Place): Block | undefined {
     return this.blocks.get(placeKey(at));
@@ -34,6 +39,7 @@ export class Grid<Block extends Filling = Filling> {
   set(at: Place, block: Block): void {
     const [x, y, z] = at, key = placeKey([x, y, z]);
     this.blocks.set(key, block);
+    this.changes.push([x, y, z]);
     let column = this.columns.get(cellKey([x, y]));
     if (!column) this.columns.set(cellKey([x, y]), column = new Map());
     column.set(z, block);
@@ -45,6 +51,7 @@ export class Grid<Block extends Filling = Filling> {
     const key = placeKey([x, y, z]), block = this.blocks.get(key);
     if (!block) return undefined;
     this.blocks.delete(key);
+    this.changes.push([x, y, z]);
     this.liquids.delete(key);
     const column = this.columns.get(cellKey([x, y]))!;
     column.delete(z);

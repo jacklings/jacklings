@@ -162,8 +162,8 @@ A thing is a trait of the kind thing, made with `trait.thing(name, about, define
 jacklings call it (`called`), how it behaves
 (`fixed`, `falls`, `liquid` …), how it looks, and its events (`on`).
 
-Things happen by **events**. A thing's events are `appears`, `changes`, `leaves`, `entered`, for a
-jackling `settles` too, after every moment, and one for every verb done to it, by the verb's name. A bell that calls a meeting:
+Things happen by **events**. A thing's events are `appears`, `changes`, `leaves`, `entered`, of one that
+`needs` something `lacks` and `regains`, for a jackling `settles` too, after every moment, and one for every verb done to it, by the verb's name. A bell that calls a meeting:
 
 ```ts
 const belfry = trait.thing('bell', 'The bell: rung, it calls a meeting.', () => ({
@@ -200,7 +200,7 @@ grows on it.
 
 ```ts
 const barley = trait.thing('barley', 'High barley.', () => ({
-  what: GROWTH, called: 'barley', covers: true, needs: { below: 'fertile' }, look: { shape: barleyShape() },
+  what: GROWTH, called: 'barley', covers: true, needs: { fertile: 'below' }, look: { shape: barleyShape() },
 }));
 // …
 stage.place('soil', [3, 4, -1]);
@@ -212,12 +212,23 @@ of `@jacklings/orientation` tell that only to who stands in it or one step besid
 too; from further off they tell the growth alone, and nothing of what is put in or taken out. Who stands
 there is seen by all.
 
-What a block, an item or a growth `needs` around it, it says by direction and property, never by the name
-of another thing: `below`, `above` or `beside` it, something `fertile`, `liquid`, `fixed`, `soft` or
-`sticky`. So wheat grows on the `soil` of `@jacklings/nature` and on any block of yours that says
-`fertile: true`. Placed without what it needs, a thing is an error ("barley at (3, 4) needs something
-fertile below."), so build from below; whether it could be there, `stage.stays('barley', [3, 4, 0])` says.
-When what it needs goes later, the thing goes too.
+What a block, an item or a growth `needs` around it, it says by a property and where, never by the name
+of another thing: something `fertile`, `liquid`, `fixed`, `soft` or `sticky`, right `'below'`, `'above'` or
+`'beside'` it, or within so many steps, at any height: `needs: { liquid: { within: 3 } }`. So wheat grows
+on the `soil` of `@jacklings/nature` and on any block of yours that says `fertile: true`. Placed without
+what it needs, a thing is an error ("barley at (3, 4) needs something fertile below."), so build from
+below; whether it could be there, `stage.stays('barley', [3, 4, 0])` says. When what it needs goes later,
+the thing goes too.
+
+A thing may say otherwise by its event `lacks`: then it stays without, from the start too, and the event
+says what comes of it; `regains` is when it has all it needs again.
+
+```ts
+const lily = trait.thing('lily', 'A lily that hangs its head far from water.', () => ({
+  what: GROWTH, called: 'lily', needs: { fertile: 'below', liquid: { within: 3 } }, look: { shape: lilyShape() },
+  on: { lacks: (_stage, { thing }) => thing.set({ limp: true }), regains: (_stage, { thing }) => thing.set({ limp: null }) },
+}));
+```
 
 The stage itself is a thing too: its `on.appears` builds the world (`stage.place('grass', [x, y, z])`,
 `jackling.enter([0, 0])`). What the stage can do (`stage.place`, `stage.tell`, `stage.effect`,

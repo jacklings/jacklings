@@ -107,7 +107,7 @@ export type Event<Of extends Handle = Handle> = { event(stage: Stage, happened: 
 /** A verb done to it: what comes of it. */
 export type Deed<Of extends Handle = Handle> = { deed(stage: Stage, happened: Happened<Of>): ActAnswer }['deed'];
 
-/** `appears`: placed, dropped, put, a jackling entering; of the stage, its world is built. `changes`: a fact was set. `leaves`: it is gone, or a jackling died or left. `entered`: a thing, a body or a block came into its place. `settles`: of the stage and of who is in the world, the world came to rest after an act or a timer. `fell`: of the stage, blocks or items fell a level or more, however they came to, and lie now; one that was moved on from where it fell is not among them. Else one per verb done to it or moving it; as a text, the verb cannot be done to it, and that is the answer; `true`: it is done to it as usual. */
+/** `appears`: placed, dropped, put, a jackling entering; of the stage, its world is built. `changes`: a fact was set. `leaves`: it is gone, or a jackling died or left. `entered`: a thing, a body or a block came into its place. `settles`: of the stage and of who is in the world, the world came to rest after an act or a timer. `fell`: of the stage, blocks or items fell a level or more, however they came to, and lie now; one that was moved on from where it fell is not among them. `lacks`: it is without something it `needs`, from the start or from now on; with this event it can be so, and stays. `regains`: it has all it needs again. Else one per verb done to it or moving it; as a text, the verb cannot be done to it, and that is the answer; `true`: it is done to it as usual. */
 export interface Events<Of extends Handle = Handle> {
   appears?: Event<Of>;
   changes?: Event<Of>;
@@ -115,13 +115,15 @@ export interface Events<Of extends Handle = Handle> {
   entered?: Event<Of>;
   settles?: Event<Of>;
   fell?: Event<Of>;
+  lacks?: Event<Of>;
+  regains?: Event<Of>;
   [verb: string]: Event<Of> | Deed<Of> | string | true | undefined;
 }
 
 /** A look as a stage writes it: the shapes it wears are shape traits. */
 export type LookOf<L extends Look> = Omit<L, 'shape' | 'states'> & { shape?: ShapeTrait; states?: (Omit<State, 'shape'> & { shape?: ShapeTrait })[] };
 
-/** Where what a thing needs may be, as steps from its place: at one of them is enough. */
+/** The directions a need can name, as steps from the thing: at one of them is enough. */
 export const DIRECTIONS = {
   below: [[0, 0, -1]],
   above: [[0, 0, 1]],
@@ -131,6 +133,8 @@ export type Direction = keyof typeof DIRECTIONS;
 
 /** What a thing can need another to be. */
 export type Property = 'fertile' | 'liquid' | 'fixed' | 'soft' | 'sticky';
+/** Where a thing needs it: right beside it in a direction, or in a cell at most so many steps off, at any height. */
+export type Where = Direction | { readonly within: number };
 
 /** Every thing is written the same way: words for the AI, rules, its look and its events. */
 export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
@@ -147,8 +151,8 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   soft?: true;
   /** Crops and the like grow on it. */
   fertile?: true;
-  /** What it needs to be where it is: in a direction, a block or a growth that is so, as `{ below: 'fertile' }`. Placed without it, that is an error; when it goes, the thing goes too. */
-  needs?: { readonly [Where in Direction]?: Property };
+  /** What it needs around it, a block or a growth that is so, and where: `{ fertile: 'below' }`, `{ liquid: { within: 3 } }`. Without all of it, it cannot be placed, and goes when some of it goes; with an event `lacks` that event says what happens instead. */
+  needs?: { readonly [Name in Property]?: Where };
   /** Of a growth: it covers what lies in it, as high wheat does. A jackling sees that only from one step away, from further off the growth alone; who stands there is seen. */
   covers?: true;
   /** It holds the blocks beside it, and hangs on them. */
@@ -298,7 +302,7 @@ export interface Stage extends Timers {
   hold(body: Body, thing: Handle | string, route?: Route): Handle;
   /** Let go at a free place, from wherever it is: where it came to rest, its fall added to the route; null when it is lost out of the world. */
   drop(thing: Handle, spot: Spot, route?: Route): Place | null;
-  /** Let go or placed there, it stays: it does not fall, and has what it needs. */
+  /** Let go or placed there, it stays: it neither falls nor goes for what it lacks. */
   stays(thing: Handle | string, at: Place): boolean;
   /** Everyone alive in the world: jacklings, creatures, and a host that stands in it (see HostOf). */
   bodies(): Body[];

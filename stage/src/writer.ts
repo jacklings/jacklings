@@ -128,10 +128,10 @@ export class Writer {
   /** What there is before anything happens. From then on, lines are written. */
   scenery(): Scenery {
     this.flush();
-    const blocks: ThingState[] = [], things: ThingState[] = [];
+    const blocks: ThingState[] = [], things: ThingState[] = [], growths = [...this.world.growths.all()].map(([, piece]) => piece);
     for (const [, piece] of this.world.grid.all()) blocks.push(this.stateOf(piece));
-    for (const piece of [this.world.stagePiece, ...this.world.loose, ...this.world.growths.values()]) if (piece !== this.world.stagePiece || Object.keys(piece.facts).length) things.push(this.stateOf(piece));
-    for (const piece of [...[...this.world.grid.all()].map(([, piece]) => piece), ...this.world.loose, ...this.world.growths.values(), this.world.stagePiece]) {
+    for (const piece of [this.world.stagePiece, ...this.world.loose, ...growths]) if (piece !== this.world.stagePiece || Object.keys(piece.facts).length) things.push(this.stateOf(piece));
+    for (const piece of [...[...this.world.grid.all()].map(([, piece]) => piece), ...this.world.loose, ...growths, this.world.stagePiece]) {
       piece.entered = true;
       piece.recorded = this.stateOf(piece);
     }

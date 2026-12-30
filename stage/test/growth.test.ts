@@ -2,23 +2,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { played } from '@jacklings/engine/test';
-import { BLOCK, GROWTH, ITEM, defineStage, trait, type Stage, type Verb } from '../src/index.ts';
+import { BLOCK, GROWTH, ITEM, defineStage, trait, type Event, type Stage, type ThingTrait, type Verb } from '../src/index.ts';
 
 const PARAMS = { settings: {}, cast: [{ role: 'jackling', model: '', prompt: '', count: 1 }], saving: 'medium', minutes: 10 } as const;
 
 /** Fertile ground but for (1, 0), its one jackling at (0, 0), and what `builds` puts there. */
-const square = (builds: (stage: Stage) => void, verbs: Verb[] = []) => played(defineStage({
+const square = (builds: (stage: Stage) => void, verbs: Verb[] = [], things: ThingTrait[] = []) => played(defineStage({
   title: 'Square', about: 'A test.', teaser: 'What grows?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
   roles: { jackling: { title: 'Jackling', least: 1, most: 1, brief: 'You are on a square.' } },
   phases: () => [{ kind: 'play', verbs }],
   things: [
+    ...things,
     trait.thing('soil', 'Soil.', () => ({ what: BLOCK, called: 'soil', falls: false, fertile: true }))(),
     trait.thing('rock', 'Rock.', () => ({ what: BLOCK, called: 'rock', falls: false }))(),
     trait.thing('stone', 'A stone.', () => ({ what: BLOCK, called: 'stone' }))(),
     trait.thing('grass', 'Grass, that needs nothing but ground.', () => ({ what: GROWTH, called: 'grass' }))(),
-    trait.thing('crop', 'A crop.', () => ({ what: GROWTH, called: 'crop', needs: { below: 'fertile' }, on: { entered: (_stage, { thing }) => thing.set({ trodden: true }) } }))(),
-    trait.thing('ivy', 'Ivy, that needs soil beside it.', () => ({ what: BLOCK, called: 'ivy', falls: false, needs: { beside: 'fertile' } }))(),
-    trait.thing('bulb', 'A bulb.', () => ({ what: ITEM, called: 'bulb', needs: { below: 'fertile' } }))(),
+    trait.thing('crop', 'A crop.', () => ({ what: GROWTH, called: 'crop', needs: { fertile: 'below' }, on: { entered: (_stage, { thing }) => thing.set({ trodden: true }) } }))(),
+    trait.thing('ivy', 'Ivy, that needs soil beside it.', () => ({ what: BLOCK, called: 'ivy', falls: false, needs: { fertile: 'beside' } }))(),
+    trait.thing('bulb', 'A bulb.', () => ({ what: ITEM, called: 'bulb', needs: { fertile: 'below' } }))(),
   ],
   on: {
     appears(stage) {
@@ -71,4 +72,30 @@ test('when what a thing needs goes, or is so no more, the thing goes too; a bloc
   assert.deepEqual(kinds(scene), ['grass', 'ivy']);
   await scene.act(1, 'clear');
   assert.deepEqual(kinds(scene), ['grass']);
+});
+
+test('a need may be met within a range, at any height; what lacks it and says so stays, and hears once that it lacks it and once that it has it again', async () => {
+  const told: string[] = [], tells = (what: string): Event => (_stage, { thing }) => void told.push(`${what} ${thing.at}`);
+  const scene = square(stage => {
+    stage.place('rock', [1, 0, -2]);
+    stage.place('pool', [1, 0, -1]);
+    assert.throws(() => stage.place('reed', [-1, 2, 0]), /reed at \(-1, 2\) needs something liquid within 2 steps\./);
+    stage.place('reed', [0, 2, 0]);
+    for (const cell of [[0, 1, 0], [-1, 2, 0]] as const) stage.place('moss', cell);
+  }, [
+    verb('far', stage => { stage.place('stone', [-2, -2, 0]); stage.place('stone', [1, 1, 0]); }),
+    verb('dry', stage => stage.place('rock', [1, 0, -1])),
+    verb('wet', stage => stage.place('pool', [1, 0, -1])),
+  ], [
+    trait.thing('pool', 'A pool.', () => ({ what: BLOCK, liquid: true }))(),
+    trait.thing('reed', 'A reed, that goes without water.', () => ({ what: GROWTH, needs: { liquid: { within: 2 } } }))(),
+    trait.thing('moss', 'Moss, that waits for water.', () => ({ what: GROWTH, needs: { liquid: { within: 2 } }, on: { lacks: tells('lacks'), regains: tells('regains') } }))(),
+  ]);
+  assert.deepEqual(told.splice(0), ['lacks -1,2,0'], 'from the start');
+  await scene.act(1, 'far');
+  assert.deepEqual(told, []);
+  await scene.act(1, 'dry');
+  assert.deepEqual([told.splice(0), kinds(scene)], [['lacks 0,1,0'], ['moss', 'moss', 'stone', 'stone']]);
+  await scene.act(1, 'wet');
+  assert.deepEqual(told.splice(0), ['regains 0,1,0']);
 });

@@ -3,15 +3,16 @@
 // lines of the record; its timing runs what the rules set to happen later.
 
 import type { ActAnswer, Host, Jackling as Hosted, Placed, Run, Scenery, Telling, Written } from '@jacklings/host';
-import { BLOCK, CREATURE, GROWTH, HOST, ITEM, JACKLING, MARK, STAGE, WAYS, STRUCTURE, hasBody, isDead, isMind, phasePlace, placeKey, type Id, type Position, type Ref, type Status } from '@jacklings/record';
+import { BLOCK, CREATURE, GROWTH, HOST, ITEM, JACKLING, MARK, STAGE, WAYS, STRUCTURE, hasBody, isDead, isMind, phasePlace, type Id, type Position, type Ref, type Status } from '@jacklings/record';
 import { locatedOf, optionOf, type Built, type HostOf, type PhaseOf } from './define.ts';
 import { pointed } from './aim.ts';
-import { Grid } from './grid.ts';
-import { comesToRest, lacks, rest, stays, wayTo } from './holding.ts';
+import { Grid, inDisc } from './grid.ts';
+import { comesToRest, rest, stays, wayTo } from './holding.ts';
 import { ABILITIES, abilitiesOf, checkedAbility, isAbility, type Abilities, type Ability, type Able } from './abilities.ts';
 import { withArticle, type Body, type Cell, type Facts, type Handle, type Happened, type Jackling, type Thing, type Names as NamesOf, type Option,
          type Acted, type Place, type Pointed, type Pointing, type Route, type Spot, type Stage, type Step, type Timers } from './sdk.ts';
 import { Names } from './names.ts';
+import { Needing, barred } from './needs.ts';
 import { placesOf, type Places } from './places.ts';
 import { settle } from './settling.ts';
 import { Timing, type PhaseTimer } from './timers.ts';
@@ -19,8 +20,6 @@ import { Writer } from './writer.ts';
 import type { Later } from './tools.ts';
 
 const TALL = 2;
-
-export const inDisc = (dx: number, dy: number, radius: number): boolean => dx * dx + dy * dy <= radius * radius + radius;
 
 /** A phase's `ends` or `starts`. */
 type Rule = (stage: Stage) => string | undefined | void;
@@ -180,8 +179,8 @@ export class World implements Stage {
   readonly stagePiece: Piece;
   /** Items, creatures, marks, hosts with a place, and blocks out of the grid. */
   readonly loose = new Set<Piece>();
-  /** What grows, by its place. */
-  readonly growths = new Map<string, Piece>();
+  readonly growths = new Grid<Piece>();
+  readonly needing = new Needing(this);
   /** Every jackling of the scene, in the world or not: those its actors make, then their copies. */
   private readonly row: Piece[] = [];
   /** Who was placed while the world was built: they enter as the first phase begins. */
@@ -267,6 +266,7 @@ export class World implements Stage {
   /** Its handle is gone, and its timers stop. */
   stops(piece: Piece): void {
     piece.gone = true;
+    this.needing.drop(piece);
     for (const cancel of piece.cancels) cancel();
     piece.cancels.clear();
   }
@@ -563,7 +563,7 @@ export class World implements Stage {
   }
 
   growth(at: Place): Piece | undefined {
-    return this.growths.get(placeKey(at));
+    return this.growths.get(at);
   }
 
   surface(at: Place): Piece | undefined {
@@ -585,8 +585,9 @@ export class World implements Stage {
     const own = this.enabled(piece, facts);
     for (const [name, value] of Object.entries(own)) checkedFact(name, value);
     piece.facts = Object.fromEntries(Object.entries({ ...was?.facts, ...own }).filter(([, value]) => value !== undefined && value !== null));
-    const lies = what === ITEM ? rest(this, at) : at, lacking = lies && lacks(this, lies, piece);
+    const lies = what === ITEM ? rest(this, at) : at, lacking = lies && barred(this, lies, piece);
     if (lacking) throw new Error(`${thing} at (${at[0]}, ${at[1]}) needs ${lacking}.`);
+    this.needing.add(piece);
     if (was) {
       this.becomes(was, piece);
       this.fire(piece, 'appears');
@@ -600,7 +601,7 @@ export class World implements Stage {
       if (grew) this.removed(grew);
       piece.id = this.writer.newId(GROWTH);
       piece.at = at;
-      this.growths.set(placeKey(at), piece);
+      this.growths.set(at, piece);
     } else if (what === CREATURE) {
       piece.id = this.writer.newId(CREATURE);
       piece.at = this.freeNear([at[0], at[1]], piece.tall);
@@ -635,7 +636,7 @@ export class World implements Stage {
   private removed(piece: Piece): void {
     if (piece.gone) return;
     if (piece.what === BLOCK && piece.at && this.grid.get(piece.at) === piece) this.grid.remove(piece.at);
-    if (piece.what === GROWTH) this.growths.delete(placeKey(piece.at));
+    if (piece.what === GROWTH) this.growths.remove(piece.at);
     this.unhold(piece);
     this.loose.delete(piece);
     if (piece.hand) this.removed(piece.hand);
@@ -819,6 +820,7 @@ export class World implements Stage {
     if (typeof thing === 'string') {
       const { what, thing: def } = this.thingNamed(thing);
       piece = new Piece(this, what, thing, def, null, this.writer.newId(what));
+      this.needing.add(piece);
     } else piece = thing as Piece;
     if (piece.what === CREATURE || piece.what === GROWTH) throw new Error(`A ${piece.what} is not held.`);
     if (mine.hand === piece) return piece;
