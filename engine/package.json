@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/engine",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Runs a Jacklings scene: wakes the minds, serves their tools, keeps the record, and runs built stages and lenses in the sandbox.",
   "license": "FSL-1.1-MIT",
   "homepage": "https://jacklings.ai",
@@ -26,15 +26,15 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/host": "^0.2.2",
-    "@jacklings/looks": "^0.2.2",
-    "@jacklings/record": "^0.2.2",
-    "@jacklings/scene": "^0.2.2",
-    "@jacklings/stage": "^0.2.2",
+    "@jacklings/host": "^0.3.0",
+    "@jacklings/looks": "^0.3.0",
+    "@jacklings/record": "^0.3.0",
+    "@jacklings/scene": "^0.3.0",
+    "@jacklings/stage": "^0.3.0",
     "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
     "quickjs-emscripten-core": "^0.32.0"
   },
   "devDependencies": {
-    "@jacklings/pack": "^0.2.2"
+    "@jacklings/pack": "^0.3.0"
   }
 }

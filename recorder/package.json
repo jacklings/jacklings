@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/recorder",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Records Jacklings scenes on your computer: the home folder, the CLI and the local API.",
   "license": "FSL-1.1-MIT",
   "homepage": "https://jacklings.ai",
@@ -28,15 +28,15 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/create": "^0.2.2",
-    "@jacklings/engine": "^0.2.2",
-    "@jacklings/host": "^0.2.2",
-    "@jacklings/lens": "^0.2.2",
-    "@jacklings/looks": "^0.2.2",
-    "@jacklings/pack": "^0.2.2",
-    "@jacklings/player": "^0.2.2",
-    "@jacklings/record": "^0.2.2",
-    "@jacklings/scene": "^0.2.2",
+    "@jacklings/create": "^0.3.0",
+    "@jacklings/engine": "^0.3.0",
+    "@jacklings/host": "^0.3.0",
+    "@jacklings/lens": "^0.3.0",
+    "@jacklings/looks": "^0.3.0",
+    "@jacklings/pack": "^0.3.0",
+    "@jacklings/player": "^0.3.0",
+    "@jacklings/record": "^0.3.0",
+    "@jacklings/scene": "^0.3.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

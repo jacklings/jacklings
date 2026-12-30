@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/pack",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Packs Jacklings stages, lenses and JackPacks into their files, and publishes them on the platform.",
   "license": "FSL-1.1-MIT",
   "homepage": "https://jacklings.ai",
@@ -22,13 +22,13 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/create": "^0.2.2",
-    "@jacklings/engine": "^0.2.2",
-    "@jacklings/host": "^0.2.2",
-    "@jacklings/lens": "^0.2.2",
-    "@jacklings/looks": "^0.2.2",
-    "@jacklings/scene": "^0.2.2",
-    "@jacklings/stage": "^0.2.2",
+    "@jacklings/create": "^0.3.0",
+    "@jacklings/engine": "^0.3.0",
+    "@jacklings/host": "^0.3.0",
+    "@jacklings/lens": "^0.3.0",
+    "@jacklings/looks": "^0.3.0",
+    "@jacklings/scene": "^0.3.0",
+    "@jacklings/stage": "^0.3.0",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
