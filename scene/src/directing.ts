@@ -5,7 +5,7 @@
 
 import type { Looks } from '@jacklings/looks';
 import type { Line } from '@jacklings/record';
-import { CAMERA_MOVES, LAPSE, MOST_IN_FILM, MOST_SECONDS, MOST_SOLO, MOST_PARTS, MOST_SPLIT, MOST_WORDS, READS, VIEWS, WORD_EFFECTS, WORD_ROLES, filmed, readingSeconds, reel, voiced, wordsShown,
+import { CAMERA_MOVES, LAPSE, MOST_IN_FILM, MOST_SECONDS, MOST_SOLO, MOST_PARTS, MOST_SPLIT, MOST_WORDS, READS, STAYS, VIEWS, WORD_EFFECTS, WORD_ROLES, filmed, readingSeconds, reel, voiced, wordsShown,
          type Film, type Framing, type LeftOut, type Shot, type WordRole } from './film.ts';
 import { MOST_GIST, layerChecked } from './layer.ts';
 import { aloud, readIn, spoken } from './spoken.ts';
@@ -84,9 +84,9 @@ line says: nothing added, no judgement.`;
 
 /** Seconds it takes to read what is said aloud from one line to another. */
 function said({ record: lines, looks }: Footage, from: number, to: number, but?: number): number {
-  let words = 0;
-  for (let number = from; number <= to; number++) if (number !== but) words += count(aloud(lines[number], looks)?.text);
-  return words && 1 + words / READS;
+  let seconds = 0;
+  for (let number = from; number <= to; number++) if (number !== but) seconds += Math.min(STAYS.most - 1, count(aloud(lines[number], looks)?.text) / READS);
+  return seconds && 1 + seconds;
 }
 
 /** What became of a director's answer. Of the check: see `LeftOut`. 'seconds': the take runs for `got`, not for `wanted`. */

@@ -3,7 +3,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { CAMERA_MOVES, READS, SHOTS, VIEWS, directed, filmSaid, gistable, objections } from '../src/index.ts';
+import { CAMERA_MOVES, READS, SHOTS, STAYS, VIEWS, directed, filmSaid, gistable, objections } from '../src/index.ts';
 import { lines, looks } from './scene.ts';
 
 const scene = { record: lines, looks };
@@ -25,6 +25,12 @@ test('a director\'s answer is mended where it is only careless: a take lasts as 
   assert.match(said[0]!, new RegExp(`Shot 0: you gave it 0.5 seconds, it will play 3\\.3\\. A take lasts as long as its words take to read at ${READS} words a second`));
   assert.match(said[1]!, /^Shot 1: you gave it 6 seconds, it will play 4: a take cannot run slower than 1\/5 of the speed it happened at\./);
   assert.match(said[2]!, /^Shot 2 is left out/);
+});
+
+test('a take lasts no longer for a long line said aloud than its words stay on the picture', () => {
+  const long = lines.map((line, number) => (number === 5 && line.type === 'act' ? { ...line, args: { text: 'word '.repeat(1000) } } : line));
+  const { film } = directed({ shots: [{ shot: 'take', from: 2, to: 5, seconds: 2 }] }, { record: long, looks });
+  assert.equal(film.shots[0]!.shot === 'take' && film.shots[0]!.seconds, STAYS.most);
 });
 
 test('a line long enough gets a gist; a film is said shot by shot as it plays, with the lines it shows; a director is told every view by the words the check knows', () => {

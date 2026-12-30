@@ -14,7 +14,10 @@ export const POSITION = '{a position}';
 
 export const WHERE = { type: 'text', about: `a position like ${POSITION}, or "here", or "hand", or a name you gave something` } as const;
 
-export const HEIGHT = { type: 'number', whole: true, optional: true, about: 'left out: what is in front of you there, or on top. Else how high it is: a block is as high as one stands on it, a thing as high as it lies' } as const;
+/** What it reaches sideways, as whoever points is told. */
+export const REACH = 'you reach where you stand and one step north, east, south or west of it';
+
+export const HEIGHT = { type: 'number', whole: true, optional: true, about: 'left out: what is in front of you there, or on top. Else how high it is: a block is as high as one stands on it, a thing as high as it lies. You reach a thing from {reaches} below your feet to {reaches} above them, a block from {reaches - 1} below to {reaches + 2} above' } as const;
 
 export const whatOf = (on: string[]) => ({ type: 'text', about: `what it is, in a word or two, as you see it: ${[...on.map(called => `"${called}"`), 'or a name you gave it'].join(', ')}` }) as const;
 
@@ -46,9 +49,10 @@ export function facing(world: World, me: Piece, [x, y]: Cell): Place {
   return [x, y, levelsTo(world, me, [x, y, z]) > me.reaches ? me.at[2] + me.tall : z];
 }
 
+/** A block is where it begins, and as high as one stands on it. */
 function outOfReach(world: World, me: Piece, at: Place, block = false): string | null {
-  const above = levelsTo(world, me, at), feet = me.at[2], up = me.reaches + (block ? 1 : 0);
-  if (above < -me.reaches || above > up) return `The stack there is ${at[2]} high. That is out of your reach: standing ${feet} high, you reach from ${feet - me.reaches} to ${feet + up}.`;
+  const above = levelsTo(world, me, at), feet = me.at[2], up = me.reaches + (block ? 1 : 0), top = block ? 1 : 0;
+  if (above < -me.reaches || above > up) return `The stack there is ${at[2] + top} high. That is out of your reach: standing ${feet} high, you reach from ${feet - me.reaches + top} to ${feet + up + top}.`;
   return null;
 }
 
@@ -75,7 +79,7 @@ function aim(world: World, me: Piece, said: string, within: NonNullable<Pointing
   if (within === 'anywhere') return target;
   const dx = Math.abs(target.cell[0] - me.cell[0]), dy = Math.abs(target.cell[1] - me.cell[1]);
   if (within === 'reach' ? dx + dy > 1 : !world.sees(me, target.cell))
-    return within === 'sight' ? 'That is out of your sight.' : `${world.said(me, target.cell)} is out of your reach: you reach where you stand and one step north, south, east or west of it. ${world.where(me)}`;
+    return within === 'sight' ? 'That is out of your sight.' : `${world.said(me, target.cell)} is out of your reach: ${REACH}. ${world.where(me)}`;
   return target;
 }
 

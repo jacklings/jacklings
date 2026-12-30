@@ -6,7 +6,7 @@ export { ID, MAKER, asId, nameOf, slug } from './ids.ts';
 export { count, cut, plain, words } from './text.ts';
 export { aloud, jacklingOf, readIn, spoken, type Spoken } from './spoken.ts';
 export { beforeLoops, loops, type Loop, type Mark } from './marks.ts';
-export { CAMERA_MOVES, MOST_PARTS, MOST_SPLIT, MOST_WORDS, WORD_EFFECTS, WORD_ROLES, readingSeconds, wordsShown, wordsTimed, MOST_CREDITED, MOST_SOLO, LAPSE, MOST_IN_FILM, MOST_SECONDS, MOST_SHOTS, MOST_TITLE, READS, VIEWS, filmChapters, filmed, fromItself, introductions, posterTake, reel, voiced,
+export { CAMERA_MOVES, MOST_PARTS, MOST_SPLIT, MOST_WORDS, WORD_EFFECTS, WORD_ROLES, readingSeconds, wordsShown, wordsTimed, MOST_CREDITED, MOST_SOLO, LAPSE, MOST_IN_FILM, MOST_SECONDS, MOST_SHOTS, MOST_TITLE, READS, STAYS, VIEWS, filmChapters, filmed, fromItself, introductions, posterTake, reel, voiced,
          type Camera, type Framing, type OnScreen, type WordEffect, type WordRole, type CameraMove, type CameraView, type Card, type Credit, type Crew, type Film, type LeftOut, type Shot, type Take, type Timed, type Voice } from './film.ts';
 export { CREDITED, GISTS, SHOTS, clockSaid, directed, filmSaid, gistable, gisted, objections, type FilmChange, type Footage } from './directing.ts';
 export { MOST_FOCUS, MOST_GIST, MOST_TEASER, REVIEW, REVIEWS, SHOWN, byMade, chaptersOf, lensRunOf, filmLayers, filmOf, gistsOf, isShown, layered, marksOf, named, layerChecked, modelsOf, ofRecord, onReview, reviewed, sceneTitle, teaser, ownWords, wordsOf,

@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ANSWER, type Line } from '@jacklings/record';
 import { NO_LOOKS, type Looks } from '@jacklings/looks';
-import type { Timed } from '@jacklings/scene';
+import { STAYS, type Timed } from '@jacklings/scene';
 import { Playback } from '../src/playback.ts';
 import { cloud, edgeTowards, outline, placed, type Box } from '../src/stage/placing.ts';
-import { STAYS, TYPE, lineWidth, opacityOf, saidAt, scrolled, staysFor, typeSize, wordsIn } from '../src/words.ts';
+import { TYPE, lineWidth, opacityOf, saidAt, scrolled, staysFor, typeSize, wordsIn } from '../src/words.ts';
 
 const looks: Looks = { ...NO_LOOKS, acts: { say: { words: 'text' }, shout: { words: 'text', loudness: 'shout' }, hint: { words: 'word' }, [ANSWER]: { words: 'text' }, walk: {} } };
 const LONG = 'The hints all fit the word and still one of them was made up. '.repeat(8).trim();

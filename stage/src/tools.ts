@@ -3,7 +3,7 @@
 
 import type { ActAnswer, Arg, Args, Tool } from '@jacklings/host';
 import { JACKLING } from '@jacklings/record';
-import { HEIGHT, POSITION, WHERE, whatOf } from './aim.ts';
+import { HEIGHT, POSITION, REACH, WHERE, whatOf } from './aim.ts';
 import type { Built } from './define.ts';
 import { isBody, withArticle, type Jackling, type Thing, type Verb, type VerbArgs } from './sdk.ts';
 import type { Places } from './places.ts';
@@ -60,7 +60,7 @@ function doneTo(verb: Verb, world: World, me: Piece, args: { what?: string; wher
 
 /** What and where it is done to, which may be left out if it can be done alone. */
 function pointing({ alone }: Verb, what: Arg): Args {
-  const args = { what, where: WHERE };
+  const args = { what, where: { ...WHERE, about: `${WHERE.about}: ${REACH}` } };
   return alone ? Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, { ...arg, optional: true, about: `left out: ${alone}. Else ${arg.about}` }])) : args;
 }
 

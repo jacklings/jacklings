@@ -4,7 +4,7 @@
 
 import type { Looks, Loudness } from '@jacklings/looks';
 import type { Line } from '@jacklings/record';
-import { LAPSE, aloud, readingSeconds, spoken, voiced, type Timed } from '@jacklings/scene';
+import { LAPSE, STAYS, aloud, readingSeconds, spoken, voiced, type Timed } from '@jacklings/scene';
 import type { Playback } from './playback.ts';
 import { rate } from './screening.ts';
 
@@ -13,8 +13,6 @@ export interface Words { who: number; line: number; text: string; shape: 'said' 
 
 /** Pixels of the type, in a picture `USUAL_WIDE` wide: up to so many letters it is biggest, more take the same room until it is smallest. */
 export const TYPE = { biggest: 32, smallest: 14, letters: 12 };
-/** Seconds words stay at least and at most; between, as long as they take to read. */
-export const STAYS = { least: 6, most: 60 };
 const COMES = 0.25, GOES = 0.5;
 
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));

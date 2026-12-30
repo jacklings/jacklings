@@ -151,6 +151,9 @@ function onScreen(raw: unknown): { shown?: OnScreen; whole: boolean } {
 /** Seconds a text on screen takes to read. */
 export const readingSeconds = (text: string | undefined): number => 1 + count(text) / READS;
 
+/** Seconds what is said aloud stays on the picture at least and at most; between, as long as it takes to read. */
+export const STAYS = { least: 6, most: 60 };
+
 /** A take's words, in the order they show: each text, and each part of a sequence, with how it comes in. */
 export const wordsShown = (shown: readonly OnScreen[] = []): { of: OnScreen; text: string; effect: WordEffect }[] =>
   shown.flatMap(one => (one.parts ?? [one.text ?? '']).map(text => ({ of: one, text, effect: one.effect ?? WORD_ROLES[one.role].effect })));

@@ -234,7 +234,8 @@ A rule and a verb read them on the jackling, as they are now, and change them as
 facts of each jackling. A jackling learns of them by its tools and by what refuses it: a verb whose argument
 is limited by an ability names it, `strength: { type: 'number', min: 1, max: 'jumps', whole: true }`, and each
 jackling is told its own limit, "a whole number from 1 to 2". One that jumps 0 has no number to give, so it
-does not get the verb. What a verb says to an AI has the jackling's number where it says `{throws}`. A creature has
+does not get the verb. What a verb says to an AI has the jackling's number where it says `{throws}`,
+and `{reaches + 1}` is one more. A creature has
 `abilities` of its own: a rabbit has `{ climbs: 1 }`. A creature that comes into sight wakes a jackling that
 waits; one with `quiet: true` does not: it is noticed at the next look, or with what the jackling is told next.
 
@@ -248,9 +249,8 @@ const spoken = (name: string, about: string, loudness: Loudness) => trait.verb(n
   look: { icon: 'message-circle', words: 'text', ...loudness !== 'normal' && { loudness } },
   args: { text: { type: 'text' } },
   does(stage, me, { text }) {
-    const said = text.slice(0, MOST);
-    heard(stage, me, said, loudness);
-    return { told: `You ${DONE[loudness]}: "${said}"` };
+    heard(stage, me, text, loudness);
+    return { told: `You ${DONE[loudness]}: "${text}"` };
   },
 }));
 ```

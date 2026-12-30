@@ -66,7 +66,7 @@ export class Running implements Stage {
   /** Its tools, with its own numbers in what they say and ask for; none that asks for a number it has none for. */
   private toolsOf(body: Piece | undefined): Record<string, Tool> {
     const able = body ?? ABILITIES;
-    const said = (about: string) => about.replace(/\{(\w+)\}/g, (whole, name: string) => (isAbility(name) ? String(able[name]) : whole));
+    const said = (about: string) => about.replace(/\{(\w+)(?: ([+-]) (\d+))?\}/g, (whole, name: string, sign?: string, by = '0') => (isAbility(name) ? String(able[name] + (sign === '-' ? -by : +by)) : whole));
     const limit = (one: number | Ability | undefined) => (typeof one === 'string' ? able[one] : one);
     const asked = (arg: Arg<number | Ability>): Arg => ({
       ...arg, ...arg.about && { about: said(arg.about) },
