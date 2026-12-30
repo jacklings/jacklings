@@ -627,6 +627,7 @@ export class World implements Stage {
     for (const name of new Set([...Object.keys(was.facts), ...Object.keys(piece.facts)]))
       if (!same(was.facts[name], piece.facts[name])) pending.facts[name] = piece.facts[name] ?? null;
     this.names.pass(was, piece);
+    this.needing.pass(was, piece);
     this.stops(was);
     this.grid.set(piece.at, piece);
     this.writer.touch(piece);

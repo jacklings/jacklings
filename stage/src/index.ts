@@ -4,7 +4,7 @@
 export { defineStage, type Definition, type HostOf, type HostTool, type PhaseOf, type RoleOf } from './define.ts';
 export { trait, type Effect, type JacklingPart, type Maker, type Needs, type PhaseMaker, type PhaseTrait, type ShapeTrait, type Sight, type SightDefinition, type StagePart, type ThingDefinition, type ThingTrait, type Trait, type VerbDefinition } from './trait.ts';
 export { ABILITIES, type Abilities, type Ability, type Able } from './abilities.ts';
-export { isBody, isJackling, withArticle } from './sdk.ts';
+export { ABOVE, BELOW, BESIDE, isBody, isJackling, withArticle } from './sdk.ts';
 export { BLOCK_REACH, POSITION, REACH, WHERE, inReach, reachSaid } from './aim.ts';
 export { inDisc } from './grid.ts';
 export { allDid, quiet } from './phases.ts';
@@ -13,7 +13,7 @@ export { BLOCK, CREATURE, GROWTH, ITEM, JACKLING, MARK, SIDES, STAGE, WAYS, cell
 export { timeSaid } from './time.ts';
 
 export type {
-  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Direction, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Option, Place, Pointed, Pointing, Property, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbArgs, VerbLook, Where,
+  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Need, Option, Place, Pointed, Pointing, Property, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbArgs, VerbLook, Without,
 } from './sdk.ts';
 export type { Position, Side, Way } from '@jacklings/record';
 export { MOST_NAME } from '@jacklings/host';

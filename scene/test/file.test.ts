@@ -177,6 +177,8 @@ test('a real scene of format 19 is brought up to date as it is read: its runtime
   const things: Things = new Map();
   for (const line of scene.record) take(things, line);
   assert.ok(things.size > 100, 'it plays to its end');
+  const kinds = [...things.values()].map(thing => thing.kind);
+  assert.deepEqual(['tree', 'trunk', 'bush', 'apple'].filter(kind => !kinds.includes(kind)), [], 'what grew on its orchard stands as it was recorded, whatever plants need now');
   const film = scene.layers[1]!.shows.film!, takes = film.shots.filter(shot => shot.shot === 'take');
   assert.ok(takes.every(shot => !('says' in shot) && !('headline' in shot)), 'its narration and headlines are words on screen');
   assert.deepEqual([...new Set(takes.flatMap(shot => shot.words ?? []).map(one => one.role))], ['narration']);

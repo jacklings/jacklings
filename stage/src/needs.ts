@@ -1,82 +1,118 @@
-// What a thing needs around it to stay where it is: what its `needs` say, and of a growth a block it stands
-// on. Asked again only of a thing that moved or changed, and of those near a place where a block or a growth
-// came or went. What lacks something goes, unless its events say what happens then.
+// What a thing needs around it to be where it is: what its `needs` say, and of a growth a block it stands on.
+// Asked again only of a thing that moved or changed, and of those with a place in view where a block or a
+// growth came or went. Without what it cannot be without, it goes; of any other need, the need says what comes of it.
 
 import { GROWTH } from '@jacklings/record';
 import { inDisc } from './grid.ts';
-import { DIRECTIONS, type Cell, type Place, type Property, type Thing, type Where } from './sdk.ts';
+import { ABOVE, BELOW, BESIDE, type Cell, type Need, type Place, type Spot, type Thing } from './sdk.ts';
 import type { Piece, World } from './world.ts';
 
 /** A thing as it would be somewhere. */
 export interface Placeable { what: string; def: Thing }
 
-const needsOf = ({ needs = {} }: Thing) => Object.entries(needs) as [Property, Where][];
+const OWN_CELL: readonly Spot[] = [[0, 0]];
+const WORDS: readonly [at: readonly Spot[], said: string][] = [[BELOW, 'below'], [ABOVE, 'above'], [BESIDE, 'beside it']];
 
-const same = (a: Place, b: Place): boolean => a.every((n, axis) => n === b[axis]);
-const stepped = ([x, y, z]: Place, [dx, dy, dz]: Place): Place => [x + dx, y + dy, z + dz];
+const same = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((n, axis) => n === b[axis]);
+const cellFrom = ([x, y]: Place, [dx, dy]: Spot): Cell => [x + dx, y + dy];
 
-function found(world: World, at: Place, property: Property, where: Where): boolean {
-  const is = (there: Place) => !!(world.grid.thingAt(there)?.[property] || world.growths.thingAt(there)?.[property]);
-  if (typeof where === 'string') return DIRECTIONS[where].some(step => is(stepped(at, step)));
-  return world.disc(where.within, [at[0], at[1]]).some(cell => [...world.grid.column(cell), ...world.growths.column(cell)].some(([z]) => is([...cell, z])));
+function met(world: World, from: Place, { is, at = OWN_CELL, within = 0 }: Need): boolean {
+  const has = (there: Place) => !!(world.grid.thingAt(there)?.[is] || world.growths.thingAt(there)?.[is]);
+  return at.some(step => world.disc(within, cellFrom(from, step)).some(cell => (step.length === 3 ? has([...cell, from[2] + step[2]])
+    : [...world.grid.column(cell), ...world.growths.column(cell)].some(([z]) => has([...cell, z])))));
 }
 
-/** What of its needs is not met at a place, said. */
-function lacks(world: World, at: Place, def: Thing): string | undefined {
-  const unmet = needsOf(def).find(([property, where]) => !found(world, at, property, where));
-  return unmet && `something ${unmet[0]} ${typeof unmet[1] === 'string' ? unmet[1] : `within ${unmet[1].within} steps`}`;
+/** Whether what is at a place may be what a thing needs. */
+const looksAt = (from: Place, there: Place, { at = OWN_CELL, within = 0 }: Pick<Need, 'at' | 'within'>): boolean => at.some(step => {
+  const [x, y] = cellFrom(from, step);
+  return inDisc(there[0] - x, there[1] - y, within) && (step.length === 2 || there[2] === from[2] + step[2]);
+});
+
+function said({ is, at, within }: Need): string {
+  const where = at && (WORDS.find(([steps]) => steps.length === at.length && steps.every((step, i) => same(step, at[i]!)))?.[1] ?? `at ${at.map(step => `(${step.join(', ')})`).join(' or ')} from it`);
+  const range = within && `within ${within} step${within === 1 ? '' : 's'}`;
+  return `something ${is} ${where && range ? `${where}, or ${range} of there` : where ?? range ?? 'in its cell'}`;
 }
 
-const answers = ({ on }: Thing): boolean => !!on?.lacks;
+const ROOTS = { at: BELOW };
+const rootless = (world: World, at: Place, what: string): boolean => what === GROWTH && !world.grid.get([at[0], at[1], at[2] - 1]);
 
 /** Why a thing cannot be at a place, for what it lacks there. */
 export function barred(world: World, at: Place, { what, def }: Placeable): string | undefined {
-  if (what === GROWTH && !world.grid.get(stepped(at, DIRECTIONS.below[0]))) return 'a block below';
-  return answers(def) ? undefined : lacks(world, at, def);
+  if (rootless(world, at, what)) return 'a block below';
+  const need = def.needs?.find(need => !need.without && !met(world, at, need));
+  return need && said(need);
 }
 
-/** Whether what is at one place may be what a thing at another needs. */
-function concerns(there: Place, at: Place, { what, def }: Placeable): boolean {
-  return (what === GROWTH && same(there, stepped(at, DIRECTIONS.below[0])))
-    || needsOf(def).some(([, where]) => (typeof where === 'string' ? DIRECTIONS[where].some(step => same(there, stepped(at, step))) : inDisc(there[0] - at[0], there[1] - at[1], where.within)));
-}
+/** How a thing is without one of its needs, or was. `worn`: how many steps worse it is for it. */
+interface Going { lacking?: boolean; worn: number; stop?: () => void }
 
 export class Needing {
   private readonly world: World;
-  /** Every thing that needs something, and where it was when last asked. */
-  private readonly asked = new Map<Piece, Place | undefined>();
-  private readonly lacking = new Set<Piece>();
+  /** Every thing that needs something: where it was when last asked, and how each need it can be without goes. */
+  private readonly things = new Map<Piece, { at?: Place; goes: Map<Need, Going> }>();
 
   constructor(world: World) {
     this.world = world;
   }
 
   add(piece: Piece): void {
-    if (piece.what === GROWTH || piece.def.needs) this.asked.set(piece, undefined);
+    if (piece.what === GROWTH || piece.def.needs) this.things.set(piece, { goes: new Map(piece.def.needs?.filter(need => need.without).map(need => [need, { worn: 0 }])) });
   }
 
   drop(piece: Piece): void {
-    this.asked.delete(piece);
-    this.lacking.delete(piece);
+    this.things.delete(piece);
   }
 
-  /** Whether something went, or was told what it lacks or has again. */
-  settle(): boolean {
-    const { world } = this, changed = [...world.grid.changes.splice(0), ...world.growths.changes.splice(0)];
-    const due = [...this.asked].filter(([piece, at]) => piece.at && (piece.at !== at || changed.some(there => concerns(there, piece.at, piece))));
-    let settled = false;
-    for (const [piece] of due) {
-      if (piece.gone || !piece.at) continue;
-      this.asked.set(piece, piece.at);
-      if (barred(world, piece.at, piece)) world.remove(piece);
-      else {
-        const lacking = !!lacks(world, piece.at, piece.def);
-        if (lacking === this.lacking.has(piece)) continue;
-        this.lacking[lacking ? 'add' : 'delete'](piece);
-        world.fire(piece, lacking ? 'lacks' : 'regains');
-      }
-      settled = true;
+  /** A block that became another thing is as worn as it was, for each need they share. */
+  pass(was: Piece, piece: Piece): void {
+    for (const [need, { worn }] of this.things.get(was)?.goes ?? []) {
+      const going = this.things.get(piece)?.goes.get(need);
+      if (going) going.worn = worn;
     }
-    return settled;
+  }
+
+  /** Whether something changed by what things lack, or have again. */
+  settle(): boolean {
+    const { world } = this, changes = [...world.grid.changes.splice(0), ...world.growths.changes.splice(0)];
+    const due = [...this.things].filter(([piece, { at }]) => piece.at && (piece.at !== at || changes.some(there => this.concerns(piece, there))));
+    let changed = false;
+    for (const [piece, thing] of due) {
+      if (piece.gone || !piece.at) continue;
+      thing.at = piece.at;
+      if (barred(world, piece.at, piece)) {
+        world.remove(piece);
+        changed = true;
+        continue;
+      }
+      for (const [need, going] of thing.goes) {
+        if (piece.gone || !piece.at) break;
+        const lacking = !met(world, piece.at, need);
+        if (lacking === going.lacking) continue;
+        going.lacking = lacking;
+        changed = this.goesOn(piece, need, going) || changed;
+      }
+    }
+    return changed;
+  }
+
+  private concerns(piece: Piece, there: Place): boolean {
+    return (piece.what === GROWTH && looksAt(piece.at, there, ROOTS)) || !!piece.def.needs?.some(need => looksAt(piece.at, there, need));
+  }
+
+  /** The next step worse while it lacks what it needs, or back while it has it again: at once, or as its time comes. → whether it was at once. */
+  private goesOn(piece: Piece, need: Need, going: Going): boolean {
+    const { every, worse, better } = need.without!, { lacking } = going, step = lacking ? worse : better;
+    going.stop?.();
+    going.stop = undefined;
+    if (!step || (lacking ? every === undefined && going.worn : !going.worn)) return false;
+    const steps = () => {
+      going.worn += lacking ? 1 : -1;
+      step(this.world, { thing: piece });
+      if (every !== undefined && !piece.gone) this.goesOn(piece, need, going);
+    };
+    if (every === undefined) steps();
+    else going.stop = this.world.timer(piece, every * (0.75 + this.world.random() * 0.5), steps, false);
+    return every === undefined;
   }
 }

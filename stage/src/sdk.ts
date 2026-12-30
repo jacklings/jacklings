@@ -107,7 +107,7 @@ export type Event<Of extends Handle = Handle> = { event(stage: Stage, happened: 
 /** A verb done to it: what comes of it. */
 export type Deed<Of extends Handle = Handle> = { deed(stage: Stage, happened: Happened<Of>): ActAnswer }['deed'];
 
-/** `appears`: placed, dropped, put, a jackling entering; of the stage, its world is built. `changes`: a fact was set. `leaves`: it is gone, or a jackling died or left. `entered`: a thing, a body or a block came into its place. `settles`: of the stage and of who is in the world, the world came to rest after an act or a timer. `fell`: of the stage, blocks or items fell a level or more, however they came to, and lie now; one that was moved on from where it fell is not among them. `lacks`: it is without something it `needs`, from the start or from now on; with this event it can be so, and stays. `regains`: it has all it needs again. Else one per verb done to it or moving it; as a text, the verb cannot be done to it, and that is the answer; `true`: it is done to it as usual. */
+/** `appears`: placed, dropped, put, a jackling entering; of the stage, its world is built. `changes`: a fact was set. `leaves`: it is gone, or a jackling died or left. `entered`: a thing, a body or a block came into its place. `settles`: of the stage and of who is in the world, the world came to rest after an act or a timer. `fell`: of the stage, blocks or items fell a level or more, however they came to, and lie now; one that was moved on from where it fell is not among them. Else one per verb done to it or moving it; as a text, the verb cannot be done to it, and that is the answer; `true`: it is done to it as usual. */
 export interface Events<Of extends Handle = Handle> {
   appears?: Event<Of>;
   changes?: Event<Of>;
@@ -115,26 +115,38 @@ export interface Events<Of extends Handle = Handle> {
   entered?: Event<Of>;
   settles?: Event<Of>;
   fell?: Event<Of>;
-  lacks?: Event<Of>;
-  regains?: Event<Of>;
   [verb: string]: Event<Of> | Deed<Of> | string | true | undefined;
 }
 
 /** A look as a stage writes it: the shapes it wears are shape traits. */
 export type LookOf<L extends Look> = Omit<L, 'shape' | 'states'> & { shape?: ShapeTrait; states?: (Omit<State, 'shape'> & { shape?: ShapeTrait })[] };
 
-/** The directions a need can name, as steps from the thing: at one of them is enough. */
-export const DIRECTIONS = {
-  below: [[0, 0, -1]],
-  above: [[0, 0, 1]],
-  beside: Object.values(SIDES).map(([dx, dy]) => [dx, dy, 0] as const),
-} as const satisfies Record<string, readonly Place[]>;
-export type Direction = keyof typeof DIRECTIONS;
+/** Steps from a thing, for the places its needs look at. */
+export const BELOW: readonly Place[] = [[0, 0, -1]];
+export const ABOVE: readonly Place[] = [[0, 0, 1]];
+export const BESIDE: readonly Place[] = Object.values(SIDES).map(([dx, dy]) => [dx, dy, 0]);
 
 /** What a thing can need another to be. */
 export type Property = 'fertile' | 'liquid' | 'fixed' | 'soft' | 'sticky';
-/** Where a thing needs it: right beside it in a direction, or in a cell at most so many steps off, at any height. */
-export type Where = Direction | { readonly within: number };
+
+/** Something a thing needs around it: a block or a growth that is so, at one of the places it looks at. */
+export interface Need {
+  is: Property;
+  /** The places, as steps from the thing: `BELOW`, or `[[0, 0, -1], [1, 0, -1]]`. A step of two numbers is a whole cell, at any height. Left out: its own cell. */
+  at?: readonly Spot[];
+  /** Or so many steps around each of them, at its height. */
+  within?: number;
+  /** What comes of it while it lacks this. Left out, it cannot be without: it is not placed, and goes at once. */
+  without?: Without;
+}
+
+/** How a thing is without something it needs: `worse`, step by step, and by `better` back again once it has it, as many steps as it got worse. */
+export interface Without {
+  /** Seconds from one step to the next, a quarter more or less. Left out: one step, at once. */
+  every?: number;
+  worse: Event;
+  better?: Event;
+}
 
 /** Every thing is written the same way: words for the AI, rules, its look and its events. */
 export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
@@ -151,8 +163,8 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   soft?: true;
   /** Crops and the like grow on it. */
   fertile?: true;
-  /** What it needs around it, a block or a growth that is so, and where: `{ fertile: 'below' }`, `{ liquid: { within: 3 } }`. Without all of it, it cannot be placed, and goes when some of it goes; with an event `lacks` that event says what happens instead. */
-  needs?: { readonly [Name in Property]?: Where };
+  /** What it needs around it, all of it: `[{ is: 'fertile', at: BELOW }, { is: 'liquid', within: 5, without: { … } }]`. */
+  needs?: readonly Need[];
   /** Of a growth: it covers what lies in it, as high wheat does. A jackling sees that only from one step away, from further off the growth alone; who stands there is seen. */
   covers?: true;
   /** It holds the blocks beside it, and hangs on them. */
