@@ -180,7 +180,7 @@ test('ended by hand, the phase ends and the next begins; ended so in the last, t
   scene.stop();
   assert.deepEqual([scene.phase(), scene.ended, last(scene, 'change').now], ['epilogue', null, { phase: 'epilogue', why: 'Ended by hand.' }]);
   scene.stop();
-  assert.deepEqual(scene.ended, { why: 'Nobody won.', by: 'hand' });
+  assert.deepEqual(scene.ended, { why: 'Nobody won.', by: 'stage' });
   const direct = played();
   direct.scene.end('The recorder was closed.');
   assert.deepEqual([direct.scene.ended, direct.scene.phase(), types(direct.scene).at(-1)], [{ why: 'The recorder was closed.', by: 'hand' }, 'play', 'change']);

@@ -97,7 +97,7 @@ test('jacklings studio without a folder lends the project it runs in', async () 
   await until(async () => !await listedAs('local/marsh'), 'gone with the command');
 });
 
-test('jacklings record, stopped: Ctrl+C stops the scene and what follows runs; again, or SIGTERM or SIGHUP, ends it all now', async () => {
+test('jacklings record, stopped: Ctrl+C ends the scene and nothing follows; again, or SIGTERM or SIGHUP, ends it all now', async () => {
   const folder = project('heath');
   writeFileSync(join(folder, 'long.json'), JSON.stringify({ stage: 'heath' }));
   const recording = async (): Promise<ReturnType<typeof jacklings>> => {
@@ -111,7 +111,7 @@ test('jacklings record, stopped: Ctrl+C stops the scene and what follows runs; a
   const stopped = await recording();
   stopped.child.kill('SIGINT');
   assert.equal(await stopped.ended, 0, stopped.said());
-  assert.match(stopped.said(), /The scene is stopped: what follows its end runs\./);
+  assert.match(stopped.said(), /The scene is ended by hand: nothing follows it\./);
   assert.ok(sceneOf(stopped.said()));
 
   for (const signal of ['SIGTERM', 'SIGHUP'] as const) {
@@ -123,7 +123,7 @@ test('jacklings record, stopped: Ctrl+C stops the scene and what follows runs; a
 
   const twice = await recording();
   twice.child.kill('SIGINT');
-  await until(() => twice.said().includes('The scene is stopped'), 'the first Ctrl+C is heard');
+  await until(() => twice.said().includes('The scene is ended by hand'), 'the first Ctrl+C is heard');
   twice.child.kill('SIGINT');
   assert.equal(await twice.ended, 1, twice.said());
   await until(async () => !await listedAs('local/heath'), 'its stage is given back');

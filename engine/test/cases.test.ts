@@ -72,7 +72,7 @@ test('a vote entered by a bell: secret ballots of secret acts, a tie, and one vo
   assert.deepEqual([before.revealed, ballots(before.things), then.revealed, ballots(then.things)], [false, 0, true, 6]);
   scene.stop();
   scene.stop();
-  assert.deepEqual(scene.ended, { why: 'It is over.', by: 'hand' });
+  assert.deepEqual(scene.ended, { why: 'It is over.', by: 'stage' });
 });
 
 test('a timer\'s lines are of the cause in force when it was set: none before the start, the line a stage opened with `because` after it', () => {
@@ -124,7 +124,7 @@ test('phases are lines of the same record: the time is up, a person ends one, an
   scene.fromMind(1, 'think', 'They ask about the trees.');
   scene.fromMind(1, 'write', 'I wanted to know how many trees there are.');
   stop();
-  assert.deepEqual(ended(), { why: 'It is over.', by: 'hand' });
+  assert.deepEqual(ended(), { why: 'It is over.', by: 'stage' });
   assert.deepEqual(checked([...lines]).slice(5), [
     { t: 600, type: 'change', thing: STAGE, now: { phase: 'epilogue', why: 'The time was up after 10 min.' } },
     { t: 600, type: 'told', who: 1, text: TOLD.epilogue, of: 5 },

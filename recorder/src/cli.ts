@@ -174,7 +174,7 @@ async function recordCommand([named]: string[], given: Options): Promise<void> {
     process.on(signal, () => {
       if (signal !== 'SIGINT' || !scene || stopping || recorded) return void quit();
       stopping = true;
-      console.log('The scene is stopped: what follows its end runs.   (Ctrl+C again to end it all now)');
+      console.log('The scene is ended by hand: nothing follows it.   (Ctrl+C again to quit now)');
       void stop();
     });
   }
@@ -208,7 +208,7 @@ async function recordCommand([named]: string[], given: Options): Promise<void> {
       recorded = true;
       console.log(`The record is in ${join(home.scenes, scene)}`);
       if (given['no-wait']) return process.exit(0);
-      console.log(params.lenses?.length || params.after?.length ? 'Running what follows it …' : 'Nothing was asked to follow it: --after review,jacklings/film asks for the review and the film.');
+      if (about.ended?.by !== 'hand') console.log(params.lenses?.length || params.after?.length ? 'Running what follows it …' : 'Nothing was asked to follow it: --after review,jacklings/film asks for the review and the film.');
     }
     if (about.state === 'done') break;
     await nap(POLL);

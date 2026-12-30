@@ -128,7 +128,7 @@ usual: for the stage's usual minutes, each setting as usual, each role played by
 (again for each), `--minutes N` how long it runs at most, and `--model <ai>/<model>` the model every actor thinks with. Whatever does not fit the stage is said before
 anything starts, one problem a line. The command ends when the lenses are done with the scene, or with
 `--no-wait` when the scene ends (on a recorder of its own, the lenses then run at its next start).
-Ctrl+C stops the scene, and what follows its end still runs; Ctrl+C again, or after the scene ended,
+Ctrl+C ends the scene by hand, and no lens follows it (`jacklings lens` runs one later); Ctrl+C again, or after the scene ended,
 ends the command at once, and with it a recorder of its own and every AI it runs.
 
 ### From nothing to a `.jacky` file

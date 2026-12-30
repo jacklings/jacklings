@@ -292,8 +292,10 @@ export class Recorder {
     }));
   }
 
+  /** What was chosen to follow it: nothing where a person ended the scene, who may run a lens on it later. */
   private async after(scene: Scene): Promise<Failures> {
     if (this.quitting.signal.aborted) return {};
+    if (scene.ended?.by === 'hand') this.scenes.setWork(scene.id, null);
     this.scenes.setAbout(scene.id, { state: 'lenses' });
     return this.worked(scene.id);
   }

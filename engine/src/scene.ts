@@ -407,7 +407,8 @@ export class Scene {
       return this.goesOn(why, true);
     }
     const outcome = this.unbroken(() => this.under(undefined, () => this.stage.outcome()), why);
-    if (!this.ended) this.under(undefined, () => this.end(outcome || why || '', by));
+    // Where a person ended its last phase, the scene still went through to its own end.
+    if (!this.ended) this.under(undefined, () => this.end(outcome || why || '', by === 'hand' ? 'stage' : by));
   }
 
   /** When a phase that begins now would have its own time up: never, without a `most`. */
@@ -476,7 +477,7 @@ export class Scene {
     if (!this.ended) this.ends('hand', SAYS.hand);
   }
 
-  /** It is cut off: no phase comes after. */
+  /** It is cut off, by a person where nothing else is said: no phase comes after. */
   end(why: string = SAYS.hand, how: EndedBy = 'hand'): void {
     if (this.ended) return;
     if (this.lines.length) this.under(undefined, () => this.add({ type: 'change', thing: STAGE, now: { ended: why } }));

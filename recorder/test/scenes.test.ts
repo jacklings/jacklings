@@ -231,6 +231,18 @@ test('after a scene each lens chosen at its start runs on its own: one that fail
   assert.deepEqual(recorder.scenes.layers(one).map(layer => [layer.lens, layer.made.model]), [[REVIEW, 'fake/big'], [COUNTED, 'fake/small']]);
 });
 
+test('a scene ended by hand has no lens follow it, also after the recorder starts again, and one started on it later runs', async () => {
+  const one = await recorder.start({ stage: GARDEN, lenses: runs([COUNTED]), settings: { minutes: 5 } });
+  await until(() => recorder.scenes.record(one).some(line => line.type === 'act'), 'it looks around');
+  recorder.scenes.going.get(one)!.end();
+  await recorder.finished(one);
+  await recorder.takeUp();
+  assert.deepEqual([recorder.scenes.about(one)!.state, recorder.scenes.work(one), recorder.scenes.layers(one), recorder.scenes.failed(one)], ['done', null, [], []]);
+  const run = await recorder.run(one, { lens: COUNTED, model: 'fake/small' });
+  assert.equal('done' in run && await run.done, null);
+  assert.deepEqual(lensesOf(recorder.scenes.layers(one)), [COUNTED]);
+});
+
 test('used directly, nothing follows a scene unless asked: a start that names nothing gets the recorder\'s `after`, none unless it was opened with some; `after` names makers, on the usual AI, and a lens of them not here is said, and stops nothing', async () => {
   const ended = async (on: Recorder, wish: Omit<StartWish, 'stage'>) => {
     const one = await on.start({ stage: GARDEN, settings: { minutes: 5 }, ...wish });
