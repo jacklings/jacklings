@@ -17,7 +17,7 @@ export interface Bar { fact: string; most: number; icon: Icon }
 export interface State { when: When; colour?: string; shape?: string; opacity?: number; lying?: boolean }
 
 /** How a thing of a kind is drawn. `figure`: as the jackling whose number is in this fact, with the scene's look of it. `lying`: on its side.
- * Facts drawn: `bars`; `writing`, a text; `ring`, a ring on the ground as wide as the fact; `sits`, of a jackling's figure: it sits, as many levels above its place as the fact, while it has one. `clock`: the time a phase has left, on a part that `shows: 'clock'`. */
+ * Facts drawn: `bars`; `writing`, a text; `ring`, a ring on the ground as wide as the fact; `sits`, of a jackling's figure: it sits, as many levels above its place as the fact, while it has one. `clock`: the time a phase has left, on the parts that `shows: 'clock'`: on their front and back, and on the other two sides where those are at least as wide as high. */
 export interface Look {
   colour?: string;
   shape?: string;

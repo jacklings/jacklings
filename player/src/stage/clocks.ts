@@ -1,4 +1,4 @@
-// The faces of the clocks on the stage, in glowing digits: each shows the time a phase has left, as
+// The faces of the clocks on the stage, in glowing digits on every side wide enough: each shows the time a phase has left, as
 // the record's phase lines say it, every second.
 
 import * as THREE from 'three';
@@ -15,7 +15,9 @@ const RIM = 1, OUT = 0.05;
 
 interface Face { shows: NonNullable<Look['clock']>; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; material: THREE.Material; text: string }
 
-const showsClock = (part: Part) => part.shows === 'clock';
+/** The sides of a clock part that show its time: front and back, and the other two where they are at least as wide as high. Each by its turn, its width, and how far out it is. */
+export const sidesOf = ({ size: [wide, high, deep] }: Pick<Part, 'size'>): { turn: number; wide: number; out: number }[] =>
+  [0, 1, 2, 3].map(quarter => ({ turn: quarter * Math.PI / 2, ...quarter % 2 ? { wide: deep, out: wide / 2 } : { wide, out: deep / 2 } })).filter((side, quarter) => quarter % 2 === 0 || side.wide >= high);
 
 export class Clocks {
   readonly object = new THREE.Group();
@@ -33,24 +35,25 @@ export class Clocks {
     for (const { texture, material } of this.faces) { texture.dispose(); material.dispose(); }
     this.object.clear();
     this.faces = blocks.flatMap(block => {
-      const look = shapeOf(shapes, block.worn.shape), box = look?.parts.find(showsClock), shows = block.drawn.clock;
-      if (!shows || !look || !box) return [];
+      const look = shapeOf(shapes, block.worn.shape), boxes = look?.parts.filter(part => part.shows === 'clock') ?? [], shows = block.drawn.clock;
+      if (!shows || !look || !boxes.length) return [];
       const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
-      const [wide, high, deep] = box.size, clock = new THREE.Group(), turned = new THREE.Group();
-      const front = geometry(`face ${wide} ${high}`, () => new THREE.PlaneGeometry((wide - 2 * RIM) * SIXTEENTH, (high - 2 * RIM) * SIXTEENTH));
+      const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }), clock = new THREE.Group();
       clock.position.copy(middleOf(block.at));
       orient(clock, block.turn, block.tilt);
-      turned.position.set(...restOf(look, box)).multiplyScalar(SIXTEENTH);
-      for (const turn of [0, Math.PI]) {
-        const side = new THREE.Mesh(front, material), out = (deep / 2 + OUT) * SIXTEENTH;
-        side.position.set(Math.sin(turn) * out, 0, Math.cos(turn) * out);
-        side.rotation.y = turn;
-        turned.add(side);
+      for (const box of boxes) {
+        const high = box.size[1], sides = new THREE.Group();
+        sides.position.set(...restOf(look, box)).multiplyScalar(SIXTEENTH);
+        for (const { turn, wide, out } of sidesOf(box)) {
+          const side = new THREE.Mesh(geometry(`face ${wide} ${high}`, () => new THREE.PlaneGeometry((wide - 2 * RIM) * SIXTEENTH, (high - 2 * RIM) * SIXTEENTH)), material);
+          side.position.set(Math.sin(turn), 0, Math.cos(turn)).multiplyScalar((out + OUT) * SIXTEENTH);
+          side.rotation.y = turn;
+          sides.add(side);
+        }
+        clock.add(sides);
       }
-      clock.add(turned);
       this.object.add(clock);
       return [{ shows, canvas, texture, material, text: '' }];
     });
