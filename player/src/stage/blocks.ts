@@ -13,12 +13,15 @@ import { Rig, shapeOf } from './rig.ts';
 import { COLOURS, SEA, SIXTEENTH, middleOf, orient, spot } from './space.ts';
 
 export const BLOCK_SCALE = 0.94;
-const ABOVE_GROUND = 0.5, GROUND_REACH = 3, NO_COLOUR = '#888';
+const ABOVE_GROUND = 0.5, GROUND_REACH = 3, FULL = 16, NO_COLOUR = '#888';
 
 const column = (x: number, y: number) => (x + 4096) * 8192 + y + 4096;
 
 /** Plain: a cube of its colour, no shape and no water. */
 export const isPlain = (block: Pick<Standing, 'worn' | 'look'>): boolean => !block.worn.shape && !block.look.surface;
+
+/** Whether a shape fills its block to the top, as the soil of a field does: then it is ground, whatever grows on it. */
+const fills = ({ parts }: Shape): boolean => parts.some(({ size: [wide, high, deep], at: [x, y, z], joint, when }) => !joint && !when && wide >= FULL && deep >= FULL && !x && !z && y + high / 2 === FULL / 2);
 
 export const blockMaterial = (block: Pick<Standing, 'worn'>, colour: THREE.ColorRepresentation = block.worn.colour ?? NO_COLOUR) =>
   new THREE.MeshLambertMaterial({ color: colour, ...(block.worn.opacity ?? 1) < 1 && { transparent: true, opacity: block.worn.opacity, depthWrite: false } });
@@ -44,6 +47,7 @@ export class Blocks {
   private tops = new Map<number, number>();
   private ground = new Map<number, number>();
   private lowest = 0;
+  private shapes: Looks['shapes'] = {};
   private readonly placed = new THREE.Object3D();
   private readonly offset = new THREE.Matrix4();
 
@@ -58,8 +62,14 @@ export class Blocks {
     return this.standing.get(String(at));
   }
 
+  private isGround(block: Standing): boolean {
+    const shape = shapeOf(this.shapes, block.worn.shape);
+    return isPlain(block) || (!block.look.surface && !!shape && fills(shape));
+  }
+
   draw(blocks: readonly Standing[], shapes: Looks['shapes']): void {
     this.clear();
+    this.shapes = shapes;
     const alike = new Map<string, Standing[]>();
     for (const block of blocks) {
       const [x, y, z] = block.at, at = column(x, y);
@@ -67,7 +77,7 @@ export class Blocks {
       this.standing.set(String(block.at), block);
       if (z > this.topAt(x, y)) this.tops.set(at, z);
       this.lowest = Math.min(this.lowest, z);
-      if (isPlain(block) && z + 1 > (this.ground.get(at) ?? -Infinity)) this.ground.set(at, z + 1);
+      if (this.isGround(block) && z + 1 > (this.ground.get(at) ?? -Infinity)) this.ground.set(at, z + 1);
       (alike.get(block.wears) ?? alike.set(block.wears, []).get(block.wears)!).push(block);
     }
     this.drawDry(blocks);
@@ -109,7 +119,7 @@ export class Blocks {
   groundAt(x: number, y: number, z: number): number {
     const grounds = (at: number): Standing | undefined => {
       const block = this.at([x, y, at]);
-      return block && (isPlain(block) || block.look.surface === 'water') ? block : undefined;
+      return block && (this.isGround(block) || block.look.surface === 'water') ? block : undefined;
     };
     let on = Math.floor(z);
     if (grounds(on)) while (grounds(on + 1)) on++;

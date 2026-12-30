@@ -194,6 +194,11 @@ A stage that offers `sit` can start a jackling seated: `seat(stage, jackling, st
 `@jacklings/body` and the stool as `stage.place` gave it, in place of `jackling.enter`. The jackling is not
 told, so its brief says it. It stands up as it walks away.
 
+A block that `covers` is high growth, like `wheat` and `reeds` of `@jacklings/nature`: ground one walks
+on, and what is put there lies in it, one level high. The sights of `@jacklings/orientation` tell that
+only to who stands in it or one step beside it, as a walk passes too; from further off they tell the
+growth alone, and nothing of what is put in or taken out. Who stands there is seen by all.
+
 The stage itself is a thing too: its `on.appears` builds the world (`stage.place('grass', [x, y, z])`,
 `jackling.enter([0, 0])`). What the stage can do (`stage.place`, `stage.tell`, `stage.effect`,
 `stage.random()`, `stage.time`, timers with `every` and `after` …) is `Stage` in

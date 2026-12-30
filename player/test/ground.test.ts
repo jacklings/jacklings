@@ -2,6 +2,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { box, shape } from '@jacklings/looks';
 import type { Position } from '@jacklings/record';
 import { Blocks } from '../src/stage/blocks.ts';
 import { SEA } from '../src/stage/space.ts';
@@ -17,7 +18,8 @@ blocks.draw([
   block([2, 0, -1]), block([2, 0, 0], undefined, 'bush'),
   block([3, 0, -1], { surface: 'water' }),
   block([4, 0, -1]), block([4, 0, 3]),
-], {});
+  block([5, 0, -1], undefined, 'field'),
+], { field: shape([box([16, 16, 16]), box([1, 12, 1], [0, 14, 0])]) });
 
 test('from a ledge, the ground is down below, and not at the height one stands', () => {
   assert.equal(blocks.groundAt(0, 0, 2), 2);
@@ -26,6 +28,7 @@ test('from a ledge, the ground is down below, and not at the height one stands',
 
 test('a hill in the way is ground on its top', () => assert.equal(blocks.groundAt(0, 0, 0), 2));
 test('what has a shape is no ground', () => assert.equal(blocks.groundAt(2, 0, 0), 0));
+test('a field is ground: its soil fills its block, whatever grows on it', () => assert.equal(blocks.groundAt(5, 0, 0), 0));
 test('under a roof, the ground is the floor; on it, the roof', () => {
   assert.equal(blocks.groundAt(4, 0, 0), 0);
   assert.equal(blocks.groundAt(4, 0, 4), 4);

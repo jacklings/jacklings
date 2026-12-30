@@ -132,6 +132,8 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   liquid?: true;
   /** Nothing can stand on it. */
   soft?: true;
+  /** Of a block: what lies on it is in it, as in a field of high wheat, one level high. A jackling sees that only from one step away, from further off the block alone; who stands there is seen. */
+  covers?: true;
   /** It holds the blocks beside it, and hangs on them. */
   sticky?: true;
   floats?: true;

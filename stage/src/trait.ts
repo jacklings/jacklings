@@ -50,6 +50,8 @@ export interface SightDefinition extends Needs {
   view(stage: Stage, me: Body, of?: Cell | 'new'): string;
   /** What changed in its sight while it did nothing, if anything did, and whether that is worth waking for. `keep`: it is told it now. */
   news(stage: Stage, me: Body, keep: boolean): { told: string; startles: boolean } | undefined;
+  /** It moved, a step of its way or all of it: what it passes and sees only from near, it is told with what is `new`. */
+  passes?(stage: Stage, me: Body): void;
 }
 export type Sight = Made<'sight'> & Omit<SightDefinition, keyof Needs>;
 

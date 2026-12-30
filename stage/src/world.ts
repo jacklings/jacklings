@@ -887,6 +887,7 @@ export class World implements Stage {
     mine.at = to;
     this.writer.touch(mine);
     this.arrived(mine);
+    if (mine.alive && !mine.gone) this.built.sight?.passes?.(this, mine);
   }
 
   turn(body: Body, [dx, dy]: readonly [number, number]): void {
