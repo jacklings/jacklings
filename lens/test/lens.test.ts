@@ -86,7 +86,7 @@ test('the script: one line for what each line of the record says to a reader, an
     '[1] 0s PLAY BEGINS',
     '[2] 0s Jackling 1 (jackling 1) WAKES', '[3] 0s Jackling 1 (jackling 1) NOTICES You wake on a meadow.', '[4] 1s Jackling 1 (jackling 1) THINKS Hm.', '[5] 2s Jackling 1 (jackling 1) WRITES (nobody reads it) A note to nobody.',
     '[6] 3s Jackling 1 (jackling 1) WHISPERS "Hello?"', '[7] 3s Jackling 3 (jackling 3) NOTICES Someone whispers: "Hello?"',
-    '[9] 4s Jackling 1 (jackling 1) DOES take({})', '[11] 4s Jackling 1 (jackling 1) IS ANSWERED You took it.',
+    '[9] 4s Jackling 1 (jackling 1) DOES take({}) at x 0, y 0', '[11] 4s Jackling 1 (jackling 1) IS ANSWERED You took it.',
     '[12] 5s vote v1 ENTERS {"open":true}', '[13] 5s ballot v1-1 ENTERS {"vote":"v1","by":1,"for":3}', '[14] 6s vote v1 CHANGES {"open":false,"out":[3]}', '[15] 6s THE GAME: Jackling 3 is out.',
     `[17] 7s Jackling 1 (jackling 1) REMEMBERS LESS: Its AI replaced the conversation so far by its own summary, to save tokens. Details from before may be gone.`,
     '[19] 8s Jackling 3 (jackling 3) IS GONE: It was voted out.', '[20] 9s Jackling 3 (jackling 3) WAKES again, remembering', '[21] 10s Jackling 3 (jackling 3) LEFT', '[22] 11s vote v1 EXITS', '[23] 12s the stage CHANGES {"round":2}',
@@ -94,6 +94,29 @@ test('the script: one line for what each line of the record says to a reader, an
     '[28] 18s Jackling 1 (jackling 1) NOTICES What did you want?', '[29] 18s Jackling 1 (jackling 1) ANSWERS: "To be heard."', '[31] 19s THE SCENE ENDS: It is over.',
   ]);
   assert.deepEqual(beatsOf(told).filter(beat => beat.happened === 'is answered').map(beat => [beat.number, beat.of]), [[8, 6], [11, 9], [30, 29]], 'what happened is there for a lens that writes its own lines');
+});
+
+test('the script says where on the stage: where one wakes, where what it acted on lies now or lay before, and the words a stage shows at a place', () => {
+  const sign = { what: 'mark', id: 'm1' }, brick = { what: 'block', id: 'b1' };
+  const record: Line[] = [
+    { type: 'start', t: 0, stage: 'yard', settings: {}, cast: [], saving: 'medium', minutes: 60, phases: [{ kind: 'play', most: 600 }], seed: 1, began: 0, blocks: [], things: [{ what: 'block', kind: 'brick', at: [4, -2, 0] }] },
+    { t: 0, type: 'enter', thing: { ...jackling(1), status: 'alive', at: [9, 0, 0] } }, { t: 0, type: 'enter', thing: { ...sign, text: 'Mia', at: [12, 0, 0] } },
+    { t: 1, type: 'act', who: 1, tool: 'take', args: {} }, { t: 1, type: 'change', thing: { what: 'block', at: [4, -2, 0] }, now: { id: 'b1', at: null, heldBy: 1 }, of: 3 },
+    { t: 2, type: 'act', who: 1, tool: 'walk', args: {} }, { t: 2, type: 'change', thing: jackling(1), now: { at: [8, 0, 0] }, of: 5 },
+    { t: 3, type: 'act', who: 1, tool: 'put', args: {} }, { t: 3, type: 'change', thing: jackling(1), now: { at: [9, 1, 1] }, of: 7 }, { t: 3, type: 'change', thing: brick, now: { at: [9, 1, 0], heldBy: null }, of: 7 },
+    { t: 4, type: 'change', thing: sign, now: { text: 'Mia · done' } }, { t: 5, type: 'change', thing: sign, now: { colour: '#ffffff' } },
+  ];
+  assert.deepEqual(scriptLines({ ...sceneOf(record, { looks: { ...NO_LOOKS, blocks: { brick: { colour: '#aa5533' } } } }), compacted: {} }).map(line => line.text.replace(' Jackling 1 (jackling 1)', '')), [
+    '[1] 0s WAKES at x 9, y 0', '[2] 0s THE STAGE SHOWS "Mia" at x 12, y 0', '[3] 1s DOES take({}) at x 4, y -2', '[5] 2s DOES walk({})', '[7] 3s DOES put({}) at x 9, y 1', '[10] 4s THE STAGE SHOWS "Mia · done" at x 12, y 0',
+  ]);
+});
+
+test('a lens has what the stage says of itself in one text, with what to watch for where it says that', async () => {
+  const card = { title: 'Yard', about: 'A yard.', teaser: 'Who builds?' }, said: string[] = [];
+  const reads = lens({ title: 'Reads', about: 'Reads.', makes: ['words'], make({ scene }) { said.push(scene.stageSaid()); return { words: { name: 'Read' } }; } });
+  await run(reads, sceneOf([], { stage: { card: { ...card, watch: 'Watch who builds what.' }, rules: ['Bricks fall.'], ends: 'When all are done.', wins: 'The highest wins.' } }));
+  await run(reads, sceneOf([], { stage: { card } }));
+  assert.deepEqual(said, ['The stage: Yard. A yard.\nHow its world works: Bricks fall.\nHow a scene ends there: When all are done. The highest wins.\nWhat to watch for there: Watch who builds what.', 'The stage: Yard. A yard.']);
 });
 
 test('scripted answers: in the order asked or worked out from the question; one of the wrong shape, a missing one and an error are questions nobody answered', async () => {

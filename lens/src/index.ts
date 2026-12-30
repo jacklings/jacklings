@@ -4,6 +4,7 @@
 import { memberOf } from '@jacklings/scene';
 import type { LensDefinition, LensMade, LensScene, Making } from '@jacklings/host';
 import { scriptLines, type ScriptLine } from './script.ts';
+import { stageSaid } from './stage.ts';
 
 export { REFUSED, type Answer, type Ask, type LensDefinition, type LensMade, type LensScene, type Making, type Refusal, type Shape, type Use, type Uses } from '@jacklings/host';
 export { NO_LOOKS, actOf, effectOf, lookOf, type Looks } from '@jacklings/looks';
@@ -20,6 +21,8 @@ export { LINE_KINDS, RECORD_TOOLS, filtered, recordTools, thingCount, type LineK
 
 export interface Scene extends LensScene {
   called(jackling: number): string;
+  /** What its stage says of itself: what it is, how its world works, how a scene ends there, and what to watch for. */
+  stageSaid(): string;
   script(): string;
   /** By the numbers of the record's lines; one that says nothing to a reader has none. */
   scriptLines(): ScriptLine[];
@@ -34,6 +37,7 @@ export interface Lens extends Omit<LensDefinition, 'make'> {
 const read = (scene: LensScene): Scene => ({
   ...scene,
   called: jackling => memberOf(scene.jacklings, jackling).name,
+  stageSaid: () => stageSaid(scene.stage),
   script: () => scriptLines(scene).map(line => line.text).join('\n'),
   scriptLines: () => scriptLines(scene),
 });

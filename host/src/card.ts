@@ -1,7 +1,7 @@
 // A card: what a stage, a lens or a JackPack is, for people, carried in the same place by each, with a cover as a
 // scene's.
 
-import { COVER, COVER_BYTES, TEASER, coverBytes, coverOf, isCover } from '@jacklings/scene';
+import { COVER, COVER_BYTES, TEASER, WATCH, coverBytes, coverOf, isCover } from '@jacklings/scene';
 
 export interface Card {
   title: string;
@@ -9,6 +9,9 @@ export interface Card {
   about: string;
   /** One short line that makes you want to see it, a question or a hook: at most TEASER words. A stage has one. */
   teaser?: string;
+  /** What matters on a stage, for whoever watches a scene of it and for the AIs of lenses: one to three sentences, at most WATCH characters.
+   * It says what to see, never how to show it. */
+  watch?: string;
   /** For people only, never told to an AI: what happens there, in a few short lines (POINTS). */
   points?: string[];
   /** Its author has not finished it: it may be wrong or change. People see it marked so; no AI is told. */
@@ -30,7 +33,7 @@ export type Beside = (file: string) => Uint8Array | null;
 type Said = { [Field in keyof CardText]?: unknown };
 
 /** In its order. */
-const FIELDS = Object.keys({ title: 0, about: 0, teaser: 0, points: 0, alpha: 0, license: 0 } satisfies Record<keyof CardText, 0>) as (keyof CardText)[];
+const FIELDS = Object.keys({ title: 0, about: 0, teaser: 0, watch: 0, points: 0, alpha: 0, license: 0 } satisfies Record<keyof CardText, 0>) as (keyof CardText)[];
 
 export const POINTS = { least: 3, most: 4, characters: 120 } as const;
 
@@ -44,11 +47,13 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 const NO_COVER = `Its ${COVER} is no JPEG of at most ${COVER_BYTES / 1_000_000} MB.`;
 
 /** Why this cannot be a card's text, in a sentence; null if it can. */
-export function cardProblem({ title, about, teaser, points, alpha, license }: Said): string | null {
+export function cardProblem({ title, about, teaser, watch, points, alpha, license }: Said): string | null {
   if (!isText(title)) return 'It has no title.';
   if (!isText(about)) return 'It says nothing of what it is: its about is one paragraph.';
   if (teaser !== undefined && !(isText(teaser) && teaser.trim().split(/\s+/).length <= TEASER.words && !teaser.includes('\n')))
     return `Its teaser is one short line of at most ${TEASER.words} words.`;
+  if (watch !== undefined && !(isText(watch) && watch.length <= WATCH.characters && !watch.includes('\n')))
+    return `Its watch is one to three sentences on what to watch for, at most ${WATCH.characters} characters.`;
   if (points !== undefined && !(Array.isArray(points) && points.length >= POINTS.least && points.length <= POINTS.most
     && points.every(one => isText(one) && one.length <= POINTS.characters))) return `Its points are ${POINTS.least} to ${POINTS.most} lines of at most ${POINTS.characters} characters each.`;
   if (alpha !== undefined && alpha !== true) return 'Its alpha is true, or left out once it is finished.';

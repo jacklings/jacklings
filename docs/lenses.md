@@ -28,6 +28,9 @@ export default lens({
 
 Its `title`, `about` and `points`, `alpha` while it is not finished, and its `license` if it has one ([sharing.md](sharing.md#its-licence)), are its card, with the `cover.jpg` beside `lens.ts`, as a stage's ([stages.md](stages.md#what-a-stage-is-made-of)): its `points` tell people what they get from it, in a few short lines told to entertain, and are never told to an AI.
 
+`scene.stageSaid()` gives what the stage says of itself, as text for a prompt: what it is, how its world works, how a scene ends there, and
+`What to watch for there`, if the stage says it. Give it to your AI: it is what your layer should make clear.
+
 To read a long scene, `spineOf(scene)` gives its spine: the lines that carry its story (what is said,
 written and thought, who comes and goes, the phases, what the stage announces and keeps), each with the
 number of its line in the record, and between them, for each jackling, one short note of what it did and

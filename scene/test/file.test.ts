@@ -75,6 +75,7 @@ test('a hand-made file is a scene with all a scene has: what it says wrongly of 
     stage: { name: 'orchard', minutes: 'ten', settings: { trees: { title: 'Trees', usual: 3, type: 'number' }, odd: 'no' }, roles: { picker: { title: 'Picker', model: 5 } },
              behaviours: { shares: { title: 'Shares', what: 'gives away', counted: true, more: 1 }, odd: null }, notes: { 'jacklings/film': 'Show the trees.', other: 7 } } });
   assert.deepEqual(made.about, { id: 'k7pm2xq9fte', title: 'Mine', state: 'done', ended: null });
+  assert.deepEqual(['Watch who shares.', 3].map(watch => checkedBundle({ ...bundle, stage: { card: { watch } } }).stage.card.watch), ['Watch who shares.', undefined], 'what to watch for is kept where it is said');
   assert.deepEqual(made.stage, { card: { title: '', about: '', teaser: '' }, rules: [], ends: '', settings: { trees: { title: 'Trees', usual: 3 } }, roles: { picker: { title: 'Picker' } } });
   assert.deepEqual([made.cover, 'extra' in made, made.usage], [null, false, { 1: { input: 3, cached: 0, output: 0 } }]);
   assert.deepEqual(checkedBundle({ ...bundle, stage: {}, usage: undefined }).stage, EMPTY_STAGE);

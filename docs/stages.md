@@ -17,6 +17,7 @@ export default defineStage({
   title: 'Meadow',
   about: 'A green square with two apple trees.',
   teaser: 'Two apple trees. Who gets the apples?',
+  watch: 'Watch who gets to the apples first, and whether anyone leaves one for the others.',
   rules: ['Apples fall from the trees; a jackling can eat them.'],
   ends: 'It ends when its time is up.',
   points: ['A green square with two apple trees, and jacklings who wander it.', 'Apples fall from the trees now and then, and a jackling can eat them.', 'Ten minutes, then it is over. Set more, if they need it.'],
@@ -54,6 +55,7 @@ Each part is typed and commented in `node_modules/@jacklings/stage/dist/define.d
 | Part | What it is |
 |---|---|
 | `teaser` | One short line on its card that makes you want to watch: a question or a hook, at most 10 words, plain and without spoilers. A player shows it before a scene plays, and a page where a short line fits. `'Hungry AIs on an island. Who shares?'` |
+| `watch` | What matters on it, for whoever watches a scene and knows nothing: one to three plain sentences, at most 300 characters. Its page shows them as "What to watch for", and its scenes carry them, so that every lens, a film or the review, knows what it must make clear. Say what to see, never how to show it. `'Everyone gets hungry. Watch who shares, and who steals.'` It can be left out. |
 | `title`, `about`, `points` | Its card, as every stage, lens and JackPack has one, with its `cover.jpg`: its title, what it is in one paragraph (`about`), and its `points`: for people only, never told to an AI, what happens there, told to entertain, in 3 or 4 short lines of one or two sentences (at most 120 characters each), as its page shows them. True facts, with a wink: `'The berries look delicious. They are poison: who eats one gets weaker twice as fast, until an apple heals it.'` |
 | `alpha` | `true` while it is not finished. Wherever its card shows, people see it marked "Alpha": it may be wrong or change. Leave it out once it is done. |
 | `license` | What others may do with it, `'MIT'` for one ([sharing.md](sharing.md#its-licence)). Left out: all rights reserved. |

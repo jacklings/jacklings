@@ -49,9 +49,9 @@ function about(raw: unknown): About {
 }
 
 function stageShown(raw: unknown): StageShown {
-  const given = read(raw), card = read(given.card), wins = text(given.wins);
+  const given = read(raw), card = read(given.card), watch = text(card.watch), wins = text(given.wins);
   return {
-    ...EMPTY_STAGE, card: { title: text(card.title), about: text(card.about), teaser: text(card.teaser) },
+    ...EMPTY_STAGE, card: { title: text(card.title), about: text(card.about), teaser: text(card.teaser), ...watch && { watch } },
     rules: Array.isArray(given.rules) ? given.rules.filter(rule => typeof rule === 'string') : [], ends: text(given.ends), ...wins && { wins },
     settings: each(given.settings, one => ({ title: text(one.title), usual: one.usual })),
     roles: each(given.roles, one => ({ title: text(one.title), ...isIcon(one.icon) && { icon: one.icon } })),

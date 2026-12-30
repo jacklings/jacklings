@@ -13,7 +13,7 @@ type Read = Pick<LensScene, 'record' | 'looks' | 'compacted' | 'jacklings'>;
 /** The kinds of lines a filter takes, each of the beats it holds. */
 export const LINE_KINDS = {
   said: ['says', 'answers'], acts: ['does'], answers: ['is answered', 'is refused'], notices: ['notices'], writes: ['writes'], thinks: ['thinks', 'remembers less'],
-  enters: ['wakes', 'wakes again', 'comes back', 'left', 'is gone'], kept: ['is kept', 'is announced'], phases: ['begins', 'goes on', 'ends'],
+  enters: ['wakes', 'wakes again', 'comes back', 'left', 'is gone'], kept: ['is kept', 'is announced', 'is shown'], phases: ['begins', 'goes on', 'ends'],
 } as const satisfies Record<string, readonly Happened[]>;
 
 export type LineKind = keyof typeof LINE_KINDS;

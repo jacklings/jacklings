@@ -4,7 +4,7 @@
 // rates anything. A spine too long for one question is read in parts cut at seams. Where a jackling got stuck, it
 // marks, in its own words. It is the recorder's own, no lens anyone installs: its layer's maker is REVIEW.
 
-import { ABOUT_SCRIPT, MOST_TEASER, MOST_TITLE, cut, lens, loops, memberOf, seamsOf, spineOf, type Chapter, type LensScene, type Mark, type SpineLine, type Words } from '@jacklings/lens';
+import { ABOUT_SCRIPT, MOST_TEASER, MOST_TITLE, cut, lens, loops, memberOf, seamsOf, spineOf, type Chapter, type LensScene, type Mark, type Scene, type SpineLine, type Words } from '@jacklings/lens';
 import { REVIEWS } from '@jacklings/scene';
 
 /** Characters in one question at most, of the spine and of a chapter alike. */
@@ -25,11 +25,11 @@ const TURNS = { chapters: [{ from: 'number', turn: 'text' }] } as const;
 const WRITTEN = { title: 'text', who: ['number'], text: 'text' } as const;
 
 /** What every question tells first: the experiment, its stage and who plays. */
-function about({ stage, jacklings }: Read): string {
+function about({ stage, jacklings, stageSaid }: Scene): string {
   const cast = jacklings.map(member => `${member.number} ${member.name}${'actor' in member ? '' : ' (a host, outside the world)'}`).join(', ');
   return `This is a scene of an experiment: AI agents, here called jacklings, were placed on a small stage with a few tools,
-and nobody talked to them. The stage: ${stage.card.title}. ${stage.card.about}
-${stage.rules.length ? `How its world works: ${stage.rules.join(' ')}\n` : ''}The jacklings, by number: ${cast}.`;
+and nobody talked to them. ${stageSaid()}
+${stage.card.watch ? 'Say what came of what there is to watch for, as far as the record shows it, and nothing it does not show.\n' : ''}The jacklings, by number: ${cast}.`;
 }
 
 const spineText = (spine: readonly SpineLine[], seams: ReadonlySet<number>): string =>

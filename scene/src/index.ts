@@ -13,7 +13,7 @@ export { MOST_FOCUS, MOST_GIST, MOST_TEASER, REVIEW, REVIEWS, SHOWN, byMade, cha
          type Behaviour, type Chapter, type Edited, type Layer, type LensRun, type Made, type Shown, type Shows, type Table, type Words } from './layer.ts';
 export { COMPACTED, NO_USAGE, added, compactionsOf, mindUsageOf, usageOf, type MindUsage, type Usage } from './usage.ts';
 export { CREDITS, crewOf, filmSeconds, rollSeconds, type Credited } from './credits.ts';
-export { EMPTY_STAGE, FORMAT, NO_SCENE, TEASER, STATES, isLive, isState, memberOf,
+export { EMPTY_STAGE, FORMAT, NO_SCENE, TEASER, WATCH, STATES, isLive, isState, memberOf,
          type About, type Bundle, type Edition, type Ended, type Member, type SceneState, type StageShown } from './bundle.ts';
 export { LOOK_PARTS, UNNAMED, apart, drawn, jacklingLook, isLook, type JacklingLook } from './look.ts';
 export { recordHash, sha256 } from './hash.ts';

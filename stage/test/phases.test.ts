@@ -255,6 +255,9 @@ test('a stage says what it is on its card, with a teaser: one short line', () =>
   const definition = { title: 'Pond', about: 'A pond.', teaser: 'Who jumps in first?', rules: [], ends: '', minutes: { usual: 1, least: 1 }, settings: {}, phases: () => [{ kind: 'play', verbs: [] }] };
   assert.equal(defineStage(definition).teaser, 'Who jumps in first?');
   assert.throws(() => defineStage({ ...definition, teaser: undefined } as never), /Its teaser is one short line of at most 10 words\./);
+  assert.equal(defineStage({ ...definition, watch: 'Watch who jumps in first, and who only says so.' }).watch, 'Watch who jumps in first, and who only says so.');
+  assert.ok(!('watch' in defineStage(definition)));
+  for (const watch of ['', 'One line.\nAnother.', 'Long. '.repeat(60)]) assert.throws(() => defineStage({ ...definition, watch }), /Its watch is one to three sentences on what to watch for, at most 300 characters\./);
   assert.throws(() => defineStage({ ...definition, teaser: 'A pond, some frogs, a heron, and nobody who tells them anything.' }), /at most 10 words/);
   assert.throws(() => defineStage({ ...definition, about: '' }), /It says nothing of what it is/);
 });

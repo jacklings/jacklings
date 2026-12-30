@@ -35,7 +35,7 @@ Lines of the script are pointed at by their numbers in square brackets. The shot
   few lines that matter, not whole conversations); faster, it is only movement. "on" (optional): the camera is on that jackling, with "close": true from near; without
   "on" it shows the jacklings and the stage around them. More for the camera, all optional:
   "with": <jackling number>: a second one in the picture with the one it is "on": two who meet, talk, quarrel.
-  "at": [x, y]: a place of the stage, as the script gives places: without "on" the camera is on that place (a
+  "at": [x, y]: a place of the stage, as the script gives it after a line ("at x 3, y -2" is [3, -2]): without "on" the camera is on that place (a
   thing, a place, a piece of work: what the story is about), with "on" it is what that jackling looks at.
   "view": ${listed(VIEWS)}.
   "move": ${listed(CAMERA_MOVES)}.

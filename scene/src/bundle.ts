@@ -63,10 +63,10 @@ export interface About {
 }
 
 /** What a scene carries of its stage, for people and the AIs of lenses alike: of its card the title, the paragraph
- * `about` and the one line `teaser`, never its points, which are for people only; how its world works (`rules`), when a scene ends by itself
+ * `about`, the one line `teaser` and what to watch for (`watch`), where it says that, never its points, which are for people only; how its world works (`rules`), when a scene ends by itself
  * (`ends`), who wins, where someone does (`wins`); its settings and roles. */
 export interface StageShown {
-  card: { title: string; about: string; teaser: string };
+  card: { title: string; about: string; teaser: string; watch?: string };
   rules: string[];
   ends: string;
   wins?: string;
@@ -76,6 +76,8 @@ export interface StageShown {
 
 /** A card's teaser: one short line, of at most this many words. */
 export const TEASER = { words: 10 } as const;
+/** What to watch for on a stage: at most this many characters. */
+export const WATCH = { characters: 300 } as const;
 
 export const EMPTY_STAGE: StageShown = { card: { title: '', about: '', teaser: '' }, rules: [], ends: '', settings: {}, roles: {} };
 

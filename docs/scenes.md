@@ -45,7 +45,7 @@ actor without a model thinks with the usual model of the first AI that answers. 
 | **record** | One line for everything that happened, in the order of time. |
 | **about** | Its id, the id, version and build of its stage file, its state, how it ended, and a title or teaser its owner set. |
 | **jacklings** | Who each mind is: its number, name, AI and look; a jackling with its actor and role, a host with the `ai` setting it thinks with. |
-| **stage** | What the stage is: of its card its title, what it is about and its teaser (never its points, which are for people only), its rules, when it ends, who wins, its settings and roles. |
+| **stage** | What the stage is: of its card its title, what it is about, its teaser and what to watch for (never its points, which are for people only), its rules, when it ends, who wins, its settings and roles. |
 | **looks** | How the stage's things, acts and effects are drawn, and which of them move the story: all data, with the shapes they wear. |
 | **layers** | What was made of it: words, behaviours, a film, marks on the record, chapters, a table, short versions of long lines. Each names its maker by its id, its title and its build, as a scene names its stage: a lens, or `review`, the review every scene gets, with the recorder's version as its build. |
 | **usage** | The tokens each jackling's AI used, and where it summed up its conversation. |

@@ -18,7 +18,7 @@ export interface ReadLine { number: number; text: string; who?: number; beat?: B
 
 const NOTICED = 80, ARGS = 40;
 
-const STORY: readonly Happened[] = ['says', 'answers', 'writes', 'thinks', 'wakes', 'wakes again', 'comes back', 'left', 'is gone', 'begins', 'goes on', 'ends', 'is announced', 'is kept'];
+const STORY: readonly Happened[] = ['says', 'answers', 'writes', 'thinks', 'wakes', 'wakes again', 'comes back', 'left', 'is gone', 'begins', 'goes on', 'ends', 'is announced', 'is shown', 'is kept'];
 const SPOKEN: readonly Happened[] = ['says', 'answers'];
 const TURN: readonly Happened[] = ['says', 'answers', 'does', 'writes', 'thinks'];
 
