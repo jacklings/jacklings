@@ -13,7 +13,7 @@ export { BLOCK, CREATURE, ITEM, JACKLING, MARK, SIDES, STAGE, WAYS, cellKey, cel
 export { timeSaid } from './time.ts';
 
 export type {
-  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Option, Place, Pointed, Pointing, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbLook,
+  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Option, Place, Pointed, Pointing, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbArgs, VerbLook,
 } from './sdk.ts';
 export type { Position, Side, Way } from '@jacklings/record';
 export { MOST_NAME } from '@jacklings/host';

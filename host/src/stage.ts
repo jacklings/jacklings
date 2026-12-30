@@ -110,23 +110,24 @@ export interface Jackling extends Mind, Omit<Actor, 'count' | 'names'> {
   name: string;
 }
 
-export type Arg =
-  | { type: 'number'; about?: string; min?: number; max?: number; whole?: true; optional?: true }
+/** `min`, `max`: the least and the most it may be, which whoever is asked for it is told. `Limit`: what a limit is said as. */
+export type Arg<Limit = number> =
+  | { type: 'number'; about?: string; min?: Limit; max?: Limit; whole?: true; optional?: true }
   | { type: 'text'; about?: string; optional?: true }
   | { type: 'one of'; options: readonly string[]; about?: string; optional?: true };
 
-export type Args = Record<string, Arg>;
+export type Args<Limit = number> = Record<string, Arg<Limit>>;
 
-type GivenOne<A extends Arg> = A extends { type: 'number' } ? number
+type GivenOne<A extends Arg<unknown>> = A extends { type: 'number' } ? number
   : A extends { type: 'one of'; options: readonly (infer O)[] } ? O
   : string;
 
-export type Given<A extends Args> =
+export type Given<A extends Args<unknown>> =
   { [K in keyof A as A[K] extends { optional: true } ? never : K]: GivenOne<A[K]> }
   & { [K in keyof A as A[K] extends { optional: true } ? K : never]?: GivenOne<A[K]> };
 
 /** `about` is all the jackling is told of it. How it is shown is in the stage's looks, under `act <its name>`. */
-export interface Tool<A extends Args = Args> {
+export interface Tool<A extends Args<unknown> = Args> {
   about: string;
   args: A;
   /** Its act and its answer are kept from viewers until a phase that reveals. */

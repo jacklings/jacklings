@@ -5,7 +5,7 @@ import type { ActAnswer, Arg, Args, Tool } from '@jacklings/host';
 import { JACKLING } from '@jacklings/record';
 import { HEIGHT, POSITION, WHERE, whatOf } from './aim.ts';
 import type { Built } from './define.ts';
-import { isBody, withArticle, type Jackling, type Thing, type Verb } from './sdk.ts';
+import { isBody, withArticle, type Jackling, type Thing, type Verb, type VerbArgs } from './sdk.ts';
 import type { Places } from './places.ts';
 import type { Piece, World } from './world.ts';
 
@@ -13,7 +13,7 @@ import type { Piece, World } from './world.ts';
 export type Later = () => ActAnswer;
 
 export interface Offered {
-  tool: Tool;
+  tool: Tool<VerbArgs>;
   /** The things it is done to, if only some. */
   on?: string[];
   run(world: World, me: Piece, args: any): ActAnswer | Promise<Later>;
@@ -69,7 +69,7 @@ export function offered(verbs: Verb[], built: Built, places: Places): Record<str
   const told = (args: Record<string, any>) => Object.fromEntries(Object.entries(args).map(([name, arg]) =>
     [name, arg.about ? { ...arg, about: arg.about.replaceAll(POSITION, places.example) } : arg]));
   for (const verb of verbs) {
-    const tool = (args: Record<string, any>): Tool => ({ about: verb.about, args: told(args), ...verb.needed && { needed: true }, ...verb.secret && { secret: true } });
+    const tool = (args: Record<string, any>): Tool<VerbArgs> => ({ about: verb.about, args: told(args), ...verb.needed && { needed: true }, ...verb.secret && { secret: true } });
     if (verb.to !== 'thing') {
       tools[verb.name] = { tool: tool(verb.args), run: (world, me, args) => world.does(verb.name, me, args, () => verb.does!(world, me as unknown as Jackling, args, undefined as never)) };
       continue;

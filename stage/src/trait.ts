@@ -2,11 +2,11 @@
 // effect, a sight or a phase. A trait brings what it needs, the traits it brings and what it adds to every jackling,
 // so a stage has it all by picking the trait. A JackPack exports their makers.
 
-import { traitKey, type Args, type Trait as HostTrait, type TraitAbout, type TraitKind } from '@jacklings/host';
+import { traitKey, type Trait as HostTrait, type TraitAbout, type TraitKind } from '@jacklings/host';
 import type { BlockLook, EffectLook, Look, Shape, StageLook } from '@jacklings/looks';
 import { BLOCK, CREATURE, ITEM } from '@jacklings/record';
 import type { PhaseOf } from './define.ts';
-import type { Body, BodyThing, Cell, Event, Events, Option, Stage, Thing, Verb } from './sdk.ts';
+import type { Body, BodyThing, Cell, Event, Events, Option, Stage, Thing, Verb, VerbArgs } from './sdk.ts';
 
 /** What a trait adds to every jackling: its look, its events, and what others and itself notice about it. */
 export type JacklingPart = Pick<BodyThing, 'look' | 'on' | 'seen'>;
@@ -65,7 +65,7 @@ export type Trait = Verb | ThingTrait | ShapeTrait | Effect | Sight | PhaseTrait
  * makes one trait of the same options, each the same value: `map({ located: true })` twice is one sight. */
 export type Maker<Made extends Trait = Trait, Options extends [options?: object] = any> = ((...options: Options) => Made) & TraitAbout & { kind: Made['kind'] };
 
-export type VerbDefinition<A extends Args> = Needs & Omit<Verb<A>, keyof Made<'verb'> | 'args'> & { args?: A };
+export type VerbDefinition<A extends VerbArgs> = Needs & Omit<Verb<A>, keyof Made<'verb'> | 'args'> & { args?: A };
 
 /** The shapes a look wears. */
 export function worn(look: { shape?: ShapeTrait; states?: readonly { shape?: ShapeTrait }[]; holds?: ShapeTrait } | undefined): ShapeTrait[] {
@@ -98,7 +98,7 @@ function maker(kind: TraitKind, name: string, about: string, define: (...options
 /** Makes a trait's maker, by its kind: `trait.verb('walk', 'Walk a path.', () => ({ does … }))`, `trait.thing('tree', 'A tree.', ({ thirst }: Growing = {}) => ({ … }))`.
  * What it is for, `about`, is the same whatever its options. */
 export const trait = {
-  verb: <const A extends Args = {}, Options extends [options?: object] = [], More extends object = {}>(name: string, about: string, define: (...options: Options) => VerbDefinition<A> & More) =>
+  verb: <const A extends VerbArgs = {}, Options extends [options?: object] = [], More extends object = {}>(name: string, about: string, define: (...options: Options) => VerbDefinition<A> & More) =>
     maker('verb', name, about, define) as Maker<Verb<A> & More, Options>,
   thing: <Options extends [options?: object] = []>(name: string, about: string, define: (...options: Options) => ThingDefinition) =>
     maker('thing', name, about, define) as Maker<ThingTrait, Options>,

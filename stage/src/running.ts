@@ -1,17 +1,17 @@
 // A block world as whoever runs the scene asks of it: jacklings act in it, and it says what they sense.
 
-import type { ActAnswer, Briefing, Host, Scenery, Phase, Run, Stage, Tool } from '@jacklings/host';
+import type { ActAnswer, Arg, Briefing, Host, Scenery, Phase, Run, Stage, Tool } from '@jacklings/host';
 import { phasePlace, type Ending } from '@jacklings/record';
-import { isAbility } from './abilities.ts';
+import { ABILITIES, isAbility, type Ability } from './abilities.ts';
 import type { Built, RoleOf } from './define.ts';
-import type { Jackling, Text } from './sdk.ts';
+import type { Jackling, Text, VerbArgs } from './sdk.ts';
 import type { Offered } from './tools.ts';
 import { World, type Piece } from './world.ts';
 
 export class Running implements Stage {
   readonly world: World;
   private readonly offered: Record<string, Offered>;
-  private readonly toolset: Record<string, Tool>;
+  private readonly toolset: Record<string, Tool<VerbArgs>>;
   private readonly roles: Record<string, RoleOf>;
   private readonly tellsNames: boolean;
   private readonly sensed = new Map<Piece, string>();
@@ -63,12 +63,19 @@ export class Running implements Stage {
     return host ? Object.fromEntries(Object.entries(host.tools).map(([name, { about, args }]) => [name, { about, args }])) : this.toolsOf(this.world.bodyOf(who));
   }
 
-  /** Its tools, with its own numbers in what they say. */
+  /** Its tools, with its own numbers in what they say and ask for; none that asks for a number it has none for. */
   private toolsOf(body: Piece | undefined): Record<string, Tool> {
-    if (!body) return this.toolset;
-    const said = (about: string) => about.replace(/\{(\w+)\}/g, (whole, name: string) => (isAbility(name) ? String(body[name]) : whole));
-    return Object.fromEntries(Object.entries(this.toolset).map(([name, tool]) => [name, { ...tool, about: said(tool.about),
-      args: Object.fromEntries(Object.entries(tool.args).map(([arg, asked]) => [arg, asked.about ? { ...asked, about: said(asked.about) } : asked])) }]));
+    const able = body ?? ABILITIES;
+    const said = (about: string) => about.replace(/\{(\w+)\}/g, (whole, name: string) => (isAbility(name) ? String(able[name]) : whole));
+    const limit = (one: number | Ability | undefined) => (typeof one === 'string' ? able[one] : one);
+    const asked = (arg: Arg<number | Ability>): Arg => ({
+      ...arg, ...arg.about && { about: said(arg.about) },
+      ...arg.type === 'number' && { min: limit(arg.min), max: limit(arg.max) },
+    } as Arg);
+    const some = (arg: Arg) => arg.type !== 'number' || arg.optional || arg.min === undefined || arg.max === undefined || arg.min <= arg.max;
+    return Object.fromEntries(Object.entries(this.toolset)
+      .map(([name, tool]): [string, Tool] => [name, { ...tool, about: said(tool.about), args: Object.fromEntries(Object.entries(tool.args).map(([arg, one]) => [arg, asked(one)])) }])
+      .filter(([, { args }]) => Object.values(args).every(some)));
   }
 
   act(who: number, name: string, args: Record<string, unknown>, line: number): ActAnswer | Promise<ActAnswer> {

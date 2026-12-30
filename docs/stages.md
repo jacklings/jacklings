@@ -231,8 +231,10 @@ roles: {
 
 A rule and a verb read them on the jackling, as they are now, and change them as facts: `me.reaches`,
 `me.set({ jumps: 1 })` while it is tired, `me.set({ jumps: null })` for what it was. The record has them as
-facts of each jackling. No jackling is told of them: a verb that is too much for one says so, with its own
-number. What a verb says to an AI has the jackling's number where it says `{throws}`. A creature has
+facts of each jackling. A jackling learns of them by its tools and by what refuses it: a verb whose argument
+is limited by an ability names it, `strength: { type: 'number', min: 1, max: 'jumps', whole: true }`, and each
+jackling is told its own limit, "a whole number from 1 to 2". One that jumps 0 has no number to give, so it
+does not get the verb. What a verb says to an AI has the jackling's number where it says `{throws}`. A creature has
 `abilities` of its own: a rabbit has `{ climbs: 1 }`. A creature that comes into sight wakes a jackling that
 waits; one with `quiet: true` does not: it is noticed at the next look, or with what the jackling is told next.
 

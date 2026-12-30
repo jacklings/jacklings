@@ -185,8 +185,11 @@ export type Step = { to: Place } | { wall: Handle } | { edge: true };
 /** The way a thing takes to where it ends, and the seconds it takes. */
 export interface Route { path: Position[]; over?: number }
 
+/** What a verb asks for. A number's limit may be an ability: that of whoever has the tool. Who has none that fits, as with `min: 1, max: 'jumps'` one that jumps 0, does not get the tool. */
+export type VerbArgs = Args<number | Ability>;
+
 /** A tool its jacklings call by its name, there because a phase offers it. `about`: all they are told of it. */
-export interface Verb<A extends Args = any> extends Made<'verb'> {
+export interface Verb<A extends VerbArgs = any> extends Made<'verb'> {
   args: A;
   /** No role can be without it. */
   needed?: true;
