@@ -201,6 +201,8 @@ export class World implements Stage {
   private moved: Set<Piece> | null = null;
   /** Events and settling going on: what they move is not the verb's doing. */
   private ruling = 0;
+  /** What fell since the world was last settled, each with where it came to lie. */
+  private readonly fallen = new Map<Piece, Place>();
 
   constructor(built: Built, chosen: Record<string, any>, host: Host, seed: number) {
     this.built = built;
@@ -752,6 +754,7 @@ export class World implements Stage {
       this.lost(piece, route ?? { path: [] });
       return null;
     }
+    if (at[2] < from[2]) this.falls(piece, at);
     if (piece.what === BLOCK) {
       this.lands(piece, at, route);
       return at;
@@ -771,8 +774,14 @@ export class World implements Stage {
     return piece.what === BLOCK ? isHeld(this, at, piece.def) : supported(this, at);
   }
 
+  /** It fell, and lies there now. A liquid flows: it does not fall. */
+  falls(piece: Piece, to: Place): void {
+    if (!piece.def.liquid) this.fallen.set(piece, to);
+  }
+
   /** It lies somewhere else now: it fell. */
   fell(piece: Piece, to: Place): void {
+    this.falls(piece, to);
     piece.at = to;
     this.writer.touch(piece);
     this.arrived(piece);
@@ -1122,6 +1131,9 @@ export class World implements Stage {
   /** Things come to rest and are seen, and what follows from them is so. */
   settled(but: Piece | null): void {
     this.settle();
+    const fallen = [...this.fallen].flatMap(([piece, at]) => (!piece.gone && same(piece.at, at) ? [piece] : []));
+    this.fallen.clear();
+    if (fallen.length) this.fire(this.stagePiece, 'fell', { fallen });
     for (const body of this.bodies()) this.fire(body, 'settles');
     this.fire(this.stagePiece, 'settles');
     this.lookOut(but);

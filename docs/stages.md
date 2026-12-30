@@ -73,7 +73,7 @@ Each part is typed and commented in `node_modules/@jacklings/stage/dist/define.d
 | `highlights` | What moves the story: verbs its phases offer and effects it has, `highlights: [ring(), polls, announcement()]`. The player marks them on the timeline and its camera turns to them. Only the stage knows what matters in it: a trait never says. |
 | `jackling` | What every jackling is: its look and its events. |
 | `tellsNames` | Every jackling has a name: the one its actor gives it (the cast's `names`), else one drawn for it as the scene begins. Viewers always see it. `true`: each is told its own with its brief, "You are called Mia.", and knows the names of the others it meets. Without, it is told no name and knows none. |
-| `on` | The stage's own events: `appears` builds the world, `settles` comes after every moment. |
+| `on` | The stage's own events: `appears` builds the world, `settles` comes after every moment, `fell` when blocks or items (`fallen`) fell a level or more, for whatever reason, and lie now. |
 
 ## Phases
 
@@ -217,7 +217,7 @@ What a body can do is a few numbers, and verbs read them instead of having numbe
 | Ability | Usual | What reads it |
 |---|---|---|
 | `sees` | 3 | How many steps it sees; from higher up, as much further. Its sight, and pointing at what is in sight. |
-| `hears` | 5 | How many steps away it hears somebody talk, and somebody it does not see walk into that distance or out of it. A whisper is heard at 0.4 of it, a shout at twice of it, and words get lost further away. |
+| `hears` | 5 | How many steps away it hears somebody talk, and somebody it does not see walk into that distance or out of it, and a block fall. A whisper is heard at 0.4 of it, a shout at twice of it, and words get lost further away. |
 | `reaches` | 2 | How many levels up and down from its feet it reaches: every verb done to a thing, and `put`. Sideways it is always the place beside it. |
 | `jumps` | 2 | How high and far: `jump`. |
 | `climbs` | 0 | How many levels it walks up in a step: `walk`. |

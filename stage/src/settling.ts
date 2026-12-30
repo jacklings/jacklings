@@ -47,7 +47,8 @@ function fall(world: World): boolean {
     }
     if (!lowest) return round > 0;
     const [x, y, z] = lowest.at;
-    world.drop(lowest, [x, y, z - 1]);
+    const came = world.drop(lowest, [x, y, z - 1]);
+    if (came) world.falls(lowest, came);
   }
   return true;
 }

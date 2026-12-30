@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { played } from '@jacklings/engine/test';
-import { BLOCK, defineStage, trait } from '../src/index.ts';
+import { BLOCK, defineStage, trait, type Stage } from '../src/index.ts';
 
 test('a jackling that leaves holding a block lets it go where it stood', async () => {
   const go = trait.verb('go', 'Go.', () => ({ does: (_, me) => (me.leave('It went.'), { told: 'You go.' }) }));
@@ -80,4 +80,33 @@ test('a block put into a liquid that carries it on, into the next and then to dr
     assert.equal(blocks('water').length, 2);
     await act(1, 'take');
   }
+});
+
+test('the stage is told once what fell: let go in the air, or with nothing under it any more; not what is put where it lies', async () => {
+  const fell: string[] = [];
+  const act = (name: string, does: (stage: Stage) => void) => trait.verb(name, `${name}.`, () => ({ does: stage => (does(stage), { told: name }) }))();
+  const definition = defineStage({
+    title: 'Square', about: 'A test.', teaser: 'Who wins?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
+    roles: { jackling: { title: 'Jackling', least: 1, most: 1, brief: 'You are on a square.' } },
+    phases: () => [{ kind: 'play', most: 60, verbs: [
+      act('lay', stage => void stage.drop(stage.place('stone', [-1, 0, 0]), [1, 0, 0])),
+      act('let', stage => void stage.drop(stage.place('stone', [-1, 0, 0]), [1, 0, 4])),
+      act('undermine', stage => stage.remove(stage.block([1, 0, 0])!)),
+    ] }],
+    things: [trait.thing('floor', 'The floor.', () => ({ what: BLOCK, fixed: true, falls: false }))(), trait.thing('stone', 'A stone.', () => ({ what: BLOCK }))()],
+    on: {
+      appears(stage) {
+        for (const cell of stage.square(3)) stage.place('floor', [...cell, -1]);
+        stage.jacklings[0]!.enter([0, 0]);
+      },
+      fell: (_stage, { fallen, by }) => void fell.push(`${by?.id}: ${fallen!.map(({ at }) => at!.join()).join(' ')}`),
+    },
+  });
+  const scene = played(definition);
+  await scene.act(1, 'lay');
+  assert.deepEqual(fell, []);
+  await scene.act(1, 'let');
+  assert.deepEqual(fell.splice(0), ['1: 1,0,1']);
+  await scene.act(1, 'undermine');
+  assert.deepEqual(fell, ['1: 1,0,0']);
 });
