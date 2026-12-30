@@ -217,6 +217,39 @@ function checkoutOf(source: string): string {
   return checkout;
 }
 
+test('a project on one line of the SDK keeps the newest JackPacks made for that line, and gets the later ones once it asks for theirs', async () => {
+  toNpm('@jacklings/tiny', '0.3.0');
+  const needing = (range: string) => ({ peerDependencies: { '@jacklings/tiny': range } });
+  toPlatform('@mia/sorrels', 1, needing('^0.2.0'));
+  toPlatform('@mia/sorrels', 2, needing('^0.2.0'));
+  toPlatform('@mia/sorrels', 3, needing('^0.3.0'));
+  const project = projectWanting({ '@mia/sorrels': '*', '@jacklings/tiny': '^0.2.0' });
+  await installProject(project);
+  assert.deepEqual([installed(project, '@mia/sorrels'), installed(project, '@jacklings/tiny'), await behindIn(project)], ['@mia/sorrels 2.0.0', '@jacklings/tiny 0.2.0', false]);
+  writeFileSync(join(project, 'package.json'), readFileSync(join(project, 'package.json'), 'utf8').replace('^0.2.0', '^0.3.0'));
+  assert.equal(await behindIn(project), true);
+  await installProject(project);
+  assert.deepEqual([installed(project, '@mia/sorrels'), installed(project, '@jacklings/tiny')], ['@mia/sorrels 3.0.0', '@jacklings/tiny 0.3.0']);
+  toPlatform('@mia/teasels', 1, needing('^0.4.0'));
+  await assert.rejects(installProject(projectWanting({ '@mia/teasels': '*', '@jacklings/tiny': '^0.3.0' })), /ERESOLVE/, 'where none goes with it, npm says why');
+});
+
+test('in development a project gets the SDK of the checkout in the line it asks for, whatever line that is at', async () => {
+  const checkout = checkoutOf('export default 1;\n'), about = join(checkout, 'tiny', 'package.json');
+  writeFileSync(about, readFileSync(about, 'utf8').replace('"0.2.0"', '"0.3.0"'));
+  process.env.JACKLINGS_SDK = checkout;
+  try {
+    for (const line of ['0.2', '0.3', '1.4']) {
+      const project = projectWanting({ '@jacklings/tiny': `^${line}.0` });
+      await installProject(project);
+      const { version, checkout: made } = JSON.parse(readFileSync(join(project, 'node_modules', '@jacklings', 'tiny', 'package.json'), 'utf8')) as { version: string; checkout?: true };
+      assert.deepEqual([version.replace(/\.\d+$/, ''), made, await behindIn(project)], [line, true, false]);
+    }
+  } finally {
+    delete process.env.JACKLINGS_SDK;
+  }
+});
+
 test('in development a project gets the SDK of the checkout as it is, and is behind once that is saved; with the live platform it never does', async () => {
   const checkout = checkoutOf('export default 1;\n'), source = join(checkout, 'tiny', 'src', 'index.ts');
   toPlatform('@mia/plums', 1, { peerDependencies: { '@jacklings/tiny': '^0.2.0' } });

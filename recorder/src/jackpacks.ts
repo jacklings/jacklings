@@ -282,7 +282,8 @@ async function npmSays(project: string, args: string[], npming: Npming = {}): Pr
 async function withRegistry<Done>(project: string, run: (registry: Registry) => Promise<Done>): Promise<Done> {
   const { said, failed } = await npmSays(project, ['config', 'get', 'registry']), npms = said.split('\n').find(line => URL.canParse(line));
   if (!npms) throw failed ?? new Error(`npm names no registry: ${said}`);
-  const registry = await servedRegistry(npms, there(), await servedIn(project), await sdkHere());
+  const wanted = Object.fromEntries(dependenciesIn(aboutOf(project)));
+  const registry = await servedRegistry(npms, there(), await servedIn(project), wanted, await sdkHere(wanted));
   try {
     return await run(registry);
   } finally {

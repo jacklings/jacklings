@@ -141,10 +141,18 @@ function fail(why: string): never {
   throw new Error(why);
 }
 
+/** A package's package.json as one version of this checkout: it needs those beside it in that version too. */
+export function ofCheckout(about: About, version: string): About {
+  const names = new Set(PACKAGES.map(one => one.about.name));
+  const needs = (needed: object | undefined) => needed && Object.fromEntries(Object.entries(needed).map(([name, range]) => [name, names.has(name) ? `^${version}` : range]));
+  const { dependencies, peerDependencies } = about;
+  return { ...about, version, checkout: true, ...dependencies && { dependencies: needs(dependencies)! }, ...peerDependencies && { peerDependencies: needs(peerDependencies)! } };
+}
+
 /** The package this names with a version, `@jacklings/stage@0.2.9`, as that version. */
 function asVersion(named: string): Package {
   const at = named.lastIndexOf('@'), one = PACKAGES.find(({ about }) => about.name === named.slice(0, at)) ?? fail(`There is no package ${named} here.`);
-  return { ...one, about: { ...one.about, version: named.slice(at + 1), checkout: true } };
+  return { ...one, about: ofCheckout(one.about, named.slice(at + 1)) };
 }
 
 if (process.argv[1] === import.meta.filename) {

@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import { jackpackOf, namedIn, packageJsonOf, versionSaid } from '@jacklings/host';
 import { fileThere, versionsThere, type Platform } from '@jacklings/pack';
 import type { FromCheckout } from './checkout.ts';
+import { goTogether } from './ranges.ts';
 import { hasToken, hostsOf } from './serving.ts';
 
 /** What of a package.json npm is told of a version: what it needs to install it. */
@@ -68,14 +69,22 @@ async function jackpackThere(platform: Platform, name: string): Promise<{ served
 export const neededBy = (about: Record<string, unknown>): string[] =>
   [about.dependencies, about.peerDependencies].flatMap(section => Object.keys((section ?? {}) as object));
 
+/** The versions of a JackPack a project can have beside what it asks for: all where none is, so that npm says what is in the way. */
+function fitting(versions: Packed[], wanted: Readonly<Record<string, string>>): Packed[] {
+  const fits = versions.filter(({ about }) => Object.entries({ ...about.dependencies as object, ...about.peerDependencies as object } as Record<string, string>)
+    .every(([name, range]) => wanted[name] === undefined || goTogether(wanted[name], range)));
+  return fits.length ? fits : versions;
+}
+
 /** Serves the JackPacks a project names from the platform, and no other name: a package's packument at `/<name>`, every
  * version there that can be read with its file at `/-/<sha512 of the file, hex>.tgz` and its integrity. npm asks it for their scopes;
  * whatever else is in such a scope, as the SDK's packages are, it sends on to `npms`, npm's own registry, but for what a
  * JackPack served calls one and the project does not name: that is nowhere, or npm would give what someone else may hold there.
- * `sdk`: packages of a checkout, each in this one version at `/<name>`, its file at `/-/<name>`, in the place of npm's. */
-export async function servedRegistry(npms: string, platform: Platform, names: string[], sdk: FromCheckout[] = []): Promise<Registry> {
+ * `wanted`: what the project asks for, by name: of a JackPack only the versions are served that go with it, so a project on an SDK keeps the JackPacks
+ * made for that. `sdk`: packages of a checkout, each in this one version at `/<name>`, its file at `/-/<name>`, in the place of npm's. */
+export async function servedRegistry(npms: string, platform: Platform, names: string[], wanted: Readonly<Record<string, string>> = {}, sdk: FromCheckout[] = []): Promise<Registry> {
   const token = randomBytes(32).toString('base64url'), there = await Promise.all([...new Set(names)].map(async name => [name, await jackpackThere(platform, name)] as const));
-  const byName = new Map(there.map(([name, { served }]) => [name, served])), refused = new Map(there.map(([name, { refused }]) => [name, refused]));
+  const byName = new Map(there.map(([name, { served }]) => [name, fitting(served, wanted)])), refused = new Map(there.map(([name, { refused }]) => [name, refused]));
   const byPath = new Map([...byName.values()].flat().map(one => [`/-/${one.hash.toString('hex')}.tgz`, one])), unnamed = new Map<string, string>();
   for (const { about } of byPath.values()) for (const name of namedIn(about) ?? []) if (!byName.has(name)) unnamed.set(name, about.name);
   const local = new Map(sdk.filter(({ about }) => !byName.has(about.name)).map(one => [one.about.name, one]));

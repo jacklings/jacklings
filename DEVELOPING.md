@@ -167,8 +167,8 @@ app's Install and Remove do, serving them to npm as the registry of their scopes
 To try changes of the SDK in a project, name this checkout in `JACKLINGS_SDK`, with a platform that is not
 the live one in `JACKLINGS_PLATFORM`: every install of a project then brings the SDK's packages as they are here now
 (`recorder/src/checkout.ts`), and every other from npm. The desktop app run from its source does so by itself, for the projects in its Studio and
-for the terminal it opens. All have one version, `0.2.<when the source was saved last, in seconds>`: in the range the project's
-`package.json` asks for, which stays as it is, and newer than npm's, so the project is behind after each save here, and installing it
+for the terminal it opens. All have one version, `<line>.<when the source was saved last, in seconds>`, as `0.2.1798590166`: in the line the project's
+`package.json` asks for, whatever line the checkout is at, so it stays as it is, and newer than npm's, so the project is behind after each save here, and installing it
 brings the change. They are packed as they are published, once for each save, in a second or two. What is built with
 them is not published live (`pack/src/publish.ts`): install the project from npm first.
 

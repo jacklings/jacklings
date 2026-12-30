@@ -1,7 +1,7 @@
 // The SDK of a checkout, for projects in development: where JACKLINGS_SDK names one and the platform is not the live one, a
 // project installs the SDK's packages as they are there now, not those of npm. The desktop app run from its source names the
-// checkout beside it. They have one version, higher than npm's and higher after each save, so a project is behind once
-// the SDK changed, and installing it again brings that; its package.json asks for the versions it always does.
+// checkout beside it. They have one version, in the line the project asks for, whatever line the checkout is at, higher than npm's and
+// higher after each save: so a project is behind once the SDK changed, installing it again brings that, and its package.json stays as it is.
 
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { isLive, platformHere } from '@jacklings/engine';
+import { goTogether, lineOf } from './ranges.ts';
 
 export interface FromCheckout {
   about: { name: string; version: string; [key: string]: unknown };
@@ -40,15 +41,17 @@ async function packed(checkout: string, named: string): Promise<Buffer> {
   }
 }
 
-/** The packages of the SDK a project gets from a checkout: none where all come from npm. */
-export async function sdkHere(): Promise<FromCheckout[]> {
+/** The packages of the SDK a project that asks for these versions gets from a checkout: none where all come from npm. */
+export async function sdkHere(wanted: Readonly<Record<string, string>> = {}): Promise<FromCheckout[]> {
   if (!process.env.JACKLINGS_SDK || isLive(platformHere())) return [];
   const checkout = realpathSync(process.env.JACKLINGS_SDK);
-  const { PACKAGES, aboutPublished } = await import(pathToFileURL(join(checkout, 'packages.ts')).href) as { PACKAGES: { folder: string; about: FromCheckout['about'] }[]; aboutPublished(about: object): FromCheckout['about'] };
+  const { PACKAGES, aboutPublished, ofCheckout } = await import(pathToFileURL(join(checkout, 'packages.ts')).href) as { PACKAGES: { folder: string; about: FromCheckout['about'] }[]; aboutPublished(about: object): FromCheckout['about']; ofCheckout(about: object, version: string): FromCheckout['about'] };
   const saved = Math.max(...PACKAGES.map(({ folder }) => savedAt(folder)));
+  const asked = PACKAGES.map(({ about }) => wanted[about.name]).find(range => range !== undefined && lineOf(range) !== null);
   return PACKAGES.map(({ about }) => {
-    const version = about.version.replace(/\d+$/, String(saved)), named = `${about.name}@${version}`;
-    return { about: { ...aboutPublished(about), version }, file: () => {
+    const from = asked && !goTogether(asked, about.version) ? asked.replace(/^\D/, '') : about.version;
+    const version = from.replace(/\d+$/, String(saved)), named = `${about.name}@${version}`;
+    return { about: aboutPublished(ofCheckout(about, version)), file: () => {
       if (!made.has(named)) made.set(named, packed(checkout, named).catch((error: Error) => { made.delete(named); throw error; }));
       return made.get(named)!;
     } };
