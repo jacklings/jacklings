@@ -2,7 +2,7 @@
 // gave; and what, in a word or two as it sees it.
 
 import { BLOCK, CREATURE, ITEM, JACKLING, hasBody } from '@jacklings/record';
-import { withArticle, type Cell, type Place, type Pointed, type Pointing, type Target } from './sdk.ts';
+import { withArticle, type Body, type Cell, type Place, type Pointed, type Pointing, type Target } from './sdk.ts';
 import type { Piece, World } from './world.ts';
 
 const calledBy = (world: World, me: Piece, thing: Piece): string => {
@@ -17,7 +17,18 @@ export const WHERE = { type: 'text', about: `a position like ${POSITION}, or "he
 /** What it reaches sideways, as whoever points is told. */
 export const REACH = 'you reach where you stand and one step north, east, south or west of it';
 
-export const HEIGHT = { type: 'number', whole: true, optional: true, about: 'left out: what is in front of you there, or on top. Else how high it is: a block is as high as one stands on it, a thing as high as it lies. You reach a thing from {reaches} below your feet to {reaches} above them, a block from {reaches - 1} below to {reaches + 2} above' } as const;
+/** How high a block it reaches is, as high as one stands on it. */
+export const BLOCK_REACH = 'from {reaches - 1} below your feet to {reaches + 1} above them';
+
+/** Whether it reaches what begins at this level, a block or what lies there. */
+export const inReach = (me: Body, level: number): boolean => Math.abs(level - me.at[2]) <= me.reaches;
+
+export function reachSaid(me: Body, block: boolean): string {
+  const feet = me.at[2], top = block ? 1 : 0;
+  return `standing ${feet} high, you reach from ${feet - me.reaches + top} to ${feet + me.reaches + top}`;
+}
+
+export const HEIGHT = { type: 'number', whole: true, optional: true, about: `left out: what is in front of you there, or on top. Else how high it is: a block is as high as one stands on it, a thing as high as it lies. You reach a block ${BLOCK_REACH}, a thing from {reaches} below to {reaches} above` } as const;
 
 export const whatOf = (on: string[]) => ({ type: 'text', about: `what it is, in a word or two, as you see it: ${[...on.map(called => `"${called}"`), 'or a name you gave it'].join(', ')}` }) as const;
 
@@ -34,9 +45,10 @@ export interface Found extends Target { thing: Piece }
 
 const same = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
-function levelsTo(world: World, me: Piece, [x, y, z]: Place): number {
+/** Its level, without what is soft under it. */
+function levelOf(world: World, [x, y, z]: Place): number {
   while (world.grid.thingAt([x, y, z - 1])?.soft) z--;
-  return z - me.at[2];
+  return z;
 }
 
 export function facing(world: World, me: Piece, [x, y]: Cell): Place {
@@ -46,14 +58,11 @@ export function facing(world: World, me: Piece, [x, y]: Cell): Place {
     return [x, y, below ? below[0] + 1 : Math.min(z, 0)];
   }
   while (!world.open([x, y, z])) z++;
-  return [x, y, levelsTo(world, me, [x, y, z]) > me.reaches ? me.at[2] + me.tall : z];
+  return [x, y, levelOf(world, [x, y, z]) > me.at[2] + me.reaches ? me.at[2] + me.tall : z];
 }
 
-/** A block is where it begins, and as high as one stands on it. */
 function outOfReach(world: World, me: Piece, at: Place, block = false): string | null {
-  const above = levelsTo(world, me, at), feet = me.at[2], up = me.reaches + (block ? 1 : 0), top = block ? 1 : 0;
-  if (above < -me.reaches || above > up) return `The stack there is ${at[2] + top} high. That is out of your reach: standing ${feet} high, you reach from ${feet - me.reaches + top} to ${feet + up + top}.`;
-  return null;
+  return inReach(me, levelOf(world, at)) ? null : `The stack there is ${at[2] + (block ? 1 : 0)} high. That is out of your reach: ${reachSaid(me, block)}.`;
 }
 
 function aim(world: World, me: Piece, said: string, within: NonNullable<Pointing['within']>, height?: number): Aimed | string {

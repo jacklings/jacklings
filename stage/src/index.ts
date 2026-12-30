@@ -5,7 +5,7 @@ export { defineStage, type Definition, type HostOf, type HostTool, type PhaseOf,
 export { trait, type Effect, type JacklingPart, type Maker, type Needs, type PhaseMaker, type PhaseTrait, type ShapeTrait, type Sight, type SightDefinition, type StagePart, type ThingDefinition, type ThingTrait, type Trait, type VerbDefinition } from './trait.ts';
 export { ABILITIES, type Abilities, type Ability, type Able } from './abilities.ts';
 export { isBody, isJackling, withArticle } from './sdk.ts';
-export { POSITION, REACH, WHERE } from './aim.ts';
+export { BLOCK_REACH, POSITION, REACH, WHERE, inReach, reachSaid } from './aim.ts';
 export { inDisc } from './world.ts';
 export { allDid, quiet } from './phases.ts';
 export { answer, leave, wait } from './builtin.ts';
