@@ -42,10 +42,14 @@ test('a scene starts with the things that are there and its first phase, where t
 
 test('a tool is given what it asks for, or the jackling is told what is wrong; an act is written when it begins, and its answer is the last its jackling is told of it', async () => {
   const { scene } = played();
-  assert.equal(await scene.act(1, 'hop', { by: '2' }), 'You are at 3 now.');
+  assert.equal(await scene.act(1, 'hop', { by: 2 }), 'You are at 3 now.');
   assert.equal(await scene.act(1, 'hop', {}), 'By is missing.');
   assert.equal(await scene.act(1, 'hop', { by: 9 }), 'By must be a whole number from -3 to 3.');
   assert.equal(await scene.act(1, 'croak', { text: 'hi', loudness: 'huge' }), 'Loudness must be one of: soft, loud.');
+  assert.equal(await scene.act(1, 'hop', { by: '2' }), 'By must be a whole number from -3 to 3.', 'a number written as text is none');
+  assert.equal(await scene.act(1, 'croak', { text: 'hi', loudness: ['loud'] }), 'Loudness must be one of: soft, loud.');
+  for (const text of [{ text: 'My piece is First Light.' }, [{ type: 'text', text: 'hi' }], 7, true])
+    assert.match(await scene.act(1, 'croak', { text, loudness: 'loud' }), /^Text must be plain text/, 'what is no text is refused, never made one');
   assert.equal(await scene.act(1, 'fly', {}), 'There is no "fly" here.');
   assert.equal(await scene.act(7, 'look', {}), 'You are not in this world.');
   assert.deepEqual(scene.lines.slice(5), [

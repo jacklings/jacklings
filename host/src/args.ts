@@ -1,5 +1,5 @@
-// What an AI gives a tool, a jackling's or the record's: the check of what a tool is given against what it asks for,
-// and a tool's arguments as the minds read them.
+// What an AI gives a tool, a jackling's or the record's: the check of what a tool is given against what it asks for, which
+// refuses a wrong shape and makes nothing else of it; and a tool's arguments as the minds read them.
 
 import type { Args } from './stage.ts';
 
@@ -13,19 +13,17 @@ export function given(args: Args, raw: unknown): Record<string, unknown> | strin
       return `${Name} is missing.`;
     }
     if (arg.type === 'number') {
-      const number = Number(value);
       const range = arg.min !== undefined && arg.max !== undefined ? ` from ${arg.min} to ${arg.max}`
         : arg.min !== undefined ? `, ${arg.min} or more` : arg.max !== undefined ? `, ${arg.max} or less` : '';
-      const wrong = Number.isNaN(number) || (arg.whole && !Number.isInteger(number))
-        || (arg.min !== undefined && number < arg.min) || (arg.max !== undefined && number > arg.max);
-      if (wrong) return `${Name} must be a ${arg.whole ? 'whole ' : ''}number${range}.`;
-      result[name] = number;
+      const right = typeof value === 'number' && Number.isFinite(value) && (!arg.whole || Number.isInteger(value))
+        && (arg.min === undefined || value >= arg.min) && (arg.max === undefined || value <= arg.max);
+      if (!right) return `${Name} must be a ${arg.whole ? 'whole ' : ''}number${range}.`;
     } else if (arg.type === 'one of') {
-      if (!arg.options.includes(String(value))) return `${Name} must be one of: ${arg.options.join(', ')}.`;
-      result[name] = String(value);
-    } else {
-      result[name] = String(value);
+      if (typeof value !== 'string' || !arg.options.includes(value)) return `${Name} must be one of: ${arg.options.join(', ')}.`;
+    } else if (typeof value !== 'string') {
+      return `${Name} must be plain text${arg.about ? `: ${arg.about}` : ''}.`;
     }
+    result[name] = value;
   }
   return result;
 }
