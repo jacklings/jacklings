@@ -3,6 +3,7 @@
 
 import { askedOf } from '@jacklings/record';
 import { spoken } from '@jacklings/scene';
+import { unnamed } from '../words.ts';
 import { button, el } from '../dom.ts';
 import { portrait } from '../stage/portrait.ts';
 import { card } from './card.ts';
@@ -26,7 +27,7 @@ export function jacklingsPage(shown: InfoShown, usage: readonly Used[], picked: 
   const answers = lines.flatMap((line, number) => {
     const said = line.type === 'act' && line.who === one.number && shown.playback.sees(line) ? spoken(line, shown.bundle.looks) : null;
     const asked = said?.kind === 'answers' ? askedOf(lines, number) : undefined;
-    return said?.kind === 'answers' ? [...asked ? [el('p', 'muted', asked.line.text)] : [], el('p', 'words', said.text)] : [];
+    return said?.kind === 'answers' ? [...asked ? [el('p', 'muted', asked.line.text)] : [], el('p', 'words', unnamed(said.text, one.name))] : [];
   });
   return el('div', 'jacklings', el('div', 'faces', ...faces),
     one.note?.role ? el('p', 'role', one.note.role) : null,

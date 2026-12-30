@@ -6,15 +6,17 @@ import { effectOf, type Looks } from '@jacklings/looks';
 import { hasBody, isMind, phaseOf, type Line } from '@jacklings/record';
 import { spoken } from '@jacklings/scene';
 import { el } from './dom.ts';
+import { unnamed } from './words.ts';
 
 const FOR = 6.5, IN = 0.25, STANDS = 0.4, GROWS = 0.25, APART = 1.6;
 
 /** `bodiless`: by number, what each mind with no body is called. */
 function announced(line: Line, looks: Looks, bodiless: ReadonlyMap<number, string>): string | undefined {
   if (line.type === 'change' && phaseOf(line) !== undefined) return typeof line.now.why === 'string' ? line.now.why : undefined;
-  if (line.type === 'act' && bodiless.has(line.who)) {
+  const name = line.type === 'act' ? bodiless.get(line.who) : undefined;
+  if (name !== undefined) {
     const said = spoken(line, looks);
-    return said ? `${bodiless.get(line.who)}: “${said.text}”` : undefined;
+    return said ? `${name}: “${unnamed(said.text, name)}”` : undefined;
   }
   return line.type === 'effect' && line.text && effectOf(looks, line)?.shows.some(show => show.shows === 'announces') ? line.text : undefined;
 }

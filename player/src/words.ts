@@ -3,7 +3,6 @@
 // their text and the seconds since they came, so every way to a moment shows the same.
 
 import type { Looks, Loudness } from '@jacklings/looks';
-import type { Line } from '@jacklings/record';
 import { LAPSE, STAYS, aloud, readingSeconds, spoken, voiced, type Timed } from '@jacklings/scene';
 import type { Playback } from './playback.ts';
 import { rate } from './screening.ts';
@@ -14,6 +13,12 @@ export interface Words { who: number; line: number; text: string; shape: 'said' 
 /** Pixels of the type, in a picture `USUAL_WIDE` wide: up to so many letters it is biggest, more take the same room until it is smallest. */
 export const TYPE = { biggest: 32, smallest: 14, letters: 12 };
 const COMES = 0.25, GOES = 0.5;
+
+/** What one says, shown beside its name: without that name, where it begins with it itself, as "Snow: " or "Snow here: ". */
+export function unnamed(text: string, name: string): string {
+  const [own] = [`${name}:`, `${name} here:`].filter(start => text.startsWith(start));
+  return own === undefined ? text : text.slice(own.length).trim() || text;
+}
 
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
 
@@ -47,23 +52,24 @@ export function saidAt(playback: Playback, looks: Looks, step: number, since: (t
     const said = aloud(line, looks);
     if (!said) continue;
     over.add(who);
-    if (ago < staysFor(said.text)) found.set(who, { who, line: at, text: said.text, shape: 'said', ...said.loudness && { loudness: said.loudness }, since: ago });
+    const text = unnamed(said.text, playback.nameOf(who));
+    if (ago < staysFor(text)) found.set(who, { who, line: at, text, shape: 'said', ...said.loudness && { loudness: said.loudness }, since: ago });
   }
   return [...found.values()].sort((one, other) => one.line - other.line);
 }
 
 /** The line a take quotes: a thought where nobody said it aloud. */
-export function quotedIn(shot: Timed, lines: readonly Line[], looks: Looks, since: number): Words | undefined {
+export function quotedIn(shot: Timed, { lines, nameOf }: Playback, looks: Looks, since: number): Words | undefined {
   if (shot.shot !== 'take' || !shot.voice) return undefined;
   const line = lines[shot.voice.step], words = spoken(line, looks);
   if (!words || !line || !('who' in line)) return undefined;
-  return { who: line.who, line: shot.voice.step, text: voiced(shot.voice, lines, looks), shape: aloud(line, looks) ? 'said' : 'thought', ...words.loudness && { loudness: words.loudness }, quoted: true, since };
+  return { who: line.who, line: shot.voice.step, text: unnamed(voiced(shot.voice, lines, looks), nameOf(line.who)), shape: aloud(line, looks) ? 'said' : 'thought', ...words.loudness && { loudness: words.loudness }, quoted: true, since };
 }
 
 /** The words of a shot, `since` seconds into it: its quote, and what the others say in its lines, unless it is a time-lapse. */
 export function wordsIn(shot: Timed, playback: Playback, looks: Looks, step: number, since: number): Words[] {
   if (shot.shot === 'card') return [];
-  const quoted = quotedIn(shot, playback.lines, looks, since), pace = rate(shot);
+  const quoted = quotedIn(shot, playback, looks, since), pace = rate(shot);
   const said = pace > LAPSE ? [] : saidAt(playback, looks, step, t => since - (pace > 0 ? (t - shot.first) / pace : 0), shot.from);
   return [...said.filter(words => words.who !== quoted?.who), ...quoted ? [quoted] : []];
 }

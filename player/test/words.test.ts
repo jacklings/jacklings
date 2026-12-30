@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ANSWER, type Line } from '@jacklings/record';
 import { NO_LOOKS, type Looks } from '@jacklings/looks';
-import { STAYS, type Timed } from '@jacklings/scene';
+import { jacklingLook, STAYS, type Member, type Timed } from '@jacklings/scene';
 import { Playback } from '../src/playback.ts';
 import { cloud, edgeTowards, outline, placed, type Box } from '../src/stage/placing.ts';
-import { TYPE, lineWidth, opacityOf, saidAt, scrolled, staysFor, typeSize, wordsIn } from '../src/words.ts';
+import { TYPE, lineWidth, opacityOf, saidAt, scrolled, staysFor, typeSize, unnamed, wordsIn } from '../src/words.ts';
 
 const looks: Looks = { ...NO_LOOKS, acts: { say: { words: 'text' }, shout: { words: 'text', loudness: 'shout' }, hint: { words: 'word' }, [ANSWER]: { words: 'text' }, walk: {} } };
 const LONG = 'The hints all fit the word and still one of them was made up. '.repeat(8).trim();
@@ -23,8 +23,10 @@ const record: Line[] = [
   act(4, 1, 'walk'),
   act(5, 2, 'shout', { text: LONG }),
 ];
+const members = (...names: string[]): Member[] => names.map((name, at) => ({ number: at + 1, name, actor: at, role: 'one', model: '', look: jacklingLook(name) }));
 const played = () => {
   const playback = new Playback();
+  playback.jacklings = members('Snow', 'Odu');
   playback.add(record);
   playback.at(5);
   return playback;
@@ -71,6 +73,20 @@ test('a film\'s take shows its quote, as a thought where it is one, and what the
   assert.equal(shown(take({ voice: { step: 5 } } as Partial<Timed>), 5, 3).filter(({ who }) => who === 2).length, 1, 'whoever is quoted says nothing else');
   assert.deepEqual(shown(take({ from: 6, to: 6, first: 4, last: 4 }), 6, 3), [], 'what was said before the take is not in it');
   assert.deepEqual(shown(take({ end: 0.2, voice: { step: 5 } } as Partial<Timed>), 6, 0.1).map(({ quoted }) => quoted), [true], 'a time-lapse shows only its quote');
+});
+
+test('beside its name, what one says does not begin with that name again; the record keeps it', () => {
+  assert.equal(unnamed('Snow: GG everyone, thanks for the game!', 'Snow'), 'GG everyone, thanks for the game!');
+  assert.equal(unnamed('Snow here: tower is 4 now.', 'Snow'), 'tower is 4 now.');
+  assert.equal(unnamed('The Interviewer: Who was it?', 'The Interviewer'), 'Who was it?');
+  for (const whole of ['Tapir, thanks', 'Tapir: thanks', 'Snow, thanks', 'Snow here, at the hill.', "Snow's tower: done", 'snow: cold', 'Snow:', 'Snow', 'I am Snow: hello', 'Snowy: hello']) assert.equal(unnamed(whole, 'Snow'), whole);
+  const lines = [...record.slice(0, 3), act(1, 1, 'say', { text: 'Snow: GG.' }), act(1, 2, 'say', { text: 'Snow: you won.' })], playback = new Playback();
+  playback.jacklings = members('Snow', 'Odu');
+  playback.add(lines);
+  playback.at(2);
+  assert.deepEqual(saidAt(playback, looks, 4, t => 2 - t).map(({ text }) => text), ['GG.', 'Snow: you won.']);
+  assert.deepEqual(wordsIn(take({ from: 3, to: 4, voice: { step: 3 } } as Partial<Timed>), playback, looks, 4, 1).filter(({ quoted }) => quoted).map(({ text }) => text), ['GG.']);
+  assert.deepEqual(lines[3], act(1, 1, 'say', { text: 'Snow: GG.' }));
 });
 
 const picture: Box = { left: 0, top: 0, right: 1000, bottom: 600 }, inside = ({ left, top, right, bottom }: Box) => left >= 0 && top >= 0 && right <= 1000 && bottom <= 600;

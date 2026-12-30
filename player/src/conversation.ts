@@ -7,6 +7,7 @@ import { answerOf, type Line } from '@jacklings/record';
 import { el, type Content } from './dom.ts';
 import { EVENTS, icon, iconOf } from './icons.ts';
 import type { Playback } from './playback.ts';
+import { unnamed } from './words.ts';
 
 const LINGER = 30, FADING = 3;
 const MOST_ROWS = 14;
@@ -161,12 +162,12 @@ function row(line: Line, number: number, playback: Playback, looks: Looks, gist:
     : el('div', 'text gisted', Object.assign(el('span', 'gist', el('span', 'mark', '≈'), gist), { title: 'In a few words, not its own. Pause or point at it for what was said.' }), el('span', 'whole', String(words))));
   if (part.did === 'begins' || part.did === 'goes on') return made('stop', `The ${part.word} ${part.did}`, text(part.text));
   if (part.did === 'ends') return made('stop', 'The scene ends', text(part.text));
-  if (line.type === 'think') return made('think', `${who} thinks`, text(line.text));
-  if (line.type === 'write') return made('think', `${who} writes · nobody reads it`, text(line.text));
+  if (line.type === 'think') return made('think', `${who} thinks`, text(unnamed(line.text, who)));
+  if (line.type === 'write') return made('think', `${who} writes · nobody reads it`, text(unnamed(line.text, who)));
   if (line.type === 'act') {
     const said = spoken(line, looks);
-    if (said?.kind === 'says') return made('say', `${who} ${said.loudness === 'whisper' ? 'whispers' : said.loudness === 'shout' ? 'shouts' : 'says'}`, text(said.text));
-    if (said?.kind === 'answers') return made('say', `${who} answers`, text(said.text));
+    if (said?.kind === 'says') return made('say', `${who} ${said.loudness === 'whisper' ? 'whispers' : said.loudness === 'shout' ? 'shouts' : 'says'}`, text(unnamed(said.text, who)));
+    if (said?.kind === 'answers') return made('say', `${who} answers`, text(unnamed(said.text, who)));
     if (!highlighted(looks, line)) return null;
     const answer = answerOf(playback.lines, number)?.line;
     return made('act', `${who} · ${line.tool}${answer?.refused ? ' · refused' : ''}`, text(answer?.text.split('\n')[0] ?? ''));
