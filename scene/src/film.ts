@@ -2,7 +2,7 @@
 // show what is on record, so anyone can check it against its record, without an AI (see `filmed`).
 
 import type { Looks } from '@jacklings/looks';
-import { jacklingsOf, stretchesOf, type Line } from '@jacklings/record';
+import { figuresOf, stretchesOf, type Line } from '@jacklings/record';
 import { spoken } from './spoken.ts';
 import { count, isLine, plain, words } from './text.ts';
 
@@ -185,7 +185,7 @@ function framingOf(asked: Record<string, unknown>, jacklings: ReadonlySet<unknow
 /** The film as far as it is one of this record: a take's lines are of one phase, in their order; its words are in their lines; its camera can be filmed. What is not is left out and named, nothing is mended. */
 export function filmed(raw: unknown, lines: readonly Line[], looks: Looks): { film: Film; dropped: number; leftOut: LeftOut[] } {
   const given = raw as { shots?: unknown; title?: unknown; story?: unknown; credits?: unknown; crew?: unknown } | null, shots: Shot[] = [], leftOut: LeftOut[] = [];
-  const jacklings = new Set<unknown>(jacklingsOf(lines).map(jackling => jackling.id)), stretches = stretchesOf(lines);
+  const jacklings = new Set<unknown>(figuresOf(lines).map(jackling => jackling.id)), stretches = stretchesOf(lines);
   const stretchOf = (number: unknown) => (isLine(number, lines.length) ? stretches.find(stretch => number >= stretch.from && number < stretch.to) : undefined);
   for (const [place, one] of (Array.isArray(given?.shots) ? given.shots.slice(0, MOST_SHOTS) : []).entries()) {
     const shot = one as Record<string, unknown>;

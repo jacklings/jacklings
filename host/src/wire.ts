@@ -5,7 +5,7 @@ import type { Looks } from '@jacklings/looks';
 import type { Ending } from '@jacklings/record';
 import type { Layer } from '@jacklings/scene';
 import type { LensDefinition, LensMade, LensScene, Making, Shape } from './lens.ts';
-import type { ActAnswer, Briefing, Settings, Jackling, Scenery, Phase, Run, StageDefinition, Telling, Tool, VerbAbout, Written } from './stage.ts';
+import type { ActAnswer, Briefing, Settings, Jackling, Scenery, Phase, Placed, Run, StageDefinition, Telling, Tool, VerbAbout, Written } from './stage.ts';
 import type { TraitAbout, TraitRef } from './trait.ts';
 
 /** A message as JSON in, its answer as JSON out. */
@@ -58,7 +58,7 @@ export interface ToHost {
   begin(stage: number, kind: string, why?: string): void;
   end(stage: number, kind: string, why: string): boolean;
   copy(stage: number, who: number): Jackling;
-  mind(stage: number, setting: string, first: Briefing): number;
+  mind(stage: number, setting: string, first: Briefing, placed?: Placed): number;
   random(stage: number): number;
   now(stage: number): number;
   left(stage: number): number | null;

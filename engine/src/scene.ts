@@ -3,7 +3,7 @@
 // Who is in the world, it learns from the record: a jackling comes in by its enter line and goes by its exit.
 
 import { jacklingLook, nameOf, NO_USAGE, type MindUsage, type About, type Edition, type Ended, type Member } from '@jacklings/scene';
-import { problemSaid, problems, said, usual, usualParams, type ActAnswer, type Actor, type Briefing, type Host, type Jackling, type Mind, type Params, type Phase,
+import { problemSaid, problems, said, usual, usualParams, type ActAnswer, type Actor, type Briefing, type Host, type Jackling, type Mind, type Params, type Phase, type Placed,
          type Stage, type StageDefinition, type Telling, type Tool, type Written, given } from '@jacklings/host';
 import { timeSaid } from '@jacklings/stage';
 import { HOST, JACKLING, STAGE, checking, markOf, phasePlace, type EndedBy, type Ending, type Line, type ThingState } from '@jacklings/record';
@@ -199,7 +199,7 @@ export class Scene {
         if (!of || !('jackling' in of)) throw new Error(`There is no jackling ${who} to copy.`);
         return this.made(this.params.cast[of.actor]!, of.actor);
       },
-      mind: (setting, first) => this.hosted(setting, first),
+      mind: (setting, first, placed) => this.hosted(setting, first, placed),
       random: chance(this.seed),
       now: () => this.now(),
       left: () => this.left(),
@@ -233,11 +233,11 @@ export class Scene {
   }
 
   /** A host from the `ai` setting of this name: it takes part at once, is briefed, and wakes once the stage is done. */
-  private hosted(setting: string, first: Briefing): number {
+  private hosted(setting: string, first: Briefing, placed?: Placed): number {
     const of = this.definition.settings[setting];
     if (of?.type !== 'ai') throw new Error(`The stage has no AI setting "${setting}" to make a host of.`);
     const mind = { id: this.chats.size + 1, model: String(this.chosen[setting] ?? '') }, chat = this.chatted({ mind, is: { setting, name: of.title }, entered: true, in: true });
-    this.add({ type: 'enter', thing: { what: HOST, id: mind.id, name: of.title, setting } });
+    this.add({ type: 'enter', thing: { what: HOST, id: mind.id, name: of.title, setting, ...placed && { at: placed.at, ...placed.turn !== undefined && { turn: placed.turn } } } });
     this.joined(chat);
     this.briefed(chat, this.cause ?? this.begun ?? 0, first);
     return mind.id;

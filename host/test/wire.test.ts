@@ -185,14 +185,15 @@ test('what a guest sends is checked at the border: a call with a wrong argument 
   assert.equal(refused('tell', 1, 1, 'Hello.', { secret: false }), '"tell" takes how it is told ({ about, quiet, secret }), or nothing as argument 4, not {"secret":false}.');
   assert.equal(refused('because', 1, 1, -1), '"because" takes the number of a line or a jackling, or nothing as argument 3, not -1.');
   assert.equal(refused('copy', 1, 1.5), '"copy" takes the number of a line or a jackling as argument 2, not 1.5.');
+  assert.equal(refused('mind', 1, 'guide', { knows: '', brief: '' }, { at: [0, 1] }), '"mind" takes where a host stands ({ at, turn }), or nothing as argument 4, not {"at":[0,1]}.');
   assert.equal(refused('end', 1), '"end" takes a text as argument 2, not nothing.');
   assert.equal(refused('ask', 1, 1, 'A name?', 'words'), '"ask" takes the shape of an answer as argument 4, not "words".');
   assert.equal(refused('made', 1), '"made" takes what a lens made as argument 2, not nothing.');
   assert.equal(refused('record', 1, 'rang', {}), 'Nothing here answers "record".');
   assert.equal(asked.length, 0, 'the host was not asked');
-  assert.deepEqual([refused('after', 1, 7, 5), refused('write', 1, exit), refused('tell', 1, 1, 'Hello.', { about: 'time', secret: true }), refused('because', 1, 1), refused('because', 1, 2, 4), refused('closed', 1, 2)],
-    [undefined, undefined, undefined, undefined, undefined, undefined]);
-  assert.deepEqual(asked.map(([name, first]) => [name, typeof first === 'function' ? 'what' : first]), [['after', 5], ['write', exit], ['tell', 1], ['because', undefined], ['because', 4]]);
+  assert.deepEqual([refused('after', 1, 7, 5), refused('write', 1, exit), refused('tell', 1, 1, 'Hello.', { about: 'time', secret: true }), refused('because', 1, 1), refused('because', 1, 2, 4), refused('closed', 1, 2), refused('mind', 1, 'guide', { knows: '', brief: '' }), refused('mind', 1, 'guide', { knows: '', brief: '' }, { at: [0, 1, 0], turn: 90 })],
+    [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(asked.map(([name, first]) => [name, typeof first === 'function' ? 'what' : first]), [['after', 5], ['write', exit], ['tell', 1], ['because', undefined], ['because', 4], ['mind', 'guide'], ['mind', 'guide']]);
 });
 
 test('a timer a stage sets for what is no number of seconds fails where the stage set it', () => {

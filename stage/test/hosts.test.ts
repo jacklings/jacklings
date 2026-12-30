@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { played } from '@jacklings/engine/test';
 import { usual } from '@jacklings/host';
-import { BLOCK, answer, defineStage, trait, wait } from '../src/index.ts';
+import { figuresOf, jacklingsOf } from '@jacklings/record';
+import { BLOCK, allDid, answer, defineStage, trait, wait, type HostOf, type PhaseOf } from '../src/index.ts';
 
 const floor = trait.thing('floor', 'The floor.', () => ({ what: BLOCK, fixed: true, falls: false }));
 const SETTINGS = { guide: { type: 'ai', title: 'Guide', hint: 'Who talks with them.' } } as const;
@@ -84,4 +85,56 @@ test('its time ends the host\'s phase too', () => {
 test('a phase can be a trait: called, it is a phase of its name, or of the kind the stage gives it; the stage has it among its traits once', () => {
   assert.ok(tour.traits.some(one => one.kind === 'phase' && one.name === 'talk' && one.about === 'A guide talks with everyone.'));
   assert.deepEqual([talk().kind, talk({ kind: 'again' }).kind, talk().trait === talk({ kind: 'again' }).trait], ['talk', 'again', true]);
+});
+
+const stood = (at: NonNullable<HostOf['at']>, then: PhaseOf[] = []) => defineStage({
+  title: 'Tour', about: 'A floor.', teaser: 'Who wins?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: SETTINGS,
+  roles: { jackling: { title: 'Jackling', least: 2, most: 3, brief: 'You are here.' } }, tellsNames: true,
+  things: [floor()], abilities: { sees: 3 },
+  sight: trait.sight('sight', 'Who is seen.', () => ({
+    located: false,
+    view: (stage, me) => stage.bodies().filter(one => one !== me && stage.sees(me, one.cell)).map(one => `${stage.who(me, one)} is at ${stage.said(me, one.cell)}.`).join(' '),
+    news: () => undefined,
+  }))(),
+  phases: () => {
+    const { host, ...rest } = talk();
+    return [{ kind: 'walk', most: 60, verbs: [wait()] }, { ...rest, ends: allDid(answer()), host: { ...host!, at, faces: [0, 0] } }, ...then];
+  },
+  on: { appears(stage) { for (let x = 0; x < 4; x++) stage.place('floor', [x, 0, -1]); stage.jacklings.forEach((one, at) => one.enter([at, 0])); } },
+});
+
+test('a host with a place stands there from when its phase begins, or at the nearest free place, for all to see by its name; it is none of the jacklings', async () => {
+  const { rest, stop, pass, lines, things, present } = played(stood([1, 0]), { params });
+  stop();
+  pass(0);
+  const entered = lines.find(line => line.type === 'enter' && line.thing.what === 'host');
+  assert.deepEqual(entered?.type === 'enter' && entered.thing, { what: 'host', id: 3, name: 'Guide', setting: 'guide', at: [2, 0, 0], turn: 270 });
+  rest(1);
+  pass(0);
+  assert.ok(lines.some(line => line.type === 'told' && line.who === 1 && line.text.includes('Guide is at (2 east).')));
+  assert.deepEqual([present().map(one => one.id), jacklingsOf(lines).map(one => one.id), figuresOf(lines).map(one => one.id)], [[1, 2], [1, 2], [1, 2, 3]]);
+  assert.ok(things().has('host 3'));
+});
+
+test('nothing waits for a host: its phase is over once all jacklings did what it asks', async () => {
+  const { act, stop, pass, ended } = played(stood([2, 0]), { params });
+  stop();
+  pass(0);
+  for (const who of [1, 2]) await act(who, 'answer', { text: 'Yes.' });
+  pass(0);
+  assert.equal(ended()?.by, 'stage');
+});
+
+test('a host goes with its phase, and stands where a later phase of it says', () => {
+  const { stop, pass, lines } = played(stood(stage => [stage.jacklings.length, 0], [{ kind: 'pause', most: 60, verbs: [wait()] }, { ...talk({ kind: 'again' }), host: { ...talk().host!, at: [3, 0] } }]), { params });
+  const host = () => lines.flatMap(line => ((line.type === 'enter' || line.type === 'exit') && line.thing.what === 'host' ? [[line.type, line.thing.id, ...line.type === 'enter' ? [line.thing.at, line.thing.name] : []]] : []));
+  stop();
+  pass(0);
+  assert.deepEqual(host(), [['enter', 3, [2, 0, 0], 'Guide']]);
+  stop();
+  pass(0);
+  assert.deepEqual(host().at(-1), ['exit', 3]);
+  stop();
+  pass(0);
+  assert.deepEqual(host().at(-1), ['enter', 3, [3, 0, 0], 'Guide']);
 });

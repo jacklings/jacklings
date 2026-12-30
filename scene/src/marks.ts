@@ -1,7 +1,7 @@
 // Marks: what a lens points out in a record, by the numbers of its lines, in its own words. And who is stuck: a
 // jackling whose AI only repeats itself shows nothing of itself from then on.
 
-import { inChat, jacklingsOf, type Line } from '@jacklings/record';
+import { figuresOf, inChat, type Line } from '@jacklings/record';
 import { jacklingOf } from './spoken.ts';
 import { isLine, words } from './text.ts';
 
@@ -18,7 +18,7 @@ const linesIn = (found: unknown, length: number): number[] => [...new Set((Array
 
 /** The lines of `found` that are of this jackling, or of nobody; none if the jackling is named and not in the record. */
 export function linesOf(found: unknown, jackling: unknown, lines: readonly Line[]): number[] {
-  if (jackling !== undefined && !jacklingsOf(lines).some(one => one.id === jackling)) return [];
+  if (jackling !== undefined && !figuresOf(lines).some(one => one.id === jackling)) return [];
   return linesIn(found, lines.length).filter(line => jackling === undefined || [undefined, jackling].includes(jacklingOf(lines[line]!)));
 }
 

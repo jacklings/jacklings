@@ -75,8 +75,8 @@ export interface Highlights { acts: string[]; effects: string[] }
 
 /** Where the looks of each what of many kinds are, by kind. */
 export const SECTIONS = { block: 'blocks', item: 'items', creature: 'creatures' } as const satisfies Record<Kinded, keyof Looks>;
-/** The whats of one look for all that are drawn as things. */
-const ONE_LOOK = ['jackling', 'mark'] as const satisfies readonly Exclude<What, Kinded>[];
+/** Where the one look is of the whats that have one for all: a host looks as a jackling does. */
+const ONE_LOOK = { jackling: 'jackling', host: 'jackling', mark: 'mark' } as const satisfies Partial<Record<Exclude<What, Kinded>, keyof Looks>>;
 
 export interface Looks {
   shapes: Record<string, Shape>;
@@ -98,7 +98,7 @@ const own = <Value>(table: Record<string, Value>, key: string | undefined): Valu
 /** How a thing is drawn as its kind, before its states; undefined: it is not drawn. */
 export function lookOf(looks: Looks, thing: Pick<ThingState, 'what' | 'kind'>): Look | undefined {
   if (hasKinds(thing.what)) return own<Look>(looks[SECTIONS[thing.what]], thing.kind);
-  return (ONE_LOOK as readonly string[]).includes(thing.what) ? looks[thing.what as typeof ONE_LOOK[number]] : undefined;
+  return Object.hasOwn(ONE_LOOK, thing.what) ? looks[ONE_LOOK[thing.what as keyof typeof ONE_LOOK]] : undefined;
 }
 
 /** Whether a When on a thing's facts holds; one on joints or neighbours is the player's to know. */

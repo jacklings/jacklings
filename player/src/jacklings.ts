@@ -1,16 +1,16 @@
-// Who a scene is about, as its player shows them: the jacklings that entered (record's
-// `jacklingsOf`), whether they are gone, and the order a film's credits name them in.
+// Who a scene is about, as its player shows them: the jacklings that entered, and a host that is seen (record's
+// `figuresOf`), whether they are gone, and the order a film's credits name them in.
 
 import { memberOf, type Member, type Credit, type StageShown } from '@jacklings/scene';
 import type { Icon } from '@jacklings/looks';
-import { jacklingsOf, type Line } from '@jacklings/record';
+import { figuresOf, type Line } from '@jacklings/record';
 
 /** `number`: its id in the record. `entered`: the line it entered with. */
 export type JacklingShown = Member & { entered: number; gone?: string };
 export type Billed = JacklingShown & { note?: Credit };
 
 export function jacklingsIn(lines: readonly Line[], members: readonly Member[]): JacklingShown[] {
-  return jacklingsOf(lines).map(({ id, entered, died, left }) => {
+  return figuresOf(lines).map(({ id, entered, died, left }) => {
     const member = memberOf(members, id), gone = died !== undefined ? 'died' : left !== undefined ? 'has left' : undefined;
     return { ...member, entered, ...gone && { gone } };
   });
@@ -29,7 +29,7 @@ export function roleIconOf(jackling: Member, roles: StageShown['roles']): { titl
 
 /** The last line a jackling entered or did something with, while it lived. */
 export function lastSeen(lines: readonly Line[], number: number): number {
-  const one = jacklingsOf(lines).find(found => found.id === number), until = Math.min(lines.length, one?.died ?? Infinity);
+  const one = figuresOf(lines).find(found => found.id === number), until = Math.min(lines.length, one?.died ?? Infinity);
   let seen = one?.entered ?? 0;
   for (let at = seen; at < until; at++) {
     const line = lines[at]!;

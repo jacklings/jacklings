@@ -46,7 +46,7 @@ export class Announcements {
   at(lines: readonly Line[], looks: Looks, now: number): Headline[] {
     for (; this.read < lines.length; this.read++) {
       const line = lines[this.read]!, text = line.type === 'start' || line.secret ? undefined : announced(line, looks, this.bodiless);
-      if (line.type === 'enter' && isMind(line.thing.what) && !hasBody(line.thing.what) && typeof line.thing.id === 'number' && typeof line.thing.name === 'string')
+      if (line.type === 'enter' && isMind(line.thing.what) && !hasBody(line.thing) && typeof line.thing.id === 'number' && typeof line.thing.name === 'string')
         this.bodiless.set(line.thing.id, line.thing.name);
       if (text) this.list.push({ step: this.read, at: Math.max(line.t, (this.list.at(-1)?.at ?? -Infinity) + APART), text });
     }

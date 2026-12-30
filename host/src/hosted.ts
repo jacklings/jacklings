@@ -2,7 +2,7 @@
 // LensDefinition one run directly is.
 
 import { isShape, type LensDefinition, type LensMade, type Making } from './lens.ts';
-import { WRITTEN, type ActAnswer, type Briefing, type Host, type Stage, type StageDefinition, type Telling, type Written } from './stage.ts';
+import { WRITTEN, type ActAnswer, type Briefing, type Host, type Placed, type Stage, type StageDefinition, type Telling, type Written } from './stage.ts';
 import { receiver, said, sender, taken, thrown, type Described, type LensAbout, type WireKind, type Takes, type ToGuest, type ToHost, type Wire } from './wire.ts';
 
 export interface Held { described: Described; stage?: StageDefinition; lens?: LensDefinition }
@@ -33,6 +33,8 @@ const written = kind(`a line a stage writes (${WRITTEN.join(', ')}), without "t"
   (WRITTEN as readonly unknown[]).includes(parts(value)?.type) && !('t' in parts(value)!) && !('of' in parts(value)!));
 const shape = kind('the shape of an answer', isShape);
 const briefing = kind('what a mind knows and is told first ({ knows, brief })', (value): value is Briefing => text.is(parts(value)?.knows) && text.is(parts(value)?.brief));
+const placed = kind('where a host stands ({ at, turn })', (value): value is Placed =>
+  Array.isArray(parts(value)?.at) && (parts(value)!.at as unknown[]).length === 3 && (parts(value)!.at as unknown[]).every(number.is) && maybe(number).is(parts(value)!.turn));
 const made = kind('what a lens made', (value): value is LensMade => !!parts(value));
 
 /** A guest is not trusted: what it sends is checked before the host is asked. */
@@ -44,7 +46,7 @@ const TO_HOST: Takes<ToHost> = {
   begin: [number, text, maybe(text)],
   end: [number, text, text],
   copy: [number, whole],
-  mind: [number, text, briefing],
+  mind: [number, text, briefing, maybe(placed)],
   random: [number],
   now: [number],
   left: [number],
@@ -82,7 +84,7 @@ export function hostEnd(authored: (text: string) => string = text => text): Host
     begin: (stage, kind, why) => hostOf(stage).begin(kind, why),
     end: (stage, kind, why) => hostOf(stage).end(kind, why),
     copy: (stage, who) => hostOf(stage).copy(who),
-    mind: (stage, setting, first) => hostOf(stage).mind(setting, first),
+    mind: (stage, setting, first, placed) => hostOf(stage).mind(setting, first, placed),
     random: stage => hostOf(stage).random(),
     now: stage => hostOf(stage).now(),
     left: stage => hostOf(stage).left(),

@@ -2,8 +2,8 @@
 // whose handle the rules hold, and all the rules can do with them. Its writer writes what changes as
 // lines of the record; its timing runs what the rules set to happen later.
 
-import type { ActAnswer, Host, Jackling as Hosted, Run, Scenery, Telling, Written } from '@jacklings/host';
-import { BLOCK, CREATURE, ITEM, JACKLING, MARK, STAGE, WAYS, STRUCTURE, hasBody, isDead, phasePlace, type Id, type Position, type Ref, type Status } from '@jacklings/record';
+import type { ActAnswer, Host, Jackling as Hosted, Placed, Run, Scenery, Telling, Written } from '@jacklings/host';
+import { BLOCK, CREATURE, HOST, ITEM, JACKLING, MARK, STAGE, WAYS, STRUCTURE, hasBody, isDead, isMind, phasePlace, type Id, type Position, type Ref, type Status } from '@jacklings/record';
 import { locatedOf, optionOf, type Built, type HostOf, type PhaseOf } from './define.ts';
 import { pointed } from './aim.ts';
 import { Grid } from './grid.ts';
@@ -53,8 +53,10 @@ const runOf = (phase: PhaseOf): PhaseRun => ({ phase, done: new Map(), timers: [
 
 const READS: ProxyHandler<Piece> = {
   get: (piece, name, handle) => (typeof name === 'symbol' || name in piece ? Reflect.get(piece, name, handle)
-    : isAbility(name) && hasBody(piece.what) ? piece.world.ableOf(piece, name) : piece.facts[name]),
+    : isAbility(name) && hasBody(piece) ? piece.world.ableOf(piece, name) : piece.facts[name]),
 };
+
+const compass = (dx: number, dy: number): number => (Math.round(Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360;
 
 /** What a fact cannot be called: what a handle or the record already means by the name. */
 const taken = (piece: Piece, name: string): boolean => name in piece || (STRUCTURE as readonly string[]).includes(name);
@@ -176,7 +178,7 @@ export class World implements Stage {
   readonly places: Places;
   readonly phases: PhaseOf[];
   readonly stagePiece: Piece;
-  /** Items, creatures, marks, and blocks out of the grid. */
+  /** Items, creatures, marks, hosts with a place, and blocks out of the grid. */
   readonly loose = new Set<Piece>();
   /** Every jackling of the scene, in the world or not: those its actors make, then their copies. */
   private readonly row: Piece[] = [];
@@ -404,7 +406,7 @@ export class World implements Stage {
 
   /** What of these facts a body can do is so from now on. → the other facts. */
   private enabled(piece: Piece, facts: Facts): Facts {
-    if (!hasBody(piece.what)) return facts;
+    if (!hasBody(piece)) return facts;
     return Object.fromEntries(Object.entries(facts).filter(([name, value]) => {
       if (!isAbility(name)) return true;
       if (value === null || value === undefined) delete piece.changed[name];
@@ -485,6 +487,7 @@ export class World implements Stage {
     this.timing.resume(this.going.at(-1)!);
     for (const [piece, cell] of this.waiting.splice(0)) this.enter(piece, cell);
     if (!resumed && phase.everyone) for (const body of this.row) if (body.joined && body.gone) this.enter(body, body.cell);
+    this.hostsLeave();
     if (!resumed && phase.host) this.hosting(phase.host);
     if (!resumed) phase.begins?.(this);
   }
@@ -622,7 +625,7 @@ export class World implements Stage {
 
   remove(thing: Handle, route?: Route): void {
     const piece = thing as Piece;
-    if (hasBody(piece.what)) throw new Error('A body is not removed: it dies, or leaves.');
+    if (hasBody(piece)) throw new Error('A body is not removed: it dies, or leaves.');
     this.moves(piece);
     if (route) this.lost(piece, route);
     else this.removed(piece);
@@ -805,7 +808,7 @@ export class World implements Stage {
   // Bodies.
 
   bodies(): Piece[] {
-    return [...this.row, ...this.loose].filter(piece => hasBody(piece.what) && !piece.gone && !isDead(piece));
+    return [...this.row, ...this.loose].filter(piece => hasBody(piece) && !piece.gone && !isDead(piece));
   }
 
   present(): Jackling[] {
@@ -889,13 +892,13 @@ export class World implements Stage {
   turn(body: Body, [dx, dy]: readonly [number, number]): void {
     const mine = body as Piece;
     if (!dx && !dy) return;
-    mine.turned = (Math.round(Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360;
+    mine.turned = compass(dx, dy);
     this.writer.touch(mine);
   }
 
   die(body: Body, how: string, told: string): void {
     const mine = body as Piece;
-    if (!mine.alive) return;
+    if (!mine.alive || mine.what === HOST) return;
     mine.status = 'dead';
     mine.why = how;
     this.letGo(mine);
@@ -913,6 +916,7 @@ export class World implements Stage {
   leave(body: Body, why: string): void {
     const mine = body as Piece;
     if (!mine.alive) return;
+    if (mine.what === HOST) return;
     if (mine.what !== JACKLING) return this.removed(mine);
     mine.why = why;
     this.letGo(mine);
@@ -958,11 +962,51 @@ export class World implements Stage {
     const brief = typeof host.brief === 'string' ? host.brief : host.brief(this), was = this.hostIds.get(host.setting);
     if (was !== undefined) {
       this.hosts.set(was, host);
+      this.stands(was, host);
       return this.told(was, brief, {});
     }
-    const id = this.host.mind(host.setting, { knows: host.knows, brief });
+    this.writer.flush();
+    const placed = this.placeOfHost(host), id = this.host.mind(host.setting, { knows: host.knows, brief }, placed);
     this.hostIds.set(host.setting, id);
     this.hosts.set(id, host);
+    if (placed) this.writer.stands(this.figureOf(id, host.setting, placed));
+  }
+
+  /** The hosts that stand in the world, by number. */
+  private readonly figures = new Map<number, Piece>();
+
+  private placeOfHost({ at, faces }: HostOf): Placed | undefined {
+    if (!at) return undefined;
+    const [x, y, z] = this.freeNear(typeof at === 'function' ? at(this) : at, TALL);
+    return { at: [x, y, z], ...faces && { turn: compass(faces[0] - x, faces[1] - y) } };
+  }
+
+  private figureOf(id: number, setting: string, { at, turn }: Placed): Piece {
+    const figure = new Piece(this, HOST, HOST, {}, at, id, TALL);
+    figure.turned = turn;
+    figure.facts = { setting };
+    this.names.give(figure, figure, this.built.settings[setting]!.title);
+    this.figures.set(id, figure);
+    this.loose.add(figure);
+    return figure;
+  }
+
+  /** A host that was there before stands where this phase has it. */
+  private stands(id: number, host: HostOf): void {
+    const placed = this.placeOfHost(host), was = this.figures.get(id);
+    if (was) this.hostLeaves(id, was);
+    if (placed) this.writer.entering(this.figureOf(id, host.setting, placed));
+  }
+
+  /** Who stands here as the host of a phase that does not go on any more goes. */
+  private hostsLeave(): void {
+    const stay = this.going.flatMap(({ phase }) => (phase.host ? this.hostIds.get(phase.host.setting) ?? [] : []));
+    for (const [id, figure] of this.figures) if (!stay.includes(id)) this.hostLeaves(id, figure);
+  }
+
+  private hostLeaves(id: number, figure: Piece): void {
+    this.figures.delete(id);
+    this.removed(figure);
   }
 
   /** The number of the host of the phase that runs. */
@@ -982,7 +1026,7 @@ export class World implements Stage {
   }
 
   tell(body: Body, text: string, how: { about?: string } = {}): void {
-    if (body.what === JACKLING) this.told(body.id as number, text, how);
+    if (isMind(body.what)) this.told(body.id as number, text, how);
   }
 
   /** `text`: worked out when it is read. Of several not yet read with the same `about`, it is told the first. */
@@ -1032,6 +1076,7 @@ export class World implements Stage {
     const name = this.names.of(me as Piece, body as Piece);
     if (name) return name;
     let said = 'Someone';
+    if (body.what === HOST) return body.name!;
     if (body.what === CREATURE) said = `A ${this.called(body)}`;
     else if (me.what === JACKLING && body.what === JACKLING) said = this.names.stranger(me as Piece, body as Piece);
     return inside ? said[0]!.toLowerCase() + said.slice(1) : said;

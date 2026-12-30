@@ -2,7 +2,7 @@
 // moment, written as one line, and the scenery of the start, before any line is.
 
 import type { Scenery, Written } from '@jacklings/host';
-import { BLOCK, JACKLING, hasBody, hasKinds, sectioned, type Id, type Now, type Position, type Ref, type ThingState } from '@jacklings/record';
+import { BLOCK, HOST, hasBody, hasKinds, isMind, sectioned, type Id, type Now, type Position, type Ref, type ThingState } from '@jacklings/record';
 import type { Facts, Route } from './sdk.ts';
 import type { Piece, World } from './world.ts';
 
@@ -35,7 +35,7 @@ export class Writer {
 
   /** All but its facts. */
   private structureOf(piece: Piece): Record<string, unknown> {
-    const body = hasBody(piece.what);
+    const body = hasBody(piece) && piece.what !== HOST;
     const state: Record<string, unknown> = {
       ...hasKinds(piece.what) && { kind: piece.kind },
       at: piece.at ? [...piece.at] : undefined,
@@ -44,7 +44,7 @@ export class Writer {
       tilt: piece.tilt || undefined,
       ...body && { status: piece.status, why: piece.why },
     };
-    if (piece.what === JACKLING) Object.assign(state, { name: piece.name, names: this.world.names.shown(piece) });
+    if (isMind(piece.what)) Object.assign(state, { name: piece.name, names: this.world.names.shown(piece) });
     if (piece.what === BLOCK && !piece.at) state.id = piece.id;
     return state;
   }
@@ -108,6 +108,12 @@ export class Writer {
     if (this.starting) return;
     piece.entered = true;
     this.pendingOf(piece).enters = true;
+  }
+
+  /** The record has it already, as it is. */
+  stands(piece: Piece): void {
+    piece.entered = true;
+    piece.recorded = this.stateOf(piece);
   }
 
   /** It is no more: what it became in this moment is written first, then that it is gone. */

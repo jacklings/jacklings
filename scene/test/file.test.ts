@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { NO_LOOKS } from '@jacklings/looks';
-import { STAGE, jackling, startOf, take, type Line, type Things } from '@jacklings/record';
+import { STAGE, jackling, figuresOf, startOf, take, type Line, type Things } from '@jacklings/record';
 import { EMPTY_STAGE, FORMAT, NO_SCENE, jacklingLook, memberOf, pack, recordHash, recordIn, sha256, unpack, checkedBundle, filmed, reel, OLDEST, STEPS, type Bundle, type Member, type StageShown } from '../src/index.ts';
 
 const lines: Line[] = [
@@ -129,6 +129,13 @@ test('a stage pins at most three facts, each under a short label: else its look 
 test('each format since the oldest known has its step to the next, and none skips one', () => {
   assert.equal(OLDEST + STEPS.length, FORMAT);
   STEPS.forEach((step, at) => assert.equal(step({ format: OLDEST + at, record: [] }).format, OLDEST + at + 1));
+});
+
+test('a host of format 24 has no place and stays unseen; from format 25 on one with a place is a figure, and a film may be on it', () => {
+  const asked = (at?: [number, number, number]): Line[] => [...lines, { t: 2, type: 'enter', thing: { what: 'host', id: 2, name: 'Interviewer', setting: 'interviewer', ...at && { at } } }, { t: 3, type: 'act', who: 2, tool: 'ask', args: { text: 'Why?' } }];
+  const old = checkedBundle({ ...bundle, format: 24, record: asked() } as never), film = (record: Line[]) => filmed({ shots: [{ shot: 'take', from: 4, to: 5, seconds: 2, on: 2 }] }, record, NO_LOOKS).film.shots[0];
+  assert.deepEqual([old.format, old.record, figuresOf(old.record).map(one => one.id)], [FORMAT, asked(), [1]]);
+  assert.deepEqual([film(old.record), film(asked([1, 0, 1]))], [{ shot: 'take', from: 4, to: 5, seconds: 2 }, { shot: 'take', from: 4, to: 5, seconds: 2, on: 2 }]);
 });
 
 test('from format 20 on, a take\'s narration and headline are its words on screen, narration first; a card and a layer with no film stay as they are', () => {

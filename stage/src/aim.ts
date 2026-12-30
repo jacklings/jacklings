@@ -89,7 +89,7 @@ function there(world: World, me: Piece, target: Aimed): Found[] | string {
   const { cell, at } = target, found: Found[] = [];
   const of = (piece: Piece, inHand = false) => {
     if (piece.what === BLOCK && piece.def.liquid) return;
-    found.push({ called: hasBody(piece.what) ? world.who(me, piece, true) : world.called(piece), thing: piece, at, cell, inHand });
+    found.push({ called: hasBody(piece) ? world.who(me, piece, true) : world.called(piece), thing: piece, at, cell, inHand });
   };
   const standing = world.bodyAt(at), lying = world.items(at).at(-1), under = world.block([at[0], at[1], at[2] - 1]);
   if (target.hand) {
@@ -127,7 +127,7 @@ const fits = (world: World, me: Piece, found: Found, said: string): boolean => {
   return told.length > 0 && told.every(word => fit.has(word));
 };
 
-const spoken = (world: World, me: Piece, found: Found) => (hasBody(found.thing.what) ? found.called : `${withArticle(found.called)}${calledBy(world, me, found.thing)}`);
+const spoken = (world: World, me: Piece, found: Found) => (hasBody(found.thing) ? found.called : `${withArticle(found.called)}${calledBy(world, me, found.thing)}`);
 
 function elsewhere(world: World, me: Piece, said: string, not: Cell): string {
   const seen: [number, string][] = [];

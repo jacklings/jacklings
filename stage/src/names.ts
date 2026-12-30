@@ -2,7 +2,7 @@
 // itself. And the names of the others each was told, where they have names. A name is kept with the
 // thing it is of, so it goes where the thing goes; the record keys it by the thing as it knows it.
 
-import { JACKLING, cellKey, cellOf, keyOf, placeKey } from '@jacklings/record';
+import { JACKLING, cellKey, cellOf, isMind, keyOf, placeKey } from '@jacklings/record';
 import type { Cell } from './sdk.ts';
 import type { Piece, World } from './world.ts';
 
@@ -30,7 +30,7 @@ export class Names {
   }
 
   give(namer: Piece, thing: Nameable, name: string): void {
-    if (namer.what !== JACKLING) return;
+    if (!isMind(namer.what)) return;
     if (!this.given.has(namer)) this.given.set(namer, new Map());
     this.given.get(namer)!.set(this.keyOf(thing), name);
     this.world.touch(namer);

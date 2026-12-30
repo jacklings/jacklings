@@ -4,7 +4,7 @@
 // else lies where it is or is held. A thing without a look is not drawn.
 
 import { clockSaid, holds, isColour, lookOf, type BlockLook, type Icon, type Look, type Looks, type When } from '@jacklings/looks';
-import { BLOCK, JACKLING, SIDES, STAGE, hasBody, isDead, keyOf, thingOf, type Id, type Position, type ThingState } from '@jacklings/record';
+import { BLOCK, JACKLING, SIDES, STAGE, hasBody, isDead, isMind, keyOf, thingOf, type Id, type Position, type ThingState } from '@jacklings/record';
 import type { Going } from './playback.ts';
 import { turnedSide } from './stage/space.ts';
 
@@ -33,7 +33,7 @@ export interface Held { key: string; worn: Worn; writing?: string }
 /** On its way through the air or over the ground. `whole`: a block that stands before and after. `route`: where its middle is, in space. */
 export interface Moved { key: string; worn: Worn; whole: boolean; route: Position[]; since: number; until: number; of?: number }
 
-/** `figures`: those drawn as figures that are no jackling. */
+/** `jacklings`: the minds on the stage, a host with a place too. `figures`: the others drawn as figures. */
 export interface Staged { blocks: Standing[]; items: Lying[]; figures: Body[]; jacklings: Present[]; signs: Sign[]; moved: Moved[] }
 
 export const MOST_SEEN = 40;
@@ -109,9 +109,9 @@ export const partOf = (since: number, until: number, seconds: number): number =>
 export function staging(looks: Looks, members: readonly number[]): (things: ReadonlyMap<string, ThingState>, going?: readonly Going[]) => Staged {
   const made = new WeakMap<ThingState, Standing | Lying | Sign>();
   let before: Staged = { blocks: [], items: [], figures: [], jacklings: [], signs: [], moved: [] };
-  /** The jackling a thing is drawn as: a jackling as itself, else the one its look's `figure` names. */
+  /** The jackling a thing is drawn as: a mind as itself, else the one its look's `figure` names. */
   const figureOf = (look: Look, thing: ThingState): number | undefined => {
-    const number = thing.what === JACKLING ? thing.id : look.figure === undefined ? undefined : thing[look.figure];
+    const number = isMind(thing.what) ? thing.id : look.figure === undefined ? undefined : thing[look.figure];
     return members.includes(number as number) ? number as number : undefined;
   };
   const kept = <Entry>(was: Entry[], now: Entry[]): Entry[] => (was.length === now.length && now.every((entry, at) => entry === was[at]) ? was : now);
@@ -151,10 +151,10 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
       const look = lookOf(looks, thing);
       if (!look) continue;
       const moving = onTheWay.get(keyOf(thing)), figure = figureOf(look, thing);
-      if (hasBody(thing.what) || figure !== undefined) {
+      if (hasBody(thing) || figure !== undefined) {
         if (!isPosition(thing.at)) continue;
         const route = routeOf(moving), body: Body = { ...placed(thing, look, thing.at, kindAt), dead: isDead(thing), ...figure !== undefined && { figure }, ...moving && { since: moving.line.t, arrives: moving.until }, ...route && { route } };
-        if (thing.what !== JACKLING) figures.push(body);
+        if (!isMind(thing.what)) figures.push(body);
         else if (number(thing.id)) {
           jacklings.push({ ...body, id: thing.id, ...typeof thing.name === 'string' && { name: thing.name }, names: namesOf(thing.names) });
         }

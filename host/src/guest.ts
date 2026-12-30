@@ -53,7 +53,7 @@ export function guest(exports: Record<string, unknown>, imported: readonly Modul
     begin: (kind, why) => host('begin', stage, kind, why),
     end: (kind, why) => host('end', stage, kind, why),
     copy: who => host('copy', stage, who),
-    mind: (setting, first) => host('mind', stage, setting, first),
+    mind: (setting, first, placed) => host('mind', stage, setting, first, placed),
     random: () => host('random', stage),
     now: () => host('now', stage),
     left: () => host('left', stage),

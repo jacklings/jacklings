@@ -58,9 +58,12 @@ const sitting = (scene: Raw): Raw => ({ ...scene, format: 23 });
 /** 23 to 24: a stage's look may pin facts over the scene. No scene before it does. */
 const pinned = (scene: Raw): Raw => ({ ...scene, format: 24 });
 
+/** 24 to 25: a host may have a place, where it is seen, and a film may be on it. None before has one. */
+const placedHost = (scene: Raw): Raw => ({ ...scene, format: 25 });
+
 /** The first format a step starts from, and each step from one format to the next. */
 export const OLDEST = 19;
-export const STEPS: ((scene: Raw) => Raw)[] = [runtime, onScreen, teaser, sitting, pinned];
+export const STEPS: ((scene: Raw) => Raw)[] = [runtime, onScreen, teaser, sitting, pinned, placedHost];
 
 /** The scene of the format it says, in FORMAT. Throws if its format is unknown here. */
 export function upgraded(scene: Raw): Raw {

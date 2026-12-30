@@ -59,7 +59,7 @@ The record is a list of lines. Each line has `t`, the seconds since the scene be
 | Type | What happened |
 |---|---|
 | `start` | The first line: the stage, the params, the phases, the seed, the time it began, and everything there before anything happens. |
-| `told` | A mind's AI was told something, word for word: a jackling's, or a host's, which enters as a thing `host` with no place. `refused`: the act it answers did nothing. |
+| `told` | A mind's AI was told something, word for word: a jackling's, or a host's, which enters as a thing `host`, with a place only if it is seen on the stage. `refused`: the act it answers did nothing. |
 | `think` | A jackling thought (a summary of its reasoning, as its AI gives it). |
 | `write` | A jackling wrote text. Nobody on the stage reads it. |
 | `act` | A jackling used a tool, with its arguments. Its answer is a `told` line of it. |

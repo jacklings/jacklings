@@ -5,7 +5,7 @@
 import { ROLES, cardProblem, textOf, traitKey, usual, type ActAnswer, type Args, type Chosen, type ExportedStage, type Given, type Host, type Minutes, type Phase, type Role, type Settings, type StageText } from '@jacklings/host';
 import { checkedLooks, type ActLook, type Look, type Looks, type Shape, type StageLook } from '@jacklings/looks';
 import { BLOCK, ITEM, allPhases, markOf } from '@jacklings/record';
-import { type BodyThing, type Events, type Thing, type LookOf, type Option, type Stage, type Text, type Verb } from './sdk.ts';
+import { type BodyThing, type Cell, type Events, type Thing, type LookOf, type Option, type Stage, type Text, type Verb } from './sdk.ts';
 import { abilitiesOf, type Able } from './abilities.ts';
 import { gathered, jacklingOf, stageOf, worn, type Effect, type PhaseTrait, type ShapeTrait, type Sight, type ThingTrait, type Trait } from './trait.ts';
 import { placesOf } from './places.ts';
@@ -47,7 +47,7 @@ export interface PhaseOf {
   starts?(stage: Stage): string | undefined | void;
 }
 
-/** A tool only a host has. A host is outside the world, so it acts on the stage alone; its `look` is how viewers are shown its act, as a verb's. */
+/** A tool only a host has. A host does nothing in the world, also where it stands in it, so it acts on the stage alone; its `look` is how viewers are shown its act, as a verb's. */
 export interface HostTool<A extends Args = any> {
   about: string;
   args: A;
@@ -55,14 +55,18 @@ export interface HostTool<A extends Args = any> {
   does(stage: Stage, args: Given<A>): ActAnswer;
 }
 
-/** A host: the AI of the stage's `ai` setting `setting`, a mind outside the world with no body, which takes part in a phase with the jacklings. It is called by
+/** A host: the AI of the stage's `ai` setting `setting`, a mind that takes part in a phase with the jacklings and is none of them: it does none of the verbs, and nothing that counts the jacklings counts it. It is called by
  *  the setting's title. It knows `knows`, is told `brief` as the phase begins, and acts with `tools`, while its phase runs. A later phase with a host of the
- *  same setting has the same one, told its own `brief`. The stage tells it things with `stage.tellHost`. */
+ *  same setting has the same one, told its own `brief`. The stage tells it things with `stage.tellHost`.
+ *  With `at`, a cell, it stands there, or at the free place nearest to it, from when its phase begins until one goes on that is not its own: the jacklings and viewers see it, and what it says
+ *  is said there. `faces`: the cell it looks to. Without `at` it has no body. */
 export interface HostOf {
   setting: string;
   knows: string;
   brief: string | ((stage: Stage) => string);
   tools: Record<string, HostTool>;
+  at?: Cell | ((stage: Stage) => Cell);
+  faces?: Cell;
 }
 
 /** A part the stage writes: what its jacklings know (their system prompt, the prompt they are given after it), and their brief, which they are told first. */

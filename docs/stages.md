@@ -123,8 +123,8 @@ up, and `groupInterview`. What they can do in the epilogue is the stage's choice
 still. Give either `everyone: true` to have the dead and those that left back
 for it; without, only those still in the world take part.
 
-A phase may have a **host**: a mind with no body, an AI of the stage's `ai` setting, that comes for
-that phase only. It is numbered after the jacklings, enters the record as a `host`, and has the
+A phase may have a **host**: a mind that is none of the jacklings, an AI of the stage's `ai` setting,
+that comes for that phase only. It is numbered after the jacklings, enters the record as a `host`, and has the
 phase's `host.tools` instead of verbs; it never rests and is never counted in `quiet()`. The phase's
 `quieted(stage)` runs each time all jacklings have gone quiet anew, so the stage can tell its host
 (`stage.tellHost(text)`), which then decides what comes next; its time limit stays the safety net.
@@ -132,7 +132,15 @@ phase's `host.tools` instead of verbs; it never rests and is never counted in `q
 and `stage.about` the stage's own `about`. The SDK's verb `answer` is heard by the host and by every
 jackling present. In the group interview, the host of `host` arrives knowing only who is there, the
 stage's `about` and those endings, and asks the jacklings together until it understands what
-happened:
+happened.
+
+A host has no body unless the phase's `host.at` gives it a cell (or says which, from the stage): then
+it stands there, or at the nearest free place, from the beginning of its phase on, looking to
+`host.faces`. The jacklings see it, under its setting's title, as they see each other; viewers see it
+as they see a jackling, with what it says in a bubble over it, and a film can be on it. It still plays
+no part: `stage.present()`, `stage.jacklings`, `stage.quiet` and `allDid` leave it out, only
+`stage.bodies()` has it, and it does not die. Without a body, what it says stands large over the
+stage. `groupInterview` takes `at` and `faces` too:
 
 ```ts
 minutes: { usual: 15, least: 6 },
@@ -140,7 +148,7 @@ settings: { interviewer: { type: 'ai', title: 'Interviewer', hint: '…' } },
 phases: (_chosen, minutes) => [
   { kind: 'play', most: minutes * 60 - 60 - 180, verbs: [look(), walk(), say(), wait()] },
   epilogue({ verbs: [look(), walk(), say(), wait()], most: 60, everyone: true }),
-  groupInterview({ host: 'interviewer', most: 180, everyone: true }),
+  groupInterview({ host: 'interviewer', most: 180, everyone: true, at: [1, 0], faces: [0, 0] }),
 ],
 ```
 

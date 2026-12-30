@@ -7,24 +7,27 @@ import { blocksOf } from './sections.ts';
 export const JACKLING = 'jackling', HOST = 'host', ITEM = 'item', CREATURE = 'creature', MARK = 'mark';
 
 /** Every what of a thing. `kinds`: it is of one of many kinds, each with its own look; else one look is for all of it. `body`: it lives, and may die.
- *  `mind`: an AI of the scene, whose number is its `id` and the `who` of its lines. A host has no place and no body: it is told and acts, as a jackling is and does,
- *  and it comes in with its `name` and the `setting` it came from. */
+ *  `mind`: an AI of the scene, whose number is its `id` and the `who` of its lines. A host is told and acts, as a jackling is and does, but takes no part in what goes on:
+ *  it comes in with its `name` and the `setting` it came from, and has a body only while it has a place. */
 export const WHATS = {
   [BLOCK]: { kinds: true, body: false, mind: false },
   [ITEM]: { kinds: true, body: false, mind: false },
   [CREATURE]: { kinds: true, body: true, mind: false },
   [JACKLING]: { kinds: false, body: true, mind: true },
-  [HOST]: { kinds: false, body: false, mind: true },
+  [HOST]: { kinds: false, body: 'placed', mind: true },
   [MARK]: { kinds: false, body: false, mind: false },
   [STAGE.what]: { kinds: false, body: false, mind: false },
-} as const satisfies Record<string, { kinds: boolean; body: boolean; mind: boolean }>;
+} as const satisfies Record<string, { kinds: boolean; body: boolean | 'placed'; mind: boolean }>;
 export type What = keyof typeof WHATS;
 /** The whats of many kinds. */
 export type Kinded = { [W in What]: typeof WHATS[W]['kinds'] extends true ? W : never }[What];
 
 const whatOf = (what: string) => (Object.hasOwn(WHATS, what) ? WHATS[what as What] : undefined);
 export const hasKinds = (what: string): what is Kinded => !!whatOf(what)?.kinds;
-export const hasBody = (what: string): boolean => !!whatOf(what)?.body;
+export const hasBody = ({ what, at }: { what: string; at?: unknown }): boolean => {
+  const body = whatOf(what)?.body;
+  return body === 'placed' ? !!at : !!body;
+};
 export const isMind = (what: string): boolean => !!whatOf(what)?.mind;
 
 export const jackling = (id: number): Ref => ({ what: JACKLING, id });

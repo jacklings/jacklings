@@ -95,6 +95,15 @@ test('a thing whose look draws a jackling\'s figure is staged as that jackling, 
   assert.equal(staged.jacklings[0]!.worn.lying, undefined, 'a jackling lies only where its look says');
 });
 
+test('a host with a place stands among the jacklings, in its own look; one without is not staged', () => {
+  const playback = new Playback(), host = (id: number, more: object = {}): Line => ({ t: 1, type: 'enter', thing: { what: 'host', id, name: 'Interviewer', setting: 'interviewer', ...more } });
+  playback.jacklings = members(1, 2, 3);
+  playback.add([start([{ what: 'jackling', id: 1, at: [0, 0, 1] }]), host(2), host(3, { at: [1, 0, 1], turn: 90 })]);
+  const staged = staging(looks, [1, 2, 3])(playback.at(2).things);
+  assert.deepEqual(staged.jacklings.map(one => [one.id, one.figure, one.dead]), [[1, 1, false], [3, 3, false]]);
+  assert.deepEqual(staged.figures, []);
+});
+
 test('a jackling sits by the fact its look names, as high as it says, and stands without one', () => {
   const playback = new Playback();
   playback.jacklings = members(1);

@@ -538,7 +538,7 @@ export class Theatre {
 
   /** Words show once: in the first part of a split picture that is on their jackling, else in the first. */
   private drawWords(passed: number): void {
-    const heads = this.figures.heads(), partOf = (who: number) => Math.max(0, this.parts.findIndex(part => part.camera.framed().includes(keyOf({ what: JACKLING, id: who }))));
+    const heads = this.figures.heads(), partOf = (who: number) => Math.max(0, this.parts.findIndex(part => part.camera.framed().some(key => this.figures.all.get(key)?.number === who)));
     const told = this.words.map(words => {
       const name = this.nameOf(words.who), known = this.shown?.named.jacklings.get(words.who)?.called.some(({ text }) => text === name);
       return { ...words, colour: this.figures.jacklingLook(words.who).colour, ...!known && { name } };

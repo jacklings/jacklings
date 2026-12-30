@@ -5,7 +5,7 @@ export { CREATURE, ENDED_BY, HOST, ITEM, JACKLING, MARK, STATUSES, WHATS, isEnde
 export { SIDES, WAYS, sideOf, wayOf, type Side, type Way } from './compass.ts';
 export { viewedAfter, viewing, type Viewing } from './viewers.ts';
 export { answerOf, askedOf, causesOf, chatOf, endedOf, inChat, heardOf, lengthOf, lineAt, linesOf, phaseLeft, phaseNamed, phaseOf, startOf, stretchesOf, titleOf, toldOf, type ChatLine, type Numbered, type Stretch } from './lines.ts';
-export { jacklingsOf, restsAt, type Presence } from './jacklings.ts';
+export { figuresOf, jacklingsOf, restsAt, type Presence } from './jacklings.ts';
 export { STRUCTURE, checked, checking, type Structure } from './check.ts';
 export { scriptOf, written, type Did, type Scripted } from './script.ts';
 export { blocksOf, sectioned } from './sections.ts';

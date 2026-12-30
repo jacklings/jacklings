@@ -5,7 +5,7 @@
 import type { CardText } from './card.ts';
 import type { Icon, Looks } from '@jacklings/looks';
 import type { Trait } from './trait.ts';
-import { SAVINGS, USUAL_SAVING, isSaving, type Change, type Effect, type Ending, type Enter, type Actor, type Exit, type Phase as Marked, type Saving, type Section, type ThingState } from '@jacklings/record';
+import { SAVINGS, USUAL_SAVING, isSaving, type Change, type Effect, type Ending, type Enter, type Actor, type Exit, type Phase as Marked, type Position, type Saving, type Section, type ThingState } from '@jacklings/record';
 
 export type { Actor };
 
@@ -146,6 +146,9 @@ export const WRITTEN = ['enter', 'change', 'exit', 'effect'] as const satisfies 
 /** `about`: of several not yet read with the same one, only the first is told. `quiet`: it does not end a rest. */
 export interface Telling { about?: string; quiet?: boolean; secret?: true }
 
+/** Where a host stands, and the compass degrees it faces. */
+export interface Placed { at: Position; turn?: number }
+
 export interface Host {
   /** Unix ms: when the scene began, as its start line says. The time of day is this and `now()`. */
   readonly began: number;
@@ -163,10 +166,10 @@ export interface Host {
   readonly jacklings: readonly Jackling[];
   /** A new jackling that plays what this one plays, with a chat of its own: not in the world yet. */
   copy(who: number): Jackling;
-  /** A host: the AI the stage's `ai` setting of this name gives, a mind with a chat of its own and no body, which never enters the world.
+  /** A host: the AI the stage's `ai` setting of this name gives, a mind with a chat of its own. `placed`: where it stands, for viewers to see it; without, it has no body.
    *  It takes part at once: it knows and is told first what `first` says, acts with its own tools (Stage.tools), and is told what the stage tells it.
    *  Gives its number; throws for a setting that is not an `ai`. */
-  mind(setting: string, first: Briefing): number;
+  mind(setting: string, first: Briefing, placed?: Placed): number;
   /** In [0, 1), from the scene's seed. */
   random(): number;
   /** Seconds since the scene began. */

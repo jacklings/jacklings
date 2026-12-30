@@ -56,7 +56,7 @@ export interface Body extends Handle, Abilities {
   readonly hand: Handle | null;
   readonly alive: boolean;
   readonly names: Names;
-  /** `how`: as a fact, 'drowned'. `told`: what a jackling is told, with the answer if it is the one acting. It is out of the world then. */
+  /** `how`: as a fact, 'drowned'. `told`: what a jackling is told, with the answer if it is the one acting. It is out of the world then. A host does not die: it goes with its phase. */
   die(how: string, told: string): void;
   /** Out of the world, alive. */
   leave(why: string): void;
@@ -85,7 +85,7 @@ export type Reserved = Known<Jackling> | Structure;
 export type Settable = Facts & { [Name in Exclude<Reserved, Ability>]?: never } & { [Name in Ability]?: number | null };
 
 export const isJackling = (thing: Handle): thing is Jackling => thing.what === JACKLING;
-export const isBody = (thing: Handle): thing is Body => hasBody(thing.what);
+export const isBody = (thing: Handle): thing is Body => hasBody(thing);
 
 /** A word with its article, as English says it: "an apple", "a tree". */
 export const withArticle = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
@@ -274,9 +274,9 @@ export interface Stage extends Timers {
   drop(thing: Handle, spot: Spot, route?: Route): Place | null;
   /** Let go there, it does not fall. */
   stays(thing: Handle, at: Place): boolean;
-  /** Everyone alive in the world, jacklings and creatures. */
+  /** Everyone alive in the world: jacklings, creatures, and a host that stands in it (see HostOf). */
   bodies(): Body[];
-  /** The jacklings alive in the world now. */
+  /** The jacklings alive in the world now: those who play. */
   present(): Jackling[];
   /** Every jackling in the world is quiet now: it ended its turn, or waits, and nothing told it since would wake it. */
   readonly quiet: boolean;
