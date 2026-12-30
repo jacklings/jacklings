@@ -14,6 +14,7 @@ const OWN_CELL: readonly Spot[] = [[0, 0]];
 const WORDS: readonly [at: readonly Spot[], said: string][] = [[BELOW, 'below'], [ABOVE, 'above'], [BESIDE, 'beside it']];
 
 const same = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((n, axis) => n === b[axis]);
+const alike = (steps: readonly Spot[], at: readonly Spot[]): boolean => steps.length === at.length && steps.every((step, i) => same(step, at[i]!));
 const cellFrom = ([x, y]: Place, [dx, dy]: Spot): Cell => [x + dx, y + dy];
 
 function met(world: World, from: Place, { is, at = OWN_CELL, within = 0 }: Need): boolean {
@@ -29,20 +30,27 @@ const looksAt = (from: Place, there: Place, { at = OWN_CELL, within = 0 }: Pick<
 });
 
 function said({ is, at, within }: Need): string {
-  const where = at && (WORDS.find(([steps]) => steps.length === at.length && steps.every((step, i) => same(step, at[i]!)))?.[1] ?? `at ${at.map(step => `(${step.join(', ')})`).join(' or ')} from it`);
+  const where = at && (WORDS.find(([steps]) => alike(steps, at))?.[1] ?? `at ${at.map(step => `(${step.join(', ')})`).join(' or ')} from it`);
   const range = within && `within ${within} step${within === 1 ? '' : 's'}`;
   return `something ${is} ${where && range ? `${where}, or ${range} of there` : where ?? range ?? 'in its cell'}`;
 }
 
+const UNDER = 'the ground under it';
+/** What a thing has lost that goes for this need. */
+const lostOf = ({ is, at, within }: Need): string => (is === 'fertile' && at && alike(BELOW, at) && !within ? UNDER : 'what it needs');
+
 const ROOTS = { at: BELOW };
 const rootless = (world: World, at: Place, what: string): boolean => what === GROWTH && !world.grid.get([at[0], at[1], at[2] - 1]);
 
-/** Why a thing cannot be at a place, for what it lacks there. */
-export function barred(world: World, at: Place, { what, def }: Placeable): string | undefined {
-  if (rootless(world, at, what)) return 'a block below';
+/** What a thing cannot be without and lacks at a place: as what it needs there, and as what it lost if it was there. */
+function lacks(world: World, at: Place, { what, def }: Placeable): { needs: string; lost: string } | undefined {
+  if (rootless(world, at, what)) return { needs: 'a block below', lost: UNDER };
   const need = def.needs?.find(need => !need.without && !met(world, at, need));
-  return need && said(need);
+  return need && { needs: said(need), lost: lostOf(need) };
 }
+
+/** Why a thing cannot be at a place, for what it lacks there. */
+export const barred = (world: World, at: Place, thing: Placeable): string | undefined => lacks(world, at, thing)?.needs;
 
 /** How a thing is without one of its needs, or was. `worn`: how many steps worse it is for it. */
 interface Going { lacking?: boolean; worn: number; stop?: () => void }
@@ -80,8 +88,9 @@ export class Needing {
     for (const [piece, thing] of due) {
       if (piece.gone || !piece.at) continue;
       thing.at = piece.at;
-      if (barred(world, piece.at, piece)) {
-        world.remove(piece);
+      const lack = lacks(world, piece.at, piece);
+      if (lack) {
+        world.perish(piece, lack.lost);
         changed = true;
         continue;
       }

@@ -90,14 +90,18 @@ export const isBody = (thing: Handle): thing is Body => hasBody(thing);
 /** A word with its article, as English says it: "an apple", "a tree". */
 export const withArticle = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 
-/** What happened to a thing, and `by` which jackling's act. Of a verb done to it: what was said; of `changes`: the facts as they were set; of `entered`: what came into its place; of `fell`: what fell, where it lies now. */
+/** What happened to a thing, and `by` which jackling's act. Of a verb done to it: what was said; of `changes`: the facts as they were set; of `entered`: what came into its place; of `fell`: what fell, where it lies now; of `perished`: what went, each with what it lost. */
 export interface Happened<Of extends Handle = Handle> {
   thing: Of;
   by?: Jackling;
   args?: Record<string, unknown>;
   entering?: Handle;
   fallen?: Handle[];
+  perished?: Perished[];
 }
+
+/** A thing that went for a need no longer met, its `at` still where it was. `lost`: what it lost, in words: "the ground under it". */
+export interface Perished { thing: Handle; lost: string }
 
 export type { ActAnswer };
 
@@ -107,7 +111,7 @@ export type Event<Of extends Handle = Handle> = { event(stage: Stage, happened: 
 /** A verb done to it: what comes of it. */
 export type Deed<Of extends Handle = Handle> = { deed(stage: Stage, happened: Happened<Of>): ActAnswer }['deed'];
 
-/** `appears`: placed, dropped, put, a jackling entering; of the stage, its world is built. `changes`: a fact was set. `leaves`: it is gone, or a jackling died or left. `entered`: a thing, a body or a block came into its place. `settles`: of the stage and of who is in the world, the world came to rest after an act or a timer. `fell`: of the stage, blocks or items fell a level or more, however they came to, and lie now; one that was moved on from where it fell is not among them. Else one per verb done to it or moving it; as a text, the verb cannot be done to it, and that is the answer; `true`: it is done to it as usual. */
+/** `appears`: placed, dropped, put, a jackling entering; of the stage, its world is built. `changes`: a fact was set. `leaves`: it is gone, or a jackling died or left. `entered`: a thing, a body or a block came into its place. `settles`: of the stage and of who is in the world, the world came to rest after an act or a timer. `fell`: of the stage, blocks or items fell a level or more, however they came to, and lie now; one that was moved on from where it fell is not among them. `perished`: of the stage, things went because something they need and cannot be without was there no more. Else one per verb done to it or moving it; as a text, the verb cannot be done to it, and that is the answer; `true`: it is done to it as usual. */
 export interface Events<Of extends Handle = Handle> {
   appears?: Event<Of>;
   changes?: Event<Of>;
@@ -115,6 +119,7 @@ export interface Events<Of extends Handle = Handle> {
   entered?: Event<Of>;
   settles?: Event<Of>;
   fell?: Event<Of>;
+  perished?: Event<Of>;
   [verb: string]: Event<Of> | Deed<Of> | string | true | undefined;
 }
 

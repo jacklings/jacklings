@@ -73,7 +73,7 @@ Each part is typed and commented in `node_modules/@jacklings/stage/dist/define.d
 | `highlights` | What moves the story: verbs its phases offer and effects it has, `highlights: [ring(), polls, announcement()]`. The player marks them on the timeline and its camera turns to them. Only the stage knows what matters in it: a trait never says. |
 | `jackling` | What every jackling is: its look and its events. |
 | `tellsNames` | Every jackling has a name: the one its actor gives it (the cast's `names`), else one drawn for it as the scene begins. Viewers always see it. `true`: each is told its own with its brief, "You are called Mia.", and knows the names of the others it meets. Without, it is told no name and knows none. |
-| `on` | The stage's own events: `appears` builds the world, `settles` comes after every moment, `fell` when blocks or items (`fallen`) fell a level or more, for whatever reason, and lie now. |
+| `on` | The stage's own events: `appears` builds the world, `settles` comes after every moment, `fell` when blocks or items (`fallen`) fell a level or more, for whatever reason, and lie now, `perished` when things (`perished`, each a `thing` with what it `lost`) went for what they need. |
 
 ## Phases
 
@@ -228,7 +228,8 @@ const barley = trait.thing('barley', 'High barley.', () => ({
 So it grows on the `soil` and `grass` of `@jacklings/nature`, and on any block of yours that says
 `fertile: true`. Placed without what it needs, a thing is an error ("barley at (3, 4) needs something
 fertile below."), so build from below; whether it could be there, `stage.stays('barley', [3, 4, 0])` says.
-When what it needs goes later, the thing goes too.
+When what it needs goes later, the thing goes too, and with the sights of `@jacklings/orientation` who sees
+it is told: "The barley at (2 east) lost the ground under it and is gone."
 
 Unless the need says what comes of being `without` it: then the thing can be placed and stays, and gets
 `worse` step by step, one `every` so many seconds, for as long as it lacks it. Once it has it again, it

@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { played } from '@jacklings/engine/test';
-import { BELOW, BESIDE, BLOCK, GROWTH, ITEM, defineStage, trait, type Cell, type Need, type Stage, type ThingTrait, type Verb, type Without } from '../src/index.ts';
+import { BELOW, BESIDE, BLOCK, GROWTH, ITEM, defineStage, trait, type Cell, type Event, type Need, type Stage, type ThingTrait, type Verb, type Without } from '../src/index.ts';
 
 const PARAMS = { settings: {}, cast: [{ role: 'jackling', model: '', prompt: '', count: 1 }], saving: 'medium', minutes: 10 } as const;
 
 /** Fertile ground but for (1, 0), its one jackling at (0, 0), and what `builds` puts there. */
-const square = (builds: (stage: Stage) => void, verbs: Verb[] = [], things: ThingTrait[] = []) => played(defineStage({
+const square = (builds: (stage: Stage) => void, verbs: Verb[] = [], things: ThingTrait[] = [], perished?: Event) => played(defineStage({
   title: 'Square', about: 'A test.', teaser: 'What grows?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
   roles: { jackling: { title: 'Jackling', least: 1, most: 1, brief: 'You are on a square.' } },
   phases: () => [{ kind: 'play', verbs }],
@@ -27,6 +27,7 @@ const square = (builds: (stage: Stage) => void, verbs: Verb[] = [], things: Thin
       builds(stage);
       stage.jacklings[0]!.enter([0, 0]);
     },
+    ...perished && { perished },
   },
 }), { seed: 1, params: { ...PARAMS, cast: [...PARAMS.cast] } });
 
@@ -120,4 +121,18 @@ test('a need may say what comes of it: worse step by step over time while it is 
   assert.deepEqual([after(74), after(52), after(80)], [['dry-moss'], ['moss'], ['moss']]);
   await scene.act(1, 'dry');
   assert.deepEqual([after(126)], [['dry-moss']]);
+});
+
+test('the stage hears once what went for what it needs, where it was and what it lost; not what a rule or a verb took away', async () => {
+  const heard: string[] = [];
+  const scene = square(stage => {
+    for (const [thing, at] of [['crop', [0, 1, 0]], ['grass', [0, -1, 0]], ['soil', [2, 1, 0]], ['ivy', [2, 0, 0]], ['crop', [0, 2, 0]]] as const) stage.place(thing, at);
+  }, [
+    verb('dig', stage => [[0, 1, -1], [0, -1, -1], [2, 1, 0]].forEach(([x, y, z]) => stage.remove(stage.block([x!, y!, z!])!))),
+    verb('mow', stage => stage.remove(stage.growth([0, 2, 0])!)),
+  ], [], (_stage, { perished = [] }) => void heard.push(...perished.map(({ thing, lost }) => `${thing.kind} ${thing.at!.join()} ${lost}`)));
+  await scene.act(1, 'mow');
+  assert.deepEqual(heard, []);
+  await scene.act(1, 'dig');
+  assert.deepEqual(heard.sort(), ['crop 0,1,0 the ground under it', 'grass 0,-1,0 the ground under it', 'ivy 2,0,0 what it needs']);
 });

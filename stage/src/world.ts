@@ -10,7 +10,7 @@ import { Grid, inDisc } from './grid.ts';
 import { comesToRest, rest, stays, wayTo } from './holding.ts';
 import { ABILITIES, abilitiesOf, checkedAbility, isAbility, type Abilities, type Ability, type Able } from './abilities.ts';
 import { withArticle, type Body, type Cell, type Facts, type Handle, type Happened, type Jackling, type Thing, type Names as NamesOf, type Option,
-         type Acted, type Place, type Pointed, type Pointing, type Route, type Spot, type Stage, type Step, type Timers } from './sdk.ts';
+         type Acted, type Perished, type Place, type Pointed, type Pointing, type Route, type Spot, type Stage, type Step, type Timers } from './sdk.ts';
 import { Names } from './names.ts';
 import { Needing, barred } from './needs.ts';
 import { placesOf, type Places } from './places.ts';
@@ -204,6 +204,8 @@ export class World implements Stage {
   private ruling = 0;
   /** What fell since the world was last settled, each with where it came to lie. */
   private readonly fallen = new Map<Piece, Place>();
+  /** What went since then for what it lacked. */
+  private readonly perished: Perished[] = [];
 
   constructor(built: Built, chosen: Record<string, any>, host: Host, seed: number) {
     this.built = built;
@@ -651,6 +653,12 @@ export class World implements Stage {
     this.moves(piece);
     if (route) this.lost(piece, route);
     else this.removed(piece);
+  }
+
+  /** It goes, for what it lost and cannot be without. */
+  perish(piece: Piece, lost: string): void {
+    this.perished.push({ thing: piece, lost });
+    this.remove(piece);
   }
 
   /** It went out of the world, or out of sight: where its way ended is written, then that it is gone. A block is not written anywhere it is not. */
@@ -1158,6 +1166,8 @@ export class World implements Stage {
     const fallen = [...this.fallen].flatMap(([piece, at]) => (!piece.gone && same(piece.at, at) ? [piece] : []));
     this.fallen.clear();
     if (fallen.length) this.fire(this.stagePiece, 'fell', { fallen });
+    const perished = this.perished.splice(0);
+    if (perished.length) this.fire(this.stagePiece, 'perished', { perished });
     for (const body of this.bodies()) this.fire(body, 'settles');
     this.fire(this.stagePiece, 'settles');
     this.lookOut(but);

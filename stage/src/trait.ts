@@ -146,7 +146,7 @@ export function gathered(picked: readonly Trait[]): Trait[] {
   return all;
 }
 
-const EVENTS = ['appears', 'changes', 'leaves', 'entered', 'settles', 'fell'] as const;
+const EVENTS = ['appears', 'changes', 'leaves', 'entered', 'settles', 'fell', 'perished'] as const;
 
 /** What `whose` is by all these parts: the look all bring, each part said once, and their events, which all happen; a verb done to it is the deed of one. */
 function joined(whose: string, owners: readonly (readonly [owner: string, part: { look?: object; on?: Events } | undefined])[]): { look: Record<string, unknown>; on: Events } {
