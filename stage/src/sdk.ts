@@ -137,6 +137,8 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   floats?: true;
   /** Of a creature: what it can do. */
   abilities?: Able;
+  /** Of a creature: it wakes nobody as it comes into sight. A jackling notices it when it looks, or with what it is told next. */
+  quiet?: true;
   /** It is a seat: how high one sits on it, in levels, facing as it is turned. Without, one does not sit on it. */
   seat?: number;
   /** What a jackling notices about it, if anything: `close`, looked at closely or held. Of a body, itself too: it is `by` then. */

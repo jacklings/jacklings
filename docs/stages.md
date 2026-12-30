@@ -182,6 +182,10 @@ const stool = trait.thing('stool', 'A stool to rest on.', () => ({
 stage.place('stool', [2, 0, 0], { turn: 90 });
 ```
 
+A stage that offers `sit` can start a jackling seated: `seat(stage, jackling, stool)`, with `seat` of
+`@jacklings/body` and the stool as `stage.place` gave it, in place of `jackling.enter`. The jackling is not
+told, so its brief says it. It stands up as it walks away.
+
 The stage itself is a thing too: its `on.appears` builds the world (`stage.place('grass', [x, y, z])`,
 `jackling.enter([0, 0])`). What the stage can do (`stage.place`, `stage.tell`, `stage.effect`,
 `stage.random()`, `stage.time`, timers with `every` and `after` …) is `Stage` in
@@ -221,7 +225,8 @@ A rule and a verb read them on the jackling, as they are now, and change them as
 `me.set({ jumps: 1 })` while it is tired, `me.set({ jumps: null })` for what it was. The record has them as
 facts of each jackling. No jackling is told of them: a verb that is too much for one says so, with its own
 number. What a verb says to an AI has the jackling's number where it says `{throws}`. A creature has
-`abilities` of its own: a rabbit has `{ climbs: 1 }`.
+`abilities` of its own: a rabbit has `{ climbs: 1 }`. A creature that comes into sight wakes a jackling that
+waits; one with `quiet: true` does not: it is noticed at the next look, or with what the jackling is told next.
 
 ## Verbs
 
