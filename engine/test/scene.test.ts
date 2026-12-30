@@ -184,6 +184,9 @@ test('ended by hand, the phase ends and the next begins; ended so in the last, t
   const direct = played();
   direct.scene.end('The recorder was closed.');
   assert.deepEqual([direct.scene.ended, direct.scene.phase(), types(direct.scene).at(-1)], [{ why: 'The recorder was closed.', by: 'hand' }, 'play', 'change']);
+  const now = played();
+  now.scene.end();
+  assert.deepEqual([now.scene.ended, now.scene.phase()], [{ why: 'Ended by hand.', by: 'hand' }, 'play'], 'not as its stage would say it came out');
 });
 
 test('one that wakes in a phase is told its words after its role\'s, of the line that began it, then what it senses, and its mind hears all that first: the briefing, then the senses', async () => {

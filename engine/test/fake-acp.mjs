@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Fake ACP agent for the tests (see src/minds/acp.ts): two models, a thought, permission requests for
-// the stage tool "look" and for calls that only read like it, a tool of its own run unasked, token usage.
+// the stage tool "look" and for calls that only read like it, a tool of its own run unasked, token usage; and one that leaves while it asks.
 
+import { closeSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const write = message => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
@@ -16,6 +17,13 @@ async function prompt({ sessionId, prompt: [{ text }] }) {
   if (text === 'who are you?') {
     chunk(sessionId, 'agent_message_chunk', `I know: ${knows}. I am ${model}.`);
     return { stopReason: 'end_turn' };
+  }
+  if (text === 'leave') {
+    process.stdin.destroy();
+    try { closeSync(0); } catch {}
+    for (let asks = 0; asks < 3; asks++) void ask('session/request_permission', { sessionId, toolCall: { toolCallId: '7', title: 'look' }, options });
+    setTimeout(() => process.exit(0), 300);
+    return new Promise(() => {});
   }
   if (text === 'use your shell') {
     update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 'look', name: 'shell', title: 'look', status: 'in_progress' });

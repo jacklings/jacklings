@@ -61,7 +61,10 @@ export function programsIn(folder: string): Programs {
 
   const start: Programs['start'] = (name, args, given) => {
     const env = envForOthers(given.env), file = ours(name), [program, ...before]: Argv = file ? argvOf(file) : programOn(name, env) ?? [name];
-    return spawn(program, [...before, ...args], { ...given, env, windowsHide: true });
+    const child = spawn(program, [...before, ...args], { ...given, env, windowsHide: true });
+    // One may be gone, or have closed its input, before what is written to it arrives: how it ended is said by its exit.
+    child.stdin?.on('error', () => {});
+    return child;
   };
 
   const collected = (child: ChildProcess) => new Promise<{ code: number | null; out: string }>(resolve => {
@@ -75,8 +78,6 @@ export function programsIn(folder: string): Programs {
   const run: Programs['run'] = (name, args, { input, env }: RunWith = {}) => {
     const child = start(name, args, { stdio: ['pipe', 'pipe', 'pipe'], env });
     const done = collected(child);
-    // A program that reads no input may be gone before it is written: what it did is its exit code.
-    child.stdin!.on('error', () => {});
     child.stdin!.end(input ?? '');
     return done;
   };

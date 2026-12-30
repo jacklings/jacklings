@@ -471,3 +471,24 @@ test('a scene is started on a stage by its id, stopped, and deleted once all tha
   assert.deepEqual((await json('/api/scenes')).body, []);
   assert.ok(existsSync(home.token));
 });
+
+test('a scene ended by hand is over at once, whatever phase runs, and says so', async () => {
+  const { body } = await post('/api/scenes', { stage: GARDEN, lenses: [], settings: { minutes: 3, size: 'small' } });
+  await until(async () => (await json(`/api/scenes/${body.id}?from=0`)).body.record.some((line: { type: string }) => line.type === 'act'), 'its jackling looks around');
+  assert.deepEqual((await post(`/api/scenes/${body.id}/end`)).body, { ok: true });
+  assert.equal(recorder.live(body.id), false);
+  await recorder.finished(body.id);
+  assert.deepEqual((await json(`/api/scenes/${body.id}`)).body.about.ended, { why: 'Ended by hand.', by: 'hand' });
+  assert.deepEqual((await post(`/api/scenes/${body.id}/end`)).body, { error: 'The scene is not going.' });
+  assert.deepEqual((await post(`/api/scenes/${body.id}/delete`)).body, { ok: true });
+});
+
+test('where what follows a scene breaks, that is said, and the recorder goes on', async t => {
+  const { body } = await post('/api/scenes', { stage: GARDEN, lenses: [], settings: { minutes: 3, size: 'small' } });
+  const broken = t.mock.method(recorder.library, 'lenses', async () => { throw new Error('The disk is full.'); });
+  await post(`/api/scenes/${body.id}/end`);
+  assert.deepEqual(await recorder.finished(body.id), {});
+  broken.mock.restore();
+  assert.deepEqual((await json('/api/scenes')).body.map((one: { id: string }) => one.id), [body.id]);
+  assert.deepEqual((await post(`/api/scenes/${body.id}/delete`)).body, { ok: true });
+});

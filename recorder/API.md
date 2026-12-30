@@ -92,6 +92,7 @@ this computer: `work.json`, the lenses still to run, and `log/` with `transcript
 | `GET /api/scenes/<id>/file` | the scene as a `.jacky` file (as the player plays it and as it travels: nothing of this computer) |
 | `POST /api/scenes/import` | a `.jacky` (the body, as it is): brought in as a scene of this computer, done → `{ id }` |
 | `POST /api/scenes/<id>/stop` | end the phase that runs: the next of its line begins, or after its line's last, the phase it is of goes on; after the scene's last, the scene ends |
+| `POST /api/scenes/<id>/end` | end the scene now, whatever phase runs: none comes after, and it says it was ended by hand |
 | `POST /api/scenes/<id>/delete` | delete a scene that is over, or one that is not read, for good |
 | `GET /api/scenes/<id>/cover` | its cover (JPEG) |
 | `POST /api/scenes/<id>/cover` | `{ jpeg: data URL }`: its one picture, the owner's; the last one set is it. `{ jpeg: null }` takes it away. When a scene's film is made (by its lenses, set by hand, or brought in from a file without a cover), the recorder draws the film's poster as its cover itself, over an older cover: the player, in this computer's Chrome or Edge, run unseen (`JACKLINGS_BROWSER`: another). Without one, the scene has no poster |

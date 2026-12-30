@@ -301,9 +301,9 @@ async function handle(recorder: Recorder, request: IncomingMessage, response: Se
       const ran = await recorder.run(id, run);
       return done(response, 'refused' in ran ? ran.refused : null);
     }
-    if (action === 'stop') {
+    if (action === 'stop' || action === 'end') {
       if (!scenes.running(id)) return failed(response, 'The scene is not going.');
-      scenes.going.get(id)!.stop();
+      scenes.going.get(id)![action]();
       return send(response, { ok: true });
     }
     if (action === 'delete') {

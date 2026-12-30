@@ -164,7 +164,7 @@ async function recordCommand([named]: string[], given: Options): Promise<void> {
   if (!named) fail('Which stage, or which setup file?  jacklings record <stage|setup.json>');
   const { at, own } = await recorderAt(), ask = <Answer>(path: string, body?: unknown) => asked<Answer>(at, path, body).catch((error: Error) => fail(error.message));
   let scene: string | undefined, phases: Phase[] = [], read = 0, recorded = false, stopping = false;
-  const stop = () => (scene ? asked(at, `/api/scenes/${scene}/stop`, {}).catch(() => {}) : undefined);
+  const stop = () => (scene ? asked(at, `/api/scenes/${scene}/end`, {}).catch(() => {}) : undefined);
   // Ends now what this command began: its scene, on a recorder of its own with the recorder.
   const quit = async () => {
     if (!own && !recorded) await stop();

@@ -477,7 +477,7 @@ export class Scene {
   }
 
   /** It is cut off: no phase comes after. */
-  end(why: string, how: EndedBy = 'hand'): void {
+  end(why: string = SAYS.hand, how: EndedBy = 'hand'): void {
     if (this.ended) return;
     if (this.lines.length) this.under(undefined, () => this.add({ type: 'change', thing: STAGE, now: { ended: why } }));
     this.ended = { why, by: how };

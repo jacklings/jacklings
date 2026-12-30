@@ -280,7 +280,10 @@ export class Recorder {
   }
 
   private ended(scene: Scene, held: Loaded): void {
-    this.afterwards.set(scene.id, this.after(scene).finally(() => {
+    this.afterwards.set(scene.id, this.after(scene).catch((error: unknown): Failures => {
+      this.says(`Scene ${scene.id}: what follows it broke: ${said(error)}`);
+      return {};
+    }).finally(() => {
       this.afterwards.delete(scene.id);
       if (this.scenes.going.get(scene.id) === scene) this.scenes.going.delete(scene.id);
       scene.listeners.length = 0;
