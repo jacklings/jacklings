@@ -72,6 +72,7 @@ export class Theatre {
   private readonly figures = new Figures(this.scene);
   private readonly items = new THREE.Group();
   private itemRigs: Rig[] = [];
+  private drawnGrowths: Staged['growths'] | null = null;
   private drawnItems: Staged['items'] | null = null;
   private readonly signs = signs();
   private readonly names = names(number => this.figures.jacklingLook(number).colour);
@@ -161,10 +162,11 @@ export class Theatre {
     const { staged } = shown;
     this.shown = shown;
     if (jump) this.land();
-    if (staged.blocks !== this.drawnBlocks) {
+    if (staged.blocks !== this.drawnBlocks || staged.growths !== this.drawnGrowths) {
       if (!jump && this.drawnBlocks) this.changed(this.drawnBlocks, staged);
       this.drawnBlocks = staged.blocks;
-      this.blocks.draw(staged.blocks, this.looks.shapes);
+      this.drawnGrowths = staged.growths;
+      this.blocks.draw(staged.blocks, staged.growths, this.looks.shapes);
       for (const camera of this.cameras()) if (!camera.fitted) camera.fit(staged.blocks.map(block => block.at));
     }
     this.fly(staged.moved, jump);

@@ -104,7 +104,7 @@ function there(world: World, me: Piece, target: Aimed): Found[] | string {
     if (piece.what === BLOCK && piece.def.liquid) return;
     found.push({ called: hasBody(piece) ? world.who(me, piece, true) : world.called(piece), thing: piece, at, cell, inHand });
   };
-  const standing = world.bodyAt(at), lying = world.items(at).at(-1), under = world.block([at[0], at[1], at[2] - 1]);
+  const standing = world.bodyAt(at), lying = world.items(at).at(-1), below: Place = [at[0], at[1], at[2] - 1], under = world.surface(below);
   if (target.hand) {
     if (!me.hand) return 'Your hand is empty.';
     of(me.hand, true);
@@ -115,7 +115,7 @@ function there(world: World, me: Piece, target: Aimed): Found[] | string {
   } else {
     if (standing && standing !== me) of(standing);
     if (lying) of(lying);
-    if (under && (bare(world, me, under.at) || standing === me)) of(under);
+    if (under && (bare(world, me, below) || standing === me)) of(under);
   }
   return found;
 }
@@ -163,7 +163,7 @@ function meant(world: World, me: Piece, target: Aimed, things: Found[], said: st
   if (fit.length) return fit;
   const where = target.hand ? 'In your hand' : `At ${world.said(me, target.cell)}`;
   const is = things.filter(one => one.thing !== me).map(one => spoken(world, me, one));
-  const top = world.top(target.cell);
+  const top = world.surface([...target.cell, world.height(target.cell) - 1]);
   const none = is.length ? `there is no "${said.trim()}", only ${is.length === 1 ? is[0] : `${is.slice(0, -1).join(', ')} and ${is.at(-1)}`}`
     : top ? `there is nothing but ${world.called(top)}` : `there is no "${said.trim()}"`;
   return `${where} ${none}.${elsewhere(world, me, said, target.cell)}`;

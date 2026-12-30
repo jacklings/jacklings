@@ -8,7 +8,7 @@ import type { Layer } from './layer.ts';
 import type { MindUsage } from './usage.ts';
 import type { JacklingLook } from './look.ts';
 
-export const FORMAT = 25;
+export const FORMAT = 26;
 
 /** What the record does not say of a mind of the scene: what it was told is in the record. A jackling plays an actor, by the name the actor
  *  gave it or one drawn for it; a host is an AI one of the stage's settings gave, outside the world, with no body: its `name` is that setting's title. */

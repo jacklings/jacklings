@@ -127,6 +127,7 @@ export function checkedLooks(raw: unknown): { looks: Looks; wrong: string[] } {
       stage: single('stage', { light: or(named), sea: or(named), sky: or(named), weather: or(named), pinned: or(list(MOST_PINNED, fits({ fact: named, label }))) }),
       blocks: table('blocks', 'The look of block', said(blockLook)),
       items: table('items', 'The look of item', said(look)),
+      growths: table('growths', 'The look of growth', said(look)),
       creatures: table('creatures', 'The look of creature', said(look)),
       jackling: single('jackling', look),
       mark: single('mark', look),

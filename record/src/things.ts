@@ -4,7 +4,7 @@
 import { BLOCK, STAGE, type Id, type Line, type Now, type Position, type Ref, type ThingState } from './record.ts';
 import { blocksOf } from './sections.ts';
 
-export const JACKLING = 'jackling', HOST = 'host', ITEM = 'item', CREATURE = 'creature', MARK = 'mark';
+export const JACKLING = 'jackling', HOST = 'host', ITEM = 'item', GROWTH = 'growth', CREATURE = 'creature', MARK = 'mark';
 
 /** Every what of a thing. `kinds`: it is of one of many kinds, each with its own look; else one look is for all of it. `body`: it lives, and may die.
  *  `mind`: an AI of the scene, whose number is its `id` and the `who` of its lines. A host is told and acts, as a jackling is and does, but takes no part in what goes on:
@@ -12,6 +12,7 @@ export const JACKLING = 'jackling', HOST = 'host', ITEM = 'item', CREATURE = 'cr
 export const WHATS = {
   [BLOCK]: { kinds: true, body: false, mind: false },
   [ITEM]: { kinds: true, body: false, mind: false },
+  [GROWTH]: { kinds: true, body: false, mind: false },
   [CREATURE]: { kinds: true, body: true, mind: false },
   [JACKLING]: { kinds: false, body: true, mind: true },
   [HOST]: { kinds: false, body: 'placed', mind: true },

@@ -5,7 +5,7 @@
 import type { Abilities, Ability, Able } from './abilities.ts';
 import type { ActAnswer, Args, Given } from '@jacklings/host';
 import type { ActLook, BlockLook, Look, State } from '@jacklings/looks';
-import { JACKLING, hasBody, type Id, type Position, type Structure } from '@jacklings/record';
+import { JACKLING, SIDES, hasBody, type Id, type Position, type Structure } from '@jacklings/record';
 import type { Made, ShapeTrait } from './trait.ts';
 
 export type Cell = readonly [x: number, y: number];
@@ -121,6 +121,17 @@ export interface Events<Of extends Handle = Handle> {
 /** A look as a stage writes it: the shapes it wears are shape traits. */
 export type LookOf<L extends Look> = Omit<L, 'shape' | 'states'> & { shape?: ShapeTrait; states?: (Omit<State, 'shape'> & { shape?: ShapeTrait })[] };
 
+/** Where what a thing needs may be, as steps from its place: at one of them is enough. */
+export const DIRECTIONS = {
+  below: [[0, 0, -1]],
+  above: [[0, 0, 1]],
+  beside: Object.values(SIDES).map(([dx, dy]) => [dx, dy, 0] as const),
+} as const satisfies Record<string, readonly Place[]>;
+export type Direction = keyof typeof DIRECTIONS;
+
+/** What a thing can need another to be. */
+export type Property = 'fertile' | 'liquid' | 'fixed' | 'soft' | 'sticky';
+
 /** Every thing is written the same way: words for the AI, rules, its look and its events. */
 export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   /** As the jacklings are told it: 'block of sand'. */
@@ -134,7 +145,11 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   liquid?: true;
   /** Nothing can stand on it. */
   soft?: true;
-  /** Of a block: what lies on it is in it, as in a field of high wheat, one level high. A jackling sees that only from one step away, from further off the block alone; who stands there is seen. */
+  /** Crops and the like grow on it. */
+  fertile?: true;
+  /** What it needs to be where it is: in a direction, a block or a growth that is so, as `{ below: 'fertile' }`. Placed without it, that is an error; when it goes, the thing goes too. */
+  needs?: { readonly [Where in Direction]?: Property };
+  /** Of a growth: it covers what lies in it, as high wheat does. A jackling sees that only from one step away, from further off the growth alone; who stands there is seen. */
   covers?: true;
   /** It holds the blocks beside it, and hangs on them. */
   sticky?: true;
@@ -152,7 +167,7 @@ export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
 }
 
 export type BlockThing = Thing<BlockLook>;
-export type BodyThing = Thing<Look, Body>;
+export type BodyThing = Thing<Look, Body> & { needs?: never };
 
 /** Without anything under it or beside it to hold it, it falls. */
 export const falls = (thing: Thing): boolean => thing.falls !== false && !thing.liquid;
@@ -246,7 +261,7 @@ export interface Stage extends Timers {
   begin(kind: string, why?: string): void;
   /** The phase of this kind ends, if it goes on, with all going on in its own line: `why`. Its line goes on, or after its last, the phase whose line it is goes on. Throws for a phase the scene does not have. */
   end(kind: string, why: string): void;
-  /** A block, an item or a creature, as its thing says. Where a block is, that block becomes this thing: its angles, facts and names stay, its old handle is gone. */
+  /** A block, an item, a growth or a creature, as its thing says. Where a block is, that block becomes this thing: its angles, facts and names stay, its old handle is gone. Where something grows, a growth takes its place. Throws where the thing lacks what it `needs`: see `stays`. */
   place(thing: string, at: Spot, how?: { turn?: number; tilt?: number } & Facts): Handle;
   /** A jackling enters, near the cell: see `Jackling.enter`. */
   place(jackling: Jackling, at: Cell): void;
@@ -257,9 +272,13 @@ export interface Stage extends Timers {
   /** `route`: the way it took before it was gone, out of sight. */
   remove(thing: Handle, route?: Route): void;
   block(at: Place): Handle | undefined;
+  /** What grows at a place: on the block below it, around what is in it. */
+  growth(at: Place): Handle | undefined;
+  /** What a block is seen as from above: what grows on it, else itself. */
+  surface(at: Place): Handle | undefined;
   /** The things of a cell's blocks, by name, from below. */
   column(cell: Cell): [z: number, kind: string][];
-  /** Its blocks by level, from the top, in words: "3 wood, 1 to 2 soil"; `below` a level only. */
+  /** Its blocks by level, from the top, each as its surface, in words: "3 wood, 1 to 2 soil"; `below` a level only. */
   levels(cell: Cell, below?: number): string;
   /** One above the top block of a cell; 0 where there is none. */
   height(cell: Cell): number;
@@ -279,8 +298,8 @@ export interface Stage extends Timers {
   hold(body: Body, thing: Handle | string, route?: Route): Handle;
   /** Let go at a free place, from wherever it is: where it came to rest, its fall added to the route; null when it is lost out of the world. */
   drop(thing: Handle, spot: Spot, route?: Route): Place | null;
-  /** Let go there, it does not fall. */
-  stays(thing: Handle, at: Place): boolean;
+  /** Let go or placed there, it stays: it does not fall, and has what it needs. */
+  stays(thing: Handle | string, at: Place): boolean;
   /** Everyone alive in the world: jacklings, creatures, and a host that stands in it (see HostOf). */
   bodies(): Body[];
   /** The jacklings alive in the world now: those who play. */

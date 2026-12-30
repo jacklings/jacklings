@@ -9,7 +9,7 @@
 | **cast** | The actors of a scene, in order. |
 | **phase** | A part of a scene: playing, a vote, talking it over. A phase can hold phases of its own. |
 | **verb** | Something a jackling can do: a tool its AI calls, like `walk` or `say`. A phase offers verbs. |
-| **thing** | Whatever is on the stage: blocks, items, creatures, the jacklings, and the stage itself. |
+| **thing** | Whatever is on the stage: blocks, items, growths, creatures, the jacklings, and the stage itself. |
 | **sight** | How jacklings see: in words, or as a map. A stage has one. |
 | **shape** | How a thing is drawn: boxes with rounded edges, as data. |
 | **effect** | Something viewers are shown when nothing in the world changes: an announcement, a burst. |

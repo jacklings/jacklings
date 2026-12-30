@@ -9,11 +9,11 @@ export { BLOCK_REACH, POSITION, REACH, WHERE, inReach, reachSaid } from './aim.t
 export { inDisc } from './world.ts';
 export { allDid, quiet } from './phases.ts';
 export { answer, leave, wait } from './builtin.ts';
-export { BLOCK, CREATURE, ITEM, JACKLING, MARK, SIDES, STAGE, WAYS, cellKey, cellOf, sideOf, wayOf } from '@jacklings/record';
+export { BLOCK, CREATURE, GROWTH, ITEM, JACKLING, MARK, SIDES, STAGE, WAYS, cellKey, cellOf, sideOf, wayOf } from '@jacklings/record';
 export { timeSaid } from './time.ts';
 
 export type {
-  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Option, Place, Pointed, Pointing, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbArgs, VerbLook,
+  ActAnswer, Acted, BlockThing, Body, BodyThing, Cell, Deed, Direction, Event, Events, Facts, Handle, Reserved, Settable, Happened, Jackling, Thing, Names, Option, Place, Pointed, Pointing, Property, Route, Spot, Stage, Step, Target, Text, Timers, Verb, VerbArgs, VerbLook,
 } from './sdk.ts';
 export type { Position, Side, Way } from '@jacklings/record';
 export { MOST_NAME } from '@jacklings/host';

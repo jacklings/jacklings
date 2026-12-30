@@ -1,5 +1,5 @@
-// The blocks of a stage, drawn as they stand, each turned and leaning as the record says. All boxes
-// of one size of one look are one mesh, however many blocks there are; only what moves by itself,
+// The blocks of a stage and what grows on them, drawn as they stand, each turned and leaning as the record says. All boxes
+// of one size of one look are one mesh, however many there are of it; only what moves by itself,
 // or shows a part by its joints, is a thing of its own.
 
 import * as THREE from 'three';
@@ -51,7 +51,7 @@ export class Blocks {
   private readonly placed = new THREE.Object3D();
   private readonly offset = new THREE.Matrix4();
 
-  readonly kindAt: KindAt = at => this.kinds.get(String(at));
+  readonly kindAt: KindAt = (at, what) => this.kinds.get(`${what} ${at}`);
 
   topAt(x: number, y: number): number {
     return this.tops.get(column(x, y)) ?? -1;
@@ -67,18 +67,20 @@ export class Blocks {
     return isPlain(block) || (!block.look.surface && !!shape && fills(shape));
   }
 
-  draw(blocks: readonly Standing[], shapes: Looks['shapes']): void {
+  draw(blocks: readonly Standing[], growths: readonly Standing[], shapes: Looks['shapes']): void {
     this.clear();
     this.shapes = shapes;
     const alike = new Map<string, Standing[]>();
     for (const block of blocks) {
       const [x, y, z] = block.at, at = column(x, y);
-      if (block.thing.kind !== undefined) this.kinds.set(String(block.at), block.thing.kind);
       this.standing.set(String(block.at), block);
       if (z > this.topAt(x, y)) this.tops.set(at, z);
       this.lowest = Math.min(this.lowest, z);
       if (this.isGround(block) && z + 1 > (this.ground.get(at) ?? -Infinity)) this.ground.set(at, z + 1);
-      (alike.get(block.wears) ?? alike.set(block.wears, []).get(block.wears)!).push(block);
+    }
+    for (const one of [...blocks, ...growths]) {
+      if (one.thing.kind !== undefined) this.kinds.set(`${one.thing.what} ${one.at}`, one.thing.kind);
+      (alike.get(one.wears) ?? alike.set(one.wears, []).get(one.wears)!).push(one);
     }
     this.drawDry(blocks);
     for (const list of alike.values()) {

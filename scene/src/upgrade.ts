@@ -61,9 +61,12 @@ const pinned = (scene: Raw): Raw => ({ ...scene, format: 24 });
 /** 24 to 25: a host may have a place, where it is seen, and a film may be on it; a scene may have ended as an AI of it could not play. None before has either. */
 const placedHost = (scene: Raw): Raw => ({ ...scene, format: 25 });
 
+/** 25 to 26: a stage may have growth, which stands on a block and does not fill its cell. What grew before is a block of its own, and stays one. */
+const growth = (scene: Raw): Raw => ({ ...scene, format: 26, looks: { ...read(scene.looks), growths: {} } });
+
 /** The first format a step starts from, and each step from one format to the next. */
 export const OLDEST = 19;
-export const STEPS: ((scene: Raw) => Raw)[] = [runtime, onScreen, teaser, sitting, pinned, placedHost];
+export const STEPS: ((scene: Raw) => Raw)[] = [runtime, onScreen, teaser, sitting, pinned, placedHost, growth];
 
 /** The scene of the format it says, in FORMAT. Throws if its format is unknown here. */
 export function upgraded(scene: Raw): Raw {

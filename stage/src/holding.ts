@@ -1,9 +1,10 @@
-// What holds a thing up, and where it comes to rest when nothing does: what is under it, a solid block
-// or somebody; a block also a neighbour it hangs on, and the liquid it floats in. Under the lowest
-// block of a cell the world ends: what falls there is lost.
+// What a thing needs to stay where it is. Something that holds it, else it falls: what is under it, a solid
+// block or somebody; a block also a neighbour it hangs on, and the liquid it floats in. And what its `needs`
+// say, else it goes; a growth always needs a block it stands on. Under the lowest block of a cell the world
+// ends: what falls there is lost.
 
-import { SIDES } from '@jacklings/record';
-import { type Body, type Cell, type Thing, type Place, type Step } from './sdk.ts';
+import { BLOCK, GROWTH, SIDES } from '@jacklings/record';
+import { DIRECTIONS, type Body, type Cell, type Direction, type Property, type Thing, type Place, type Step } from './sdk.ts';
 import type { World } from './world.ts';
 
 export function supported(world: World, [x, y, z]: Place, self?: Body): boolean {
@@ -23,6 +24,22 @@ export function floating(world: World, [x, y, z]: Place, thing: Thing): boolean 
 
 export function isHeld(world: World, at: Place, thing: Thing): boolean {
   return supported(world, at) || clings(world, at, thing).length > 0 || floating(world, at, thing);
+}
+
+/** What a thing lacks at a place, of what it needs around it, said. */
+export function lacks(world: World, [x, y, z]: Place, { what, def }: { what: string; def: Thing }): string | undefined {
+  const { grid } = world;
+  if (what === GROWTH && !grid.get([x, y, z - 1])) return 'a block below';
+  const unmet = (Object.entries(def.needs ?? {}) as [Direction, Property][]).find(([direction, property]) => !DIRECTIONS[direction].some(([dx, dy, dz]) => {
+    const there: Place = [x + dx, y + dy, z + dz];
+    return grid.thingAt(there)?.[property] || world.growth(there)?.def[property];
+  }));
+  return unmet && `something ${unmet[1]} ${unmet[0]}`;
+}
+
+export function stays(world: World, at: Place, { what, def }: { what: string; def: Thing }): boolean {
+  const held = what === BLOCK ? isHeld(world, at, def) : what === GROWTH || supported(world, at);
+  return held && !lacks(world, at, { what, def });
 }
 
 /** Where a block let go at a free place comes to rest; null: out of the world. */

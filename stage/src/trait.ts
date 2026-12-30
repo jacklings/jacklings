@@ -3,8 +3,8 @@
 // so a stage has it all by picking the trait. A JackPack exports their makers.
 
 import { traitKey, type Trait as HostTrait, type TraitAbout, type TraitKind } from '@jacklings/host';
-import type { BlockLook, EffectLook, Look, Shape, StageLook } from '@jacklings/looks';
-import { BLOCK, CREATURE, ITEM } from '@jacklings/record';
+import type { BlockLook, EffectLook, Shape, StageLook } from '@jacklings/looks';
+import { BLOCK, CREATURE, GROWTH, ITEM } from '@jacklings/record';
 import type { PhaseOf } from './define.ts';
 import type { Body, BodyThing, Cell, Event, Events, Option, Stage, Thing, Verb, VerbArgs } from './sdk.ts';
 
@@ -33,9 +33,9 @@ export interface Made<Kind extends TraitKind> extends HostTrait {
   stage?: StagePart;
 }
 
-export type ThingDefinition = Needs & (({ what: typeof BLOCK } & Thing<BlockLook>) | ({ what: typeof ITEM } & Thing) | ({ what: typeof CREATURE } & Thing<Look, Body>));
-/** A block, an item or a creature, placed by its name. */
-export type ThingTrait = Made<'thing'> & Thing & { what: typeof BLOCK | typeof ITEM | typeof CREATURE };
+export type ThingDefinition = Needs & (({ what: typeof BLOCK } & Thing<BlockLook>) | ({ what: typeof ITEM | typeof GROWTH } & Thing) | ({ what: typeof CREATURE } & BodyThing));
+/** A block, an item, a growth or a creature, placed by its name. */
+export type ThingTrait = Made<'thing'> & Thing & { what: typeof BLOCK | typeof ITEM | typeof GROWTH | typeof CREATURE };
 
 export interface ShapeTrait extends Made<'shape'> { shape: Shape }
 

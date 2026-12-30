@@ -3,11 +3,11 @@
 // lines of the record; its timing runs what the rules set to happen later.
 
 import type { ActAnswer, Host, Jackling as Hosted, Placed, Run, Scenery, Telling, Written } from '@jacklings/host';
-import { BLOCK, CREATURE, HOST, ITEM, JACKLING, MARK, STAGE, WAYS, STRUCTURE, hasBody, isDead, isMind, phasePlace, type Id, type Position, type Ref, type Status } from '@jacklings/record';
+import { BLOCK, CREATURE, GROWTH, HOST, ITEM, JACKLING, MARK, STAGE, WAYS, STRUCTURE, hasBody, isDead, isMind, phasePlace, placeKey, type Id, type Position, type Ref, type Status } from '@jacklings/record';
 import { locatedOf, optionOf, type Built, type HostOf, type PhaseOf } from './define.ts';
 import { pointed } from './aim.ts';
 import { Grid } from './grid.ts';
-import { comesToRest, isHeld, rest, supported, wayTo } from './holding.ts';
+import { comesToRest, lacks, rest, stays, wayTo } from './holding.ts';
 import { ABILITIES, abilitiesOf, checkedAbility, isAbility, type Abilities, type Ability, type Able } from './abilities.ts';
 import { withArticle, type Body, type Cell, type Facts, type Handle, type Happened, type Jackling, type Thing, type Names as NamesOf, type Option,
          type Acted, type Place, type Pointed, type Pointing, type Route, type Spot, type Stage, type Step, type Timers } from './sdk.ts';
@@ -180,6 +180,8 @@ export class World implements Stage {
   readonly stagePiece: Piece;
   /** Items, creatures, marks, hosts with a place, and blocks out of the grid. */
   readonly loose = new Set<Piece>();
+  /** What grows, by its place. */
+  readonly growths = new Map<string, Piece>();
   /** Every jackling of the scene, in the world or not: those its actors make, then their copies. */
   private readonly row: Piece[] = [];
   /** Who was placed while the world was built: they enter as the first phase begins. */
@@ -560,6 +562,14 @@ export class World implements Stage {
     return this.grid.get(at);
   }
 
+  growth(at: Place): Piece | undefined {
+    return this.growths.get(placeKey(at));
+  }
+
+  surface(at: Place): Piece | undefined {
+    return this.growth([at[0], at[1], at[2] + 1]) ?? this.grid.get(at);
+  }
+
   place(thing: string, spot: Spot, how?: { turn?: number; tilt?: number } & Facts): Piece;
   place(jackling: Jackling, at: Cell): void;
   place(thing: string | Jackling, spot: Spot, how: { turn?: number; tilt?: number } & Facts = {}): Piece | void {
@@ -575,6 +585,8 @@ export class World implements Stage {
     const own = this.enabled(piece, facts);
     for (const [name, value] of Object.entries(own)) checkedFact(name, value);
     piece.facts = Object.fromEntries(Object.entries({ ...was?.facts, ...own }).filter(([, value]) => value !== undefined && value !== null));
+    const lies = what === ITEM ? rest(this, at) : at, lacking = lies && lacks(this, lies, piece);
+    if (lacking) throw new Error(`${thing} at (${at[0]}, ${at[1]}) needs ${lacking}.`);
     if (was) {
       this.becomes(was, piece);
       this.fire(piece, 'appears');
@@ -583,15 +595,20 @@ export class World implements Stage {
     if (what === BLOCK) {
       piece.at = at;
       this.grid.set(at, piece);
+    } else if (what === GROWTH) {
+      const grew = this.growth(at);
+      if (grew) this.removed(grew);
+      piece.id = this.writer.newId(GROWTH);
+      piece.at = at;
+      this.growths.set(placeKey(at), piece);
     } else if (what === CREATURE) {
       piece.id = this.writer.newId(CREATURE);
       piece.at = this.freeNear([at[0], at[1]], piece.tall);
       this.loose.add(piece);
     } else {
       piece.id = this.writer.newId(ITEM);
-      const rests = rest(this, at);
-      if (!rests) return piece;
-      piece.at = rests;
+      if (!lies) return piece;
+      piece.at = lies;
       this.loose.add(piece);
     }
     this.writer.entering(piece);
@@ -618,6 +635,7 @@ export class World implements Stage {
   private removed(piece: Piece): void {
     if (piece.gone) return;
     if (piece.what === BLOCK && piece.at && this.grid.get(piece.at) === piece) this.grid.remove(piece.at);
+    if (piece.what === GROWTH) this.growths.delete(placeKey(piece.at));
     this.unhold(piece);
     this.loose.delete(piece);
     if (piece.hand) this.removed(piece.hand);
@@ -644,10 +662,10 @@ export class World implements Stage {
     this.removed(piece);
   }
 
-  /** It comes into the place of a block it can be in: a liquid's. */
+  /** It comes into the place of what it can be in: a liquid, or a growth. */
   private arrived(piece: Piece): void {
-    const block = piece.at && this.grid.get(piece.at);
-    if (block && block !== piece) this.fire(block, 'entered', { entering: piece });
+    if (!piece.at) return;
+    for (const around of [this.grid.get(piece.at), this.growth(piece.at)]) if (around && around !== piece) this.fire(around, 'entered', { entering: piece });
   }
 
   /** A block off its place, still the same block, by the id the record has of it if it has one: whatever takes it says where it went. */
@@ -672,6 +690,7 @@ export class World implements Stage {
     this.writer.touch(piece, route);
     if (fromHand) this.fire(piece, 'appears');
     if (filled) this.fired(filled, 'entered', { entering: piece });
+    if (piece.at === at) this.arrived(piece);
   }
 
   column(cell: Cell): [number, string][] {
@@ -705,8 +724,9 @@ export class World implements Stage {
 
   levels(cell: Cell, below = Infinity): string {
     const runs: [first: number, last: number, kind: string][] = [];
-    for (const [z, kind] of this.column(cell)) {
+    for (const [z] of this.column(cell)) {
       if (z >= below) continue;
+      const { kind } = this.surface([...cell, z])!;
       const last = runs.at(-1);
       if (last && last[2] === kind && last[1] === z - 1) last[1] = z;
       else runs.push([z, z, kind]);
@@ -769,9 +789,10 @@ export class World implements Stage {
     return at;
   }
 
-  stays(thing: Handle, at: Place): boolean {
-    const piece = thing as Piece;
-    return piece.what === BLOCK ? isHeld(this, at, piece.def) : supported(this, at);
+  stays(thing: Handle | string, at: Place): boolean {
+    if (typeof thing !== 'string') return stays(this, at, thing as Piece);
+    const { what, thing: def } = this.thingNamed(thing);
+    return stays(this, at, { what, def });
   }
 
   /** It fell, and lies there now. A liquid flows: it does not fall. */
@@ -797,9 +818,9 @@ export class World implements Stage {
     let piece: Piece;
     if (typeof thing === 'string') {
       const { what, thing: def } = this.thingNamed(thing);
-      if (what === CREATURE) throw new Error('A creature is not held.');
       piece = new Piece(this, what, thing, def, null, this.writer.newId(what));
     } else piece = thing as Piece;
+    if (piece.what === CREATURE || piece.what === GROWTH) throw new Error(`A ${piece.what} is not held.`);
     if (mine.hand === piece) return piece;
     this.moves(piece);
     if (mine.hand) this.removed(mine.hand);
@@ -1073,7 +1094,7 @@ export class World implements Stage {
   }
 
   where(body: Body): string {
-    const [x, y, high] = body.at, below = this.grid.get([x, y, high - 1]);
+    const [x, y, high] = body.at, below = this.surface([x, y, high - 1]);
     let footing = below ? `on ${this.a(below)}` : 'on nothing';
     if (high) footing += `, ${high} high`;
     const over = this.grid.column(body.cell).find(([z]) => z >= high + body.tall);

@@ -130,8 +130,8 @@ export class Writer {
     this.flush();
     const blocks: ThingState[] = [], things: ThingState[] = [];
     for (const [, piece] of this.world.grid.all()) blocks.push(this.stateOf(piece));
-    for (const piece of [this.world.stagePiece, ...this.world.loose]) if (piece !== this.world.stagePiece || Object.keys(piece.facts).length) things.push(this.stateOf(piece));
-    for (const piece of [...[...this.world.grid.all()].map(([, piece]) => piece), ...this.world.loose, this.world.stagePiece]) {
+    for (const piece of [this.world.stagePiece, ...this.world.loose, ...this.world.growths.values()]) if (piece !== this.world.stagePiece || Object.keys(piece.facts).length) things.push(this.stateOf(piece));
+    for (const piece of [...[...this.world.grid.all()].map(([, piece]) => piece), ...this.world.loose, ...this.world.growths.values(), this.world.stagePiece]) {
       piece.entered = true;
       piece.recorded = this.stateOf(piece);
     }

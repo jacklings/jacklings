@@ -1,10 +1,10 @@
 // What of the things on a stage is drawn, and as what: each by its look (`lookOf`) with the states
 // that hold, the facts its look names read with care, for a scene may be made by hand. A block fills
-// its cell; a creature, a jackling and what its look draws as a jackling's figure stand and walk; anything
+// its cell, and a growth stands in one; a creature, a jackling and what its look draws as a jackling's figure stand and walk; anything
 // else lies where it is or is held. A thing without a look is not drawn.
 
 import { clockSaid, holds, isColour, lookOf, type BlockLook, type Icon, type Look, type Looks, type When } from '@jacklings/looks';
-import { BLOCK, JACKLING, SIDES, STAGE, hasBody, isDead, isMind, keyOf, thingOf, type Id, type Position, type ThingState } from '@jacklings/record';
+import { BLOCK, GROWTH, JACKLING, SIDES, STAGE, hasBody, isDead, isMind, keyOf, thingOf, type Id, type Position, type ThingState } from '@jacklings/record';
 import type { Going } from './playback.ts';
 import { turnedSide } from './stage/space.ts';
 
@@ -18,7 +18,7 @@ export interface Drawn { bars: Bar[]; writing?: string; ring?: number; sits?: nu
 
 interface Placed { thing: ThingState; key: string; at: Position; turn: number; tilt: number; worn: Worn; drawn: Drawn }
 
-/** `wears`: the same for all blocks that are drawn alike. */
+/** A block or a growth, in its cell. `wears`: the same for all that are drawn alike. */
 export interface Standing extends Placed { look: BlockLook; wears: string }
 export interface Lying extends Placed {}
 /** Drawn as a figure: a creature, or `figure`, the number of the jackling whose figure it is drawn as. `route`: the way it goes now, `since` a second until it `arrives`. */
@@ -34,7 +34,7 @@ export interface Held { key: string; worn: Worn; writing?: string }
 export interface Moved { key: string; worn: Worn; whole: boolean; route: Position[]; since: number; until: number; of?: number }
 
 /** `jacklings`: the minds on the stage, a host with a place too. `figures`: the others drawn as figures. */
-export interface Staged { blocks: Standing[]; items: Lying[]; figures: Body[]; jacklings: Present[]; signs: Sign[]; moved: Moved[] }
+export interface Staged { blocks: Standing[]; growths: Standing[]; items: Lying[]; figures: Body[]; jacklings: Present[]; signs: Sign[]; moved: Moved[] }
 
 export const MOST_SEEN = 40;
 
@@ -50,17 +50,18 @@ export const middleOfCell = ([x, y, z]: Position): Position => [x + 0.5, y + 0.5
 const onTheGround = ([x, y, z]: Position): Position => [x + 0.5, y + 0.5, z];
 const inAHand = ([x, y, z]: Position): Position => [x + 0.5, y + 0.5, z + 1];
 
+const stands = ({ what }: ThingState): boolean => what === BLOCK || what === GROWTH;
 const isShaped = (worn: Worn): boolean => worn.shape !== undefined || worn.colour !== undefined;
 
-/** The kind of the block at a place, if one stands there. */
-export type KindAt = (at: Position) => string | undefined;
+/** The kind of the block or the growth, as `what` says, at a place, if one stands there. */
+export type KindAt = (at: Position, what: string) => string | undefined;
 
-/** Whether a When holds on a thing: on its facts, or, for a block, its neighbours, on the side of its shape as it is turned. One on joints is the shape's to know. */
+/** Whether a When holds on a thing: on its facts, or, for a block or a growth, its neighbours of the same what, on the side of its shape as it is turned. One on joints is the shape's to know. */
 export function holdsOn(when: When, thing: ThingState, kindAt: KindAt): boolean {
   if (!('beside' in when)) return holds(when, thing);
   if (!isPosition(thing.at)) return false;
   const [x, y, z] = thing.at, [dx, dy] = turnedSide(SIDES[when.beside], angle(thing.turn));
-  return thing.kind !== undefined && kindAt([x + dx, y + dy, z]) === thing.kind;
+  return thing.kind !== undefined && kindAt([x + dx, y + dy, z], thing.what) === thing.kind;
 }
 
 function wornOf(look: Look, thing: ThingState, kindAt: KindAt): Worn {
@@ -108,7 +109,7 @@ export const partOf = (since: number, until: number, seconds: number): number =>
 /** Sorts the things of a moment into what is drawn, `members` the numbers of the scene's jacklings. What did not change since the time before is the same list, with the same entries. */
 export function staging(looks: Looks, members: readonly number[]): (things: ReadonlyMap<string, ThingState>, going?: readonly Going[]) => Staged {
   const made = new WeakMap<ThingState, Standing | Lying | Sign>();
-  let before: Staged = { blocks: [], items: [], figures: [], jacklings: [], signs: [], moved: [] };
+  let before: Staged = { blocks: [], growths: [], items: [], figures: [], jacklings: [], signs: [], moved: [] };
   /** The jackling a thing is drawn as: a mind as itself, else the one its look's `figure` names. */
   const figureOf = (look: Look, thing: ThingState): number | undefined => {
     const number = isMind(thing.what) ? thing.id : look.figure === undefined ? undefined : thing[look.figure];
@@ -123,7 +124,7 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
   /** The same entry as before while the thing and how it looks are the same. */
   function entryOf(thing: ThingState, look: Look, at: Position, kindAt: KindAt): Standing | Lying | Sign | null {
     const one = placed(thing, look, at, kindAt), was = made.get(thing);
-    if (thing.what === BLOCK) {
+    if (stands(thing)) {
       const block = look as BlockLook, wears = JSON.stringify([one.worn, block.surface]);
       if (was && 'wears' in was && was.wears === wears) return was;
       const entry: Standing = { ...one, look: block, wears };
@@ -138,11 +139,11 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
   }
 
   return (things, going = []) => {
-    const blocks: Standing[] = [], items: Lying[] = [], signs: Sign[] = [], figures: Body[] = [], jacklings: Present[] = [], moved: Moved[] = [];
+    const blocks: Standing[] = [], growths: Standing[] = [], items: Lying[] = [], signs: Sign[] = [], figures: Body[] = [], jacklings: Present[] = [], moved: Moved[] = [];
     const onTheWay = new Map<string, Going>(), hands = new Map<string, Held>(), cells = new Map<string, string>();
     for (const one of going) if (one.key !== undefined) onTheWay.set(one.key, one);
-    for (const thing of things.values()) if (thing.what === BLOCK && isPosition(thing.at) && thing.kind !== undefined) cells.set(String(thing.at), thing.kind);
-    const kindAt: KindAt = at => cells.get(String(at));
+    for (const thing of things.values()) if (stands(thing) && isPosition(thing.at) && thing.kind !== undefined) cells.set(`${thing.what} ${thing.at}`, thing.kind);
+    const kindAt: KindAt = (at, what) => cells.get(`${what} ${at}`);
     const routeOf = (moving: Going | undefined): Position[] | undefined => {
       const path = moving?.line.type === 'change' ? moving.line.path?.filter(isPosition) : undefined;
       return path && path.length > 1 ? path : undefined;
@@ -179,7 +180,7 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
       }
       const entry = entryOf(thing, look, thing.at, kindAt);
       if (!entry) continue;
-      if ('wears' in entry) blocks.push(entry);
+      if ('wears' in entry) (thing.what === BLOCK ? blocks : growths).push(entry);
       else if ('text' in entry) signs.push(entry);
       else items.push(entry);
     }
@@ -187,7 +188,7 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
       const holds = hands.get(String(body.id));
       if (holds) body.holds = holds;
     }
-    return before = { blocks: kept(before.blocks, blocks), items: kept(before.items, items), figures, signs: kept(before.signs, signs), jacklings, moved };
+    return before = { blocks: kept(before.blocks, blocks), growths: kept(before.growths, growths), items: kept(before.items, items), figures, signs: kept(before.signs, signs), jacklings, moved };
   };
 }
 

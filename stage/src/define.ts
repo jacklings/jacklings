@@ -3,8 +3,8 @@
 // of each scene.
 
 import { ROLES, cardProblem, textOf, traitKey, usual, type ActAnswer, type Args, type Chosen, type ExportedStage, type Given, type Host, type Minutes, type Phase, type Role, type Settings, type StageText } from '@jacklings/host';
-import { checkedLooks, type ActLook, type Look, type Looks, type Shape, type StageLook } from '@jacklings/looks';
-import { BLOCK, ITEM, allPhases, markOf } from '@jacklings/record';
+import { SECTIONS, checkedLooks, type ActLook, type Look, type Looks, type Shape, type StageLook } from '@jacklings/looks';
+import { BLOCK, allPhases, markOf } from '@jacklings/record';
 import { type BodyThing, type Cell, type Events, type Thing, type LookOf, type Option, type Stage, type Text, type Verb } from './sdk.ts';
 import { abilitiesOf, type Able } from './abilities.ts';
 import { gathered, jacklingOf, stageOf, worn, type Effect, type PhaseTrait, type ShapeTrait, type Sight, type ThingTrait, type Trait } from './trait.ts';
@@ -109,7 +109,7 @@ export interface Definition<S extends Settings> extends StageText {
 
 /** What a scene's world is built from, by its settings. */
 export interface Built {
-  things: Map<string, { what: string; thing: Thing }>;
+  things: Map<string, { what: ThingTrait['what']; thing: Thing }>;
   jackling: BodyThing;
   abilities?: Able;
   stage: Thing;
@@ -149,13 +149,13 @@ function looksOf({ shapes, things, jackling, stage, verbs, hostTools, effects, h
     return { ...rest, ...name && { shape: name }, ...states && { states: states.map(({ shape: worn, ...state }) => ({ ...state, ...worn && { shape: wear(worn) } })) } } as unknown as L;
   };
   const highlighted = new Set(highlights.map(traitKey));
-  const looks: Looks = { shapes: worn, stage, blocks: {}, items: {}, creatures: {}, jackling: cutLook(jackling.look), mark: { writing: 'text' }, acts: {}, effects: {},
+  const looks: Looks = { shapes: worn, stage, blocks: {}, items: {}, growths: {}, creatures: {}, jackling: cutLook(jackling.look), mark: { writing: 'text' }, acts: {}, effects: {},
                         highlights: { acts: verbs.filter(one => highlighted.has(traitKey(one))).map(one => one.name), effects: effects.filter(one => highlighted.has(traitKey(one))).map(one => one.name) } };
   for (const [name, { what, thing }] of things) {
     if (!thing.look) continue;
     const look = cutLook(thing.look);
     if (what === BLOCK) looks.blocks[name] = { ...thing.liquid && { surface: 'water' as const }, ...look };
-    else looks[what === ITEM ? 'items' : 'creatures'][name] = look;
+    else looks[SECTIONS[what]][name] = look;
   }
   for (const { name, look } of verbs) {
     if (!look) continue;
@@ -205,7 +205,7 @@ export function defineStage<const S extends Settings>(definition: Definition<S>)
     const traits = gathered([...verbs, ...allPhases(phases).flatMap(phase => phase.trait ?? []), ...definition.things ?? [], ...definition.effects ?? [], ...definition.shapes ?? [], ...definition.sight ? [definition.sight] : [], ...worn(definition.jackling?.look)]);
     const stage = stageOf(traits, { look: definition.look, on: definition.on });
     const built: Built = {
-      things: new Map(ofKind(traits, 'thing').map((one): [string, { what: string; thing: Thing }] => [one.name, { what: one.what, thing: one }])),
+      things: new Map(ofKind(traits, 'thing').map((one): [string, { what: ThingTrait['what']; thing: Thing }] => [one.name, { what: one.what, thing: one }])),
       jackling: jacklingOf(traits, definition.jackling ?? {}), stage: { on: stage.on },
       ...definition.abilities && { abilities: definition.abilities },
       ...definition.sight && { sight: definition.sight }, effects: new Set(ofKind(traits, 'effect').map(one => one.name)),

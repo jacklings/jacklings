@@ -74,7 +74,7 @@ export interface EffectLook { shows: Show[] }
 export interface Highlights { acts: string[]; effects: string[] }
 
 /** Where the looks of each what of many kinds are, by kind. */
-export const SECTIONS = { block: 'blocks', item: 'items', creature: 'creatures' } as const satisfies Record<Kinded, keyof Looks>;
+export const SECTIONS = { block: 'blocks', item: 'items', growth: 'growths', creature: 'creatures' } as const satisfies Record<Kinded, keyof Looks>;
 /** Where the one look is of the whats that have one for all: a host looks as a jackling does. */
 const ONE_LOOK = { jackling: 'jackling', host: 'jackling', mark: 'mark' } as const satisfies Partial<Record<Exclude<What, Kinded>, keyof Looks>>;
 
@@ -83,6 +83,7 @@ export interface Looks {
   stage: StageLook;
   blocks: Record<string, BlockLook>;
   items: Record<string, Look>;
+  growths: Record<string, Look>;
   creatures: Record<string, Look>;
   jackling: Look;
   mark: Look;
@@ -91,7 +92,7 @@ export interface Looks {
   highlights: Highlights;
 }
 
-export const NO_LOOKS: Looks = { shapes: {}, stage: {}, blocks: {}, items: {}, creatures: {}, jackling: {}, mark: {}, acts: {}, effects: {}, highlights: { acts: [], effects: [] } };
+export const NO_LOOKS: Looks = { shapes: {}, stage: {}, blocks: {}, items: {}, growths: {}, creatures: {}, jackling: {}, mark: {}, acts: {}, effects: {}, highlights: { acts: [], effects: [] } };
 
 const own = <Value>(table: Record<string, Value>, key: string | undefined): Value | undefined => (key !== undefined && Object.hasOwn(table, key) ? table[key] : undefined);
 
