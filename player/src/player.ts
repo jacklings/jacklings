@@ -1,7 +1,7 @@
 // The player: a scene on its stage, with the controls of a video player around it. This is where
 // the parts meet: time goes on here, and each part is told the moment to show.
 
-import { compactionsOf, isLive, type About, type Bundle, type Member, LAPSE, fromItself, gistsOf, posterTake, type Layer } from '@jacklings/scene';
+import { compactionsOf, isLive, type About, type Bundle, type Member, fromItself, gistsOf, posterTake, type Layer } from '@jacklings/scene';
 import { NO_LOOKS } from '@jacklings/looks';
 import { STAGE, restsAt, thingOf, titleOf, type Line } from '@jacklings/record';
 import { aboveAt, lastDoing, type Above } from './above.ts';
@@ -25,6 +25,7 @@ import { Notes } from './notes.ts';
 import { Pace } from './pace.ts';
 import { Pinned, pinsAt } from './pinned.ts';
 import { Playback, type Going } from './playback.ts';
+import { saidAt, wordsIn } from './words.ts';
 import { NO_FILM, chapterAt, partsOn, rate, screenOf, screening, shotAt, type Screening } from './screening.ts';
 import { Sound } from './sound.ts';
 import type { Filming } from './stage/camera.ts';
@@ -163,11 +164,12 @@ export class Player {
     root.classList.add('tk-player');
     root.replaceChildren(this.view, ...options.below ? [options.below] : []);
 
-    this.theatre = new Theatre(stage);
+    this.theatre = new Theatre(stage, this.words.below);
     this.theatre.camera.onUnfollow = () => this.follow(null);
     this.theatre.camera.onUndirect = () => this.direct(false);
     this.theatre.onPick = body => this.pick(body);
     this.theatre.onNote = (text, at) => this.notes.readBig(text, at);
+    this.theatre.over = () => [this.pinned.node, this.legend.node, this.words.introduction, ...this.announcements.node.querySelectorAll<HTMLElement>('.told > div'), ...this.words.over.querySelectorAll<HTMLElement>('.text')];
     this.theatre.phaseLeft = (kind, seconds) => this.playback.phaseLeft(kind, seconds);
     const covers = new ResizeObserver(() => this.drawBeside());
     for (const box of [this.view, this.conversation.side, this.panel.node]) covers.observe(box);
@@ -261,7 +263,7 @@ export class Player {
     this.forget();
     this.panel.clear();
     this.direct(true);
-    this.theatre.reset(number => this.playback.member(number).look, bundle.looks);
+    this.theatre.reset(number => this.playback.member(number).look, number => this.playback.nameOf(number), bundle.looks);
     this.follow(null);
     this.live = moment === undefined && this.going();
     this.plays = false;
@@ -584,7 +586,7 @@ export class Player {
     const shot = filmed ? this.screened.shots[this.shot] : undefined, moment = playback.at(at);
     const resting = (who: number) => restsAt(playback.lines, step, who);
     const aboves = step >= 0 ? aboveAt(playback, bundle.looks, step, at, resting, shot?.first) : new Map<number, Above>();
-    if (shot && (shot.shot === 'card' || rate(shot) > LAPSE)) for (const one of aboves.values()) delete one.said;
+    this.theatre.speak(step < 0 ? [] : shot ? wordsIn(shot, playback, bundle.looks, step, this.screen - shot.start) : saidAt(playback, bundle.looks, step, t => at - t));
     const above = JSON.stringify([...aboves, this.following]);
     this.pinned.draw(pinsAt(bundle.looks, moment.things));
     this.theatre.weather = weatherAt(bundle.looks, moment.things, moment.going, at);
@@ -612,7 +614,7 @@ export class Player {
     const bundle = this.bundle!, on = this.inFilm(), { shots, credits, introduced, angles } = this.screened;
     const shot = on ? shots[this.shot] : undefined, card = shot?.shot === 'card' ? shot : undefined, take = shot?.shot === 'take' ? shot : undefined;
     const credit = on ? credits.get(this.shot) : undefined, since = shot ? this.screen - shot.start : 0, lasts = shot ? Math.max(shot.end - shot.start, 0.001) : 1;
-    if (this.words.draw({ bundle, by: this.by, layer: this.chosen, film: this.chosen?.shows.film, lines: this.playback.lines, starring: on ? this.starring() : [], shot, at: this.shot, since, credit,
+    if (this.words.draw({ bundle, by: this.by, layer: this.chosen, film: this.chosen?.shows.film, starring: on ? this.starring() : [], shot, at: this.shot, since, credit,
                           met: take ? introduced.get(this.shot) : undefined })) this.drawBeside();
     const told = card || credit ? [] : this.announcements.at(this.playback.lines, bundle.looks, this.now);
     this.announcements.draw(told);

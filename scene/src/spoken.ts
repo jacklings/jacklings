@@ -6,14 +6,18 @@ import { ANSWER, JACKLING, inChat, type Line } from '@jacklings/record';
 /** `loudness`: of what is said, if not as loud as talk usually is. */
 export interface Spoken { kind: 'thinks' | 'writes' | 'says' | 'answers'; text: string; loudness?: Loudness }
 
-/** An act is said aloud if the stage's looks name the arg that holds its words; with the verb answer, it answers what was asked. */
-export function spoken(line: Line | undefined, looks: Looks): Spoken | null {
-  if (line?.type === 'think') return { kind: 'thinks', text: line.text };
-  if (line?.type === 'write') return { kind: 'writes', text: line.text };
+/** What an act says aloud: one does if the stage's looks name the arg that holds its words. With the verb answer, it answers what was asked. */
+export function aloud(line: Line | undefined, looks: Looks): Spoken | null {
   if (line?.type !== 'act') return null;
   const look = actOf(looks, line), text = look?.words === undefined ? undefined : line.args[look.words];
   if (typeof text !== 'string') return null;
-  return line.tool === ANSWER ? { kind: 'answers', text } : { kind: 'says', text, ...look!.loudness && { loudness: look!.loudness } };
+  return { kind: line.tool === ANSWER ? 'answers' : 'says', text, ...look!.loudness && { loudness: look!.loudness } };
+}
+
+export function spoken(line: Line | undefined, looks: Looks): Spoken | null {
+  if (line?.type === 'think') return { kind: 'thinks', text: line.text };
+  if (line?.type === 'write') return { kind: 'writes', text: line.text };
+  return aloud(line, looks);
 }
 
 /** What a line holds to read: what was told, thought, written, said aloud or answered. */

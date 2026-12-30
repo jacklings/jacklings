@@ -1,18 +1,16 @@
-// What shows over each jackling at a moment: the bubble of what it said aloud, the icon of what it
-// does, and what it does with its body. All of it from the lines of the moments before.
+// What each jackling does at a moment: the icon of it, whether it talks, and what it does with its body. All of it from the lines of the moments before.
 
 import { actOf, type Icon, type Looks, type Move } from '@jacklings/looks';
-import { spoken, type Spoken } from '@jacklings/scene';
+import { aloud } from '@jacklings/scene';
 import type { Playback } from './playback.ts';
 
 export interface Above {
-  said?: Pick<Spoken, 'text' | 'loudness'>;
   doing?: Icon;
   talks?: boolean;
   act?: { tool: string; number: number; t: number; holds?: string; moves?: Move };
 }
 
-const DOING_STAYS = 3, BUBBLE_STAYS = 12;
+const DOING_STAYS = 3, RESTS = 12;
 
 /** `resting`: its icon stays for as long as it rests. `since`: nothing from before that second shows. */
 export function aboveAt(playback: Playback, looks: Looks, number: number, seconds: number, resting: (who: number) => boolean, since = -Infinity): Map<number, Above> {
@@ -20,13 +18,12 @@ export function aboveAt(playback: Playback, looks: Looks, number: number, second
   const of = (who: number) => found.get(who) ?? found.set(who, {}).get(who)!;
   for (let at = number; at >= 0; at--) {
     const line = playback.lines[at]!, part = playback.script[at]!, who = part.who;
-    if (line.t < seconds - BUBBLE_STAYS || line.t < since) break;
+    if (line.t < seconds - RESTS || line.t < since) break;
     if (who === undefined || !playback.sees(line)) continue;
     if (part.did === 'enters' || part.did === 'dies' || part.did === 'exits') before.add(who);
     if (before.has(who) || (line.type !== 'act' && line.type !== 'think' && line.type !== 'write')) continue;
-    const lately = line.t >= seconds - DOING_STAYS, said = line.type === 'act' && spoken(line, looks)?.kind === 'says' ? spoken(line, looks) : null;
-    if (said && of(who).said === undefined) of(who).said = { text: said.text, ...said.loudness && { loudness: said.loudness } };
-    if (said && lately) of(who).talks = true;
+    const lately = line.t >= seconds - DOING_STAYS;
+    if (lately && aloud(line, looks)) of(who).talks = true;
     if (last.has(who)) continue;
     last.add(who);
     const shown = actOf(looks, line);

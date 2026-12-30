@@ -1,8 +1,7 @@
-// A film's words over the stage: its cards, the quote over a take and its words on screen one after another, a
+// A film's words over the stage: its cards, the place of a quote whose jackling is not in the picture, a take's words on screen one after another, a
 // jackling's name and role where the film first shows it, and the credits after its last shot, as the film gives them.
 
-import { type Bundle, crewOf, memberOf, named, spoken, voiced, wordsTimed, type Film, type Layer, type OnScreen, type Spoken, type Timed, type WordEffect } from '@jacklings/scene';
-import type { Line } from '@jacklings/record';
+import { type Bundle, crewOf, memberOf, named, wordsTimed, type Film, type Layer, type OnScreen, type Timed, type WordEffect } from '@jacklings/scene';
 import type { Billed } from './jacklings.ts';
 import { Drawn, el } from './dom.ts';
 import { withFilmFirst } from './layers.ts';
@@ -10,7 +9,6 @@ import { farewell, type By } from './maker.ts';
 import { moved } from './motion.ts';
 import type { Credit } from './screening.ts';
 
-const VOICES: Record<Spoken['kind'], string> = { thinks: 'thinks', writes: 'writes', says: 'says', answers: 'answers' };
 const INTRODUCED_FOR = 4;
 /** Seconds words on screen take to come in, and to go. Letters typed a second at least; typing takes at most half
  *  of the words' time. */
@@ -21,7 +19,6 @@ export interface Screened {
   by: By | undefined;
   layer: Layer | undefined;
   film: Film | undefined;
-  lines: readonly Line[];
   starring: readonly Billed[];
   shot: Timed | undefined;
   at: number;
@@ -33,6 +30,8 @@ export interface Screened {
 export class FilmWords {
   readonly card = el('div', 'card');
   readonly caption = el('div', 'caption');
+  /** Where a quote goes whose jackling is not in the picture: the theatre puts it there. */
+  readonly below = el('div', 'quote');
   readonly introduction = el('div', 'introduction');
   /** Words on screen over the whole frame; narration goes under the quote. */
   readonly over = el('div', 'words');
@@ -41,15 +40,15 @@ export class FilmWords {
   private readonly drawn = new Drawn();
 
   constructor() {
-    this.card.hidden = this.caption.hidden = this.introduction.hidden = true;
-    this.caption.append(this.narration);
+    this.card.hidden = this.introduction.hidden = true;
+    this.caption.append(this.below, this.narration);
   }
 
   clear(): void {
     this.drawn.forget();
   }
 
-  draw({ bundle, by, layer, film, lines, starring, shot, at, since, credit, met }: Screened): boolean {
+  draw({ bundle, by, layer, film, starring, shot, at, since, credit, met }: Screened): boolean {
     const card = shot?.shot === 'card' ? shot : undefined, take = shot?.shot === 'take' ? shot : undefined;
     const nameOf = (number: number) => memberOf(bundle.jacklings, number).name, colourOf = (number: number) => starring.find(one => one.number === number)?.look.colour ?? '';
     let anew = false;
@@ -63,16 +62,8 @@ export class FilmWords {
     });
     if (credit?.kind === 'roll' && shot) this.card.style.setProperty('--along', String(Math.min(1, Math.max(0, since / (shot.end - shot.start)))));
     if (credit?.kind === 'maker' && shot) moved(this.card.firstElementChild as HTMLElement, since, shot.end - shot.start, true);
-    const from = take?.voice ? lines[take.voice.step] : undefined, line = spoken(from, bundle.looks), who = from && 'who' in from ? from.who : undefined;
     const timed = take && shot ? wordsTimed(take.words, shot.end - shot.start) : [], showing = timed.findLast(one => one.from <= since);
     const narrated = showing?.of.role === 'narration';
-    this.drawn.changed('caption', take && (line || narrated) ? `${at} ${narrated}` : '', () => {
-      this.caption.hidden = !(take && (line || narrated));
-      if (!take) return;
-      const voice = line && who !== undefined ? el('div', 'voice', el('b', '', `${nameOf(who)} ${VOICES[line.kind]}`), el('span', '', `“${voiced(take.voice!, lines, bundle.looks)}”`)) : null;
-      if (who !== undefined) voice?.style.setProperty('--place', colourOf(who));
-      this.caption.replaceChildren(voice ?? '', this.narration);
-    });
     this.drawn.changed('words', showing ? `${at} ${timed.indexOf(showing)}` : '', () => {
       this.over.replaceChildren();
       this.narration.replaceChildren();

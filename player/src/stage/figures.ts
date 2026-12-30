@@ -1,5 +1,5 @@
 // Who is on the stage: jacklings, and what is drawn as one, as jacks; creatures from their shapes. A figure
-// walks to where its thing is, and carries its speech bubble and the label at its feet; one that lies, lies still.
+// walks to where its thing is, and carries the label at its feet; one that lies, lies still.
 
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -12,6 +12,7 @@ import { icon } from '../icons.ts';
 import type { NamesShown } from '../names.ts';
 import { along, partOf, type Bar, type Body, type Present } from '../staged.ts';
 import { SITTING, jack, leftOf, type Gait, type Played } from './jack.ts';
+import type { Head } from './bubbles.ts';
 import { tag } from './labels.ts';
 import { furred } from './paint.ts';
 import { PLAIN_CREATURE, Rig, held, shapeOf } from './rig.ts';
@@ -21,7 +22,8 @@ const WALK = 3.5, WALK_MOST = 1.4;
 const TURN = 10;
 const SETTLE = 0.15, SITS_DOWN = 0.25;
 const ABOVE_GROUND = 0.02;
-const BUBBLE_LETTERS = 180;
+/** How far the middle of a face is from its top. */
+const FACE = 0.4;
 
 const seedOf = (key: string): number => [...key].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 1000, 0);
 
@@ -69,7 +71,8 @@ export interface Figure {
   /** The cells it sees, laid on the ground. `sees`: what they were laid for. */
   sight: THREE.Mesh;
   sees: { at: Position; ring: number; ground: object } | null;
-  above: CSS2DObject;
+  /** How high it is as it stands, or lies. */
+  tall: number;
   feet: CSS2DObject;
   feetShows: string;
   busy: number;
@@ -100,7 +103,6 @@ export class Figures {
   readonly all = new Map<string, Figure>();
   jacklingLook: (number: number) => JacklingLook = () => { throw new Error('No scene.'); };
   private readonly scene: THREE.Scene;
-  private figuresMade = 0;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -134,7 +136,6 @@ export class Figures {
       figure.sight.visible = !body.dead && ring !== undefined;
       if (figure.sight.visible) this.laySight(figure, body.at, ring!, ground);
       const above = body.id === undefined ? undefined : aboves.get(body.id);
-      const said = this.say(figure, above?.said, !!body.dead);
       const act = above?.act ? `${above.act.tool} ${above.act.number}` : '';
       const kind = body.holds?.worn;
       if (figure.jack) {
@@ -164,7 +165,7 @@ export class Figures {
           ...called.map(name => tag(name.text, name.by.map(number => this.jacklingLook(number).colour))));
       }
       figure.feet.visible = figure.feet.element.childElementCount > 0 && !body.dead;
-      const shows = JSON.stringify([body.at, said, above?.doing, act, kind?.colour]);
+      const shows = JSON.stringify([body.at, above?.doing, act, kind?.colour]);
       if (shows !== figure.shows) { figure.shows = shows; figure.busy = performance.now(); }
     }
     const gone = [...this.all.keys()].filter(key => !seen.has(key));
@@ -189,8 +190,9 @@ export class Figures {
     else if (figure.faces !== null) figure.group.rotation.y = figure.faces;
   }
 
-  speaking(): HTMLElement[] {
-    return [...this.all.values()].filter(figure => figure.above.visible).map(figure => figure.above.element);
+  /** By number, the head of each jackling in the world: in the middle of its face. */
+  heads(): Map<number, Head> {
+    return new Map([...this.all.values()].flatMap(({ number, group, tall }) => (number === undefined ? [] : [[number, { at: group.position.clone().setY(group.position.y + Math.max(tall - FACE, FACE)), radius: FACE }] as const])));
   }
 
   step(staged: number, passed: number, clock: number, pace: number): boolean {
@@ -253,20 +255,6 @@ export class Figures {
     return moves;
   }
 
-  private say(figure: Figure, words: Above['said'], dead: boolean): string {
-    const box = figure.above.element, said = words ? JSON.stringify(words) : '', bubble = box.querySelector<HTMLElement>('.bubble');
-    if (words && bubble?.dataset.said !== said) {
-      const { text, loudness } = words;
-      const made = el('div', `bubble${loudness === 'whisper' || loudness === 'shout' ? ` ${loudness}` : ''}`, text.length > BUBBLE_LETTERS ? `${text.slice(0, BUBBLE_LETTERS)}…` : text);
-      made.dataset.said = said;
-      made.dataset.order = String(++this.figuresMade);
-      if (bubble) bubble.replaceWith(made);
-      else box.prepend(made);
-    } else if (!words) bubble?.remove();
-    figure.above.visible = !!said && !dead;
-    return said;
-  }
-
   private enter(body: Shown, shapes: Looks['shapes']): Figure {
     const group = new THREE.Group(), kind = body.worn;
     const colour = new THREE.Color(body.figure !== undefined ? this.jacklingLook(body.figure).colour : kind.colour ?? '#ccc');
@@ -293,18 +281,17 @@ export class Figures {
     if (kind.lying) {
       laidDown(group.children[0]!);
       own = rig = null;
+      tall = 2 * FACE;
     }
-    const above = new CSS2DObject(el('div', 'above')), feet = new CSS2DObject(el('div', 'feet'));
-    above.position.y = tall + 0.75;
-    above.center.set(0.5, 1);
+    const feet = new CSS2DObject(el('div', 'feet'));
     feet.center.set(0.5, -0.15);
     feet.visible = false;
-    for (const label of [above, feet]) label.element.style.setProperty('--who', `#${colour.getHexString()}`);
-    group.add(above, feet);
+    feet.element.style.setProperty('--who', `#${colour.getHexString()}`);
+    group.add(feet);
     const sight = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.16, depthWrite: false }));
     sight.visible = false;
     this.scene.add(group, sight);
-    const figure: Figure = { number: body.id, jackling: body.id !== undefined, figure: body.figure, thing: body.thing, wears: JSON.stringify(body.worn), group, to: new THREE.Vector3(), way: [], route: '', course: courseOf(body, standsAt(body.at)), speed: WALK, faces: null, sight, sees: null, above, feet, feetShows: '',
+    const figure: Figure = { number: body.id, jackling: body.id !== undefined, figure: body.figure, thing: body.thing, wears: JSON.stringify(body.worn), group, to: new THREE.Vector3(), way: [], route: '', course: courseOf(body, standsAt(body.at)), speed: WALK, faces: null, sight, sees: null, tall, feet, feetShows: '',
                              busy: 0, shows: '', act: '', jack: own, rig, own: material };
     this.all.set(body.key, figure);
     return figure;
@@ -313,7 +300,6 @@ export class Figures {
   private leave(key: string): void {
     const figure = this.all.get(key);
     if (!figure) return;
-    figure.above.element.remove();
     figure.feet.element.remove();
     this.scene.remove(figure.group, figure.sight);
     figure.own?.dispose();

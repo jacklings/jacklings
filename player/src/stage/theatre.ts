@@ -8,13 +8,16 @@ import { NO_LOOKS, effectOf, holds, type Looks, type Show } from '@jacklings/loo
 import { JACKLING, keyOf, thingOf, type Ref, type ThingState } from '@jacklings/record';
 import type { Above } from '../above.ts';
 import type { NamesShown } from '../names.ts';
+import type { Words } from '../words.ts';
 import type { Going } from '../playback.ts';
 import { along, isPosition, middleOfCell, partOf, type Moved, type Staged, type Standing, type Weather } from '../staged.ts';
+import { Bubbles } from './bubbles.ts';
+import type { Box } from './placing.ts';
 import { BLOCK_SCALE, Blocks, blockMaterial, isPlain } from './blocks.ts';
 import { CameraWork, type Filmed, type Filming } from './camera.ts';
 import { Clocks } from './clocks.ts';
 import { Figures } from './figures.ts';
-import { names, signs, spread } from './labels.ts';
+import { names, signs } from './labels.ts';
 import { Passings, falls, link, puff, risingWords, sparkle, splash, type Passing } from './passing.ts';
 import { Rig, held, lying, shapeOf } from './rig.ts';
 import { COLOURS, SEA, TALL, daylight, laidDown, middleOf, orient, spot } from './space.ts';
@@ -32,7 +35,7 @@ const HOVER_GLOW = new THREE.Color('#5a4a20');
 const SEAM = 3;
 
 /** One camera of a split picture, in its part of it, with the labels of what it is on. `on`: from black, 0, to all there, 1. */
-interface Part { camera: CameraWork; labels: CSS2DRenderer; box: HTMLElement; rect: [x: number, y: number, wide: number, high: number]; on: number }
+interface Part { camera: CameraWork; labels: CSS2DRenderer; bubbles: Bubbles; box: HTMLElement; rect: [x: number, y: number, wide: number, high: number]; on: number }
 
 /** Where each part of a split picture is, as parts of the whole: two side by side; three as one tall on the left and two
  *  above each other on the right; four in two rows. */
@@ -47,6 +50,8 @@ export class Theatre {
   onNote: (text: string, at: DOMRect) => void = () => {};
   /** Seconds the phase of this kind has left at a second of the record, as its clocks show. */
   phaseLeft: (kind: string, seconds: number) => number | undefined = () => undefined;
+  /** What lies over the picture, for the bubbles to keep off. */
+  over: () => readonly HTMLElement[] = () => [];
   pace = 1;
 
   readonly camera: CameraWork;
@@ -56,6 +61,10 @@ export class Theatre {
   private filming = false;
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private readonly labels = new CSS2DRenderer();
+  private readonly bubbles: Bubbles;
+  private readonly below: HTMLElement;
+  private words: readonly Words[] = [];
+  private nameOf: (number: number) => string = String;
   private readonly scene = new THREE.Scene();
   private readonly box: HTMLElement;
   private readonly sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: COLOURS.water }));
@@ -91,8 +100,10 @@ export class Theatre {
   private stopped = false;
   private readonly resized = new ResizeObserver(() => this.resize());
 
-  constructor(box: HTMLElement) {
+  /** `below`: where a quote goes whose jackling is not in the picture. */
+  constructor(box: HTMLElement, below: HTMLElement) {
     this.box = box;
+    this.bubbles = new Bubbles(this.below = below);
     this.scene.background = new THREE.Color(COLOURS.sky);
     this.sea.rotation.x = -Math.PI / 2;
     this.sea.position.y = SEA;
@@ -100,7 +111,7 @@ export class Theatre {
     this.scene.add(...this.lights, this.sea, this.blocks.object, this.blocks.lively, this.items, this.signs.object, this.names.object, this.flying, this.dust.object, this.effects.object, this.clocks.object);
     const surface = this.labels.domElement;
     surface.className = 'labels';
-    box.append(this.renderer.domElement, surface);
+    box.append(this.renderer.domElement, surface, this.bubbles.node);
     this.filmed = {
       figures: this.figures.all, blocks: this.blocks.object,
       groundFloor: at => this.blocks.groundFloor(at), topAt: (x, y) => this.blocks.topAt(x, y),
@@ -124,7 +135,8 @@ export class Theatre {
     requestAnimationFrame(() => this.frame());
   }
 
-  reset(jacklingLook: (number: number) => JacklingLook, looks: Looks): void {
+  reset(jacklingLook: (number: number) => JacklingLook, nameOf: (number: number) => string, looks: Looks): void {
+    this.nameOf = nameOf;
     this.figures.jacklingLook = jacklingLook;
     this.looks = looks;
     this.figures.clear();
@@ -164,6 +176,13 @@ export class Theatre {
     for (const key of this.figures.show(bodies, this.looks.shapes, shown.aboves, shown.named.jacklings, jump, this.clock, this.recordSecond, played, { of: staged.blocks, at: (x, y, z) => this.blocks.groundAt(x, y, z) })) for (const camera of this.cameras()) camera.lost(key);
     this.showEffects(shown, played);
     this.wake();
+  }
+
+  /** The words that show now. */
+  speak(words: readonly Words[]): void {
+    if (JSON.stringify(words) === JSON.stringify(this.words)) return;
+    this.words = words;
+    this.wake(1);
   }
 
   set moment(seconds: number) {
@@ -238,15 +257,17 @@ export class Theatre {
     while (this.parts.length > wanted) {
       const part = this.parts.pop()!;
       part.camera.dispose();
+      part.bubbles.dispose();
       part.box.remove();
     }
     while (this.parts.length < wanted) {
-      const box = Object.assign(document.createElement('div'), { className: 'part' }), camera = new CameraWork(this.filmed, document.createElement('div'));
+      const box = Object.assign(document.createElement('div'), { className: 'part' }), bubbles = new Bubbles(this.below), camera = new CameraWork(this.filmed, document.createElement('div'));
       camera.onWake = frames => this.wake(frames);
       camera.film(this.filming);
       if (this.drawnBlocks) camera.fit(this.drawnBlocks.map(block => block.at));
+      box.append(bubbles.node);
       this.box.insertBefore(box, this.labels.domElement);
-      this.parts.push({ camera, labels: new CSS2DRenderer({ element: box }), box, rect: [0, 0, 1, 1], on: 1 });
+      this.parts.push({ camera, labels: new CSS2DRenderer({ element: box }), bubbles, box, rect: [0, 0, 1, 1], on: 1 });
     }
     shots.forEach((shot, i) => this.parts[i]?.camera.shoot(shot));
     if (wanted !== had) this.resize();
@@ -276,6 +297,7 @@ export class Theatre {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.setSize(wide, high);
     this.labels.setSize(wide, high);
+    this.bubbles.size(wide, high);
     this.camera.resize(wide, high);
     const across = wide * (1 - this.covered);
     for (const [i, part] of this.parts.entries()) {
@@ -285,6 +307,7 @@ export class Theatre {
       part.rect = [Math.round(left), Math.round(top), Math.round(right - left), Math.round(bottom - top)];
       Object.assign(part.box.style, { left: `${part.rect[0]}px`, top: `${part.rect[1]}px` });
       part.labels.setSize(part.rect[2], part.rect[3]);
+      part.bubbles.size(part.rect[2], part.rect[3]);
       part.camera.resize(part.rect[2], part.rect[3]);
     }
     this.wake();
@@ -502,7 +525,27 @@ export class Theatre {
       this.camera.draw(this.renderer, this.scene);
       this.labels.render(this.scene, this.camera.camera);
     }
-    spread(this.box.getBoundingClientRect(), this.figures.speaking());
+    this.drawWords(passed);
+  }
+
+  private clear(): Box[] {
+    const area = this.box.getBoundingClientRect();
+    return this.over().flatMap(node => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return width && height ? [{ left: left - area.left, top: top - area.top, right: left - area.left + width, bottom: top - area.top + height }] : [];
+    });
+  }
+
+  /** Words show once: in the first part of a split picture that is on their jackling, else in the first. */
+  private drawWords(passed: number): void {
+    const heads = this.figures.heads(), partOf = (who: number) => Math.max(0, this.parts.findIndex(part => part.camera.framed().includes(keyOf({ what: JACKLING, id: who }))));
+    const told = this.words.map(words => {
+      const name = this.nameOf(words.who), known = this.shown?.named.jacklings.get(words.who)?.called.some(({ text }) => text === name);
+      return { ...words, colour: this.figures.jacklingLook(words.who).colour, ...!known && { name } };
+    });
+    const slides = [this.bubbles.draw(this.parts.length ? [] : told, heads, this.camera.camera, this.covered, this.words.length ? this.clear() : [], passed),
+      ...this.parts.map((part, i) => part.bubbles.draw(told.filter(({ who }) => partOf(who) === i), heads, part.camera.camera, 0, [], passed))];
+    if (slides.includes(true)) this.wake(1);
   }
 
   /** Each part's picture in its place, sharp throughout, and each part's labels: of the jacklings it is on, and in the

@@ -8,7 +8,7 @@ import type { Line } from '@jacklings/record';
 import { CAMERA_MOVES, LAPSE, MOST_IN_FILM, MOST_SECONDS, MOST_SOLO, MOST_PARTS, MOST_SPLIT, MOST_WORDS, READS, VIEWS, WORD_EFFECTS, WORD_ROLES, filmed, readingSeconds, reel, voiced, wordsShown,
          type Film, type Framing, type LeftOut, type Shot, type WordRole } from './film.ts';
 import { MOST_GIST, layerChecked } from './layer.ts';
-import { readIn, spoken } from './spoken.ts';
+import { aloud, readIn, spoken } from './spoken.ts';
 import { count } from './text.ts';
 
 export interface Footage { record: readonly Line[]; looks: Looks }
@@ -48,10 +48,10 @@ Lines of the script are pointed at by their numbers in square brackets. The shot
   The parts come on one after another in the order you give, the first at once, the last by the middle of the take; the rest is
   black until then. So order them as they should be discovered, and give the take a second or so for each part.
   A split take has no camera of its own, and no "whip", "cover" or "intro". For a moment or two in a film, not more.
-  "voice" (optional): a line of the record shown as words over the picture: a
+  "voice" (optional): a line of the record, a
   THINKS, WRITES, SAYS or ANSWERS line, of any time, with "part" the words of it to show (at most
-  ${MOST_IN_FILM.part} characters), copied from that line letter for letter. This is how the viewer hears a jackling's inner
-  voice, or hears it look back. Do not quote a line the take itself shows being said: it is in a bubble already.
+  ${MOST_IN_FILM.part} characters), copied from that line letter for letter. The words sit at the jackling whose line it is, so
+  a take that quotes someone should show them. A thought shows in a cloud: it tells the viewer what nobody said aloud. Do not quote a line the take itself shows being said: it is in a bubble already.
   "words" (optional): your own words over the picture, at most ${MOST_WORDS}, shown one after another in the order you give
   them: [{"role": "caption", "text": "Day two", "at": "centre"}, {"role": "narration", "text": "...", "effect": "fade"},
   {"role": "sequence", "parts": ["...", "..."]}]. The roles: ${Object.entries(WORD_ROLES).map(([role, { tells }]) => `"${role}" (${tells}; at most ${MOST_IN_FILM[role as WordRole]} characters${role === 'sequence' ? ' a part' : ''})`).join(', ')}.
@@ -82,14 +82,11 @@ export const GISTS = `Answer with nothing but a JSON object {"gists": {"<line>":
 name, keeping the names, numbers and places that matter ("let's share the tower at (3,2)"). Only what the
 line says: nothing added, no judgement.`;
 
-/** How many words are said aloud or answered from one line to another. */
+/** Seconds it takes to read what is said aloud from one line to another. */
 function said({ record: lines, looks }: Footage, from: number, to: number, but?: number): number {
-  let found = 0;
-  for (let number = from; number <= to; number++) {
-    const line = spoken(lines[number], looks);
-    if ((line?.kind === 'says' || line?.kind === 'answers') && number !== but) found += Math.min(count(line.text), 40);
-  }
-  return found;
+  let words = 0;
+  for (let number = from; number <= to; number++) if (number !== but) words += count(aloud(lines[number], looks)?.text);
+  return words && 1 + words / READS;
 }
 
 /** What became of a director's answer. Of the check: see `LeftOut`. 'seconds': the take runs for `got`, not for `wanted`. */
@@ -117,7 +114,7 @@ export function directed(raw: unknown, scene: Footage): { film: Film; dropped: n
     const { cover, intro, ...take } = shot, place = places[kept]!, asks = wanted.get(place)!, lasts = span(take.from, take.to);
     const quoted = count(take.voice && voiced(take.voice, lines, looks)) / READS, shown = wordsShown(take.words).reduce((sum, one) => sum + readingSeconds(one.text), 0);
     const lapse = lasts / Math.max(asks, 0.001) > LAPSE;
-    const least = Math.max(SHORTEST, lasts / FASTEST, quoted || shown ? Math.max(1 + quoted, shown + quoted) : 0, lapse ? 0 : said(scene, take.from, take.to, take.voice?.step) / READS);
+    const least = Math.max(SHORTEST, lasts / FASTEST, quoted || shown ? Math.max(1 + quoted, shown + quoted) : 0, lapse ? 0 : said(scene, take.from, take.to, take.voice?.step));
     const seconds = Math.round(Math.min(Math.max(least, lasts / SLOWEST, 4), Math.max(least, asks)) * 10) / 10;
     if (Math.abs(seconds - asks) >= 0.1) changes.push({ shot: place, what: 'seconds', wanted: Math.round(asks * 10) / 10, got: seconds });
     const first = !!cover && !covered, introduces = !!intro && !met.has(take.on!);
