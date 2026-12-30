@@ -100,6 +100,7 @@ export function local(id: string, title: string, address: string, site: string):
         } catch (error) {
           if (ending.signal.aborted) return;
           waking.failed(`${(error as Error).message}\n`);
+          waking.broke?.((error as Error).message);
         } finally {
           busy = false;
         }

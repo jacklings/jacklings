@@ -131,6 +131,10 @@ anything starts, one problem a line. The command ends when the lenses are done w
 Ctrl+C ends the scene by hand, and no lens follows it (`jacklings lens` runs one later); Ctrl+C again, or after the scene ended,
 ends the command at once, and with it a recorder of its own and every AI it runs.
 
+An AI that cannot play stops the scene, and the scene's end says why in the AI's own words: whenever its program ends or
+reports an error it does not try again, or when, before its first act, it answers four turns in a row with the same text and no
+tool. No lens follows such a scene.
+
 ### From nothing to a `.jacky` file
 
 **1. Which AIs are there?**

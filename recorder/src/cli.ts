@@ -11,7 +11,7 @@ import { memberOf, named, type Layer, type Member } from '@jacklings/scene';
 import { envForOthers, installs, sandboxReady, writeWhole } from '@jacklings/engine';
 import { isAuthorsPack, JACKPACK_EXTENSION, KIND_NAMES, KINDS, WORDS, fromFile, kindOfFile, ofOthers, ownRisk, problemSaid, usual, usualParams, versionSaid, type Problem, type Setting, type Shelf } from '@jacklings/host';
 import { CONNECT, described, forget, hostOf, jackpackSaid, loggedIn, loggedOut, me, pack, packSaid, platformOf, projectOf, publish, Refused, releaseOf, uploaded, type Me, type Platform, type Publisher } from '@jacklings/pack';
-import { scriptOf, written, type Line, type Phase } from '@jacklings/record';
+import { isCutOff, scriptOf, written, type Line, type Phase } from '@jacklings/record';
 import { keepKey, setups } from './ais.ts';
 import { serve, type Serving } from './api.ts';
 import { asked, lent } from './client.ts';
@@ -208,7 +208,7 @@ async function recordCommand([named]: string[], given: Options): Promise<void> {
       recorded = true;
       console.log(`The record is in ${join(home.scenes, scene)}`);
       if (given['no-wait']) return process.exit(0);
-      if (about.ended?.by !== 'hand') console.log(params.lenses?.length || params.after?.length ? 'Running what follows it …' : 'Nothing was asked to follow it: --after review,jacklings/film asks for the review and the film.');
+      if (!isCutOff(about.ended?.by)) console.log(params.lenses?.length || params.after?.length ? 'Running what follows it …' : 'Nothing was asked to follow it: --after review,jacklings/film asks for the review and the film.');
     }
     if (about.state === 'done') break;
     await nap(POLL);

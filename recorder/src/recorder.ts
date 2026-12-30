@@ -4,6 +4,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { aisIn, asker, briefingsOf, Doors, keepAwake, made, nodeOf, populate, sandboxReady, Scene, sceneId, stageShown,
          type Answered, type Ais, type Listener, type Loaded, type NodeSetup, type Npming } from '@jacklings/engine';
+import { isCutOff } from '@jacklings/record';
 import { nameOf, onReview, REVIEW, reviewed, type LensRun } from '@jacklings/scene';
 import { forLens, keptOf, problemSaid, type Finished, type LensDefinition, problems, said, saidWhole, type Problem, usual, usualParams, type Actor, type Briefing, type Minutes, type Params, type Phase, type Role, type Settings as StageSettings,
          type CardText, type Kind, type StageDefinition, type StageText, type VerbAbout } from '@jacklings/host';
@@ -292,10 +293,10 @@ export class Recorder {
     }));
   }
 
-  /** What was chosen to follow it: nothing where a person ended the scene, who may run a lens on it later. */
+  /** What was chosen to follow it: nothing where the scene was cut off; a person may run a lens on it later. */
   private async after(scene: Scene): Promise<Failures> {
     if (this.quitting.signal.aborted) return {};
-    if (scene.ended?.by === 'hand') this.scenes.setWork(scene.id, null);
+    if (isCutOff(scene.ended?.by)) this.scenes.setWork(scene.id, null);
     this.scenes.setAbout(scene.id, { state: 'lenses' });
     return this.worked(scene.id);
   }

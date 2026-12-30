@@ -2,5 +2,5 @@
 // server that takes scene files.
 
 export * from '@jacklings/scene';
-export { lengthOf, startOf, type Line, type ThingState } from '@jacklings/record';
+export { isCutOff, lengthOf, startOf, type Line, type ThingState } from '@jacklings/record';
 export type { Looks } from '@jacklings/looks';

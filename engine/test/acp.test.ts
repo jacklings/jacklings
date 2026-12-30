@@ -62,8 +62,9 @@ test('one that runs a tool of its own is stopped', async () => {
 });
 
 test('one that is gone before it is answered breaks nothing: that it ended is said', async () => {
-  const heard = await wake({ brief: 'leave' });
+  const broke: string[] = [], heard = await wake({ brief: 'leave', broke: why => broke.push(why) });
   assert.deepEqual(heard.failed, ['Fake ended.\n']);
+  assert.equal(broke[0], 'Its program ended with code 0.');
 });
 
 test('it knows what it is told to know, as the chosen model', async () => {

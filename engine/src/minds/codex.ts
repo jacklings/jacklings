@@ -4,7 +4,7 @@
 import type { ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { lines, type MindKind } from '../mind.ts';
+import { lines, watch, type MindKind, type Waking } from '../mind.ts';
 import type { Programs } from '../programs.ts';
 
 const SWITCHED_OFF = [
@@ -25,15 +25,15 @@ const PROGRAM = 'codex';
 export function codex({ folder: ais, start, version, terminal }: Programs): MindKind {
   const home = join(ais, 'codex');
 
-  function appServer(folder: string | undefined, heard: (message: any) => void, failed: (text: string) => void) {
+  function appServer(folder: string | undefined, heard: (message: any) => void, waking: Pick<Waking, 'failed' | 'broke'>) {
+    const { failed } = waking;
     mkdirSync(home, { recursive: true });
     const process: ChildProcess = start(PROGRAM, ['app-server', ...SWITCHED_OFF.flatMap(setting => ['-c', setting])],
                                         { cwd: folder, stdio: ['pipe', 'pipe', 'pipe'], env: { CODEX_HOME: home } });
-    const asked = new Map<number, (answer: any) => void>();
+    const asked = new Map<number, (answer: any, error?: { message?: string }) => void>();
     let next = 0;
     const write = (message: object) => process.stdin!.write(JSON.stringify(message) + '\n');
-    process.on('error', error => failed(`${error}\n`));
-    process.stderr!.on('data', chunk => failed(String(chunk)));
+    watch(process, waking);
     lines(process.stdout!, line => {
       let message;
       try { message = JSON.parse(line); } catch { return; }
@@ -42,22 +42,26 @@ export function codex({ folder: ais, start, version, terminal }: Programs): Mind
         write({ id: message.id, error: { code: -32601, message: 'Nobody is here to answer.' } });
       } else if (message.id !== undefined) {
         if (message.error) failed(`${JSON.stringify(message.error)}\n`);
-        asked.get(message.id)?.(message.result);
+        asked.get(message.id)?.(message.result, message.error);
         asked.delete(message.id);
       }
       heard(message);
     });
-    const ask = (method: string, params: object) => new Promise<any>(answered => {
-      asked.set(++next, answered);
+    /** `refused`: told why, where the server answers with an error. */
+    const ask = (method: string, params: object, refused?: (why: string) => void) => new Promise<any>(answered => {
+      asked.set(++next, (answer, error) => {
+        if (error) refused?.(error.message ?? JSON.stringify(error));
+        answered(answer);
+      });
       write({ id: next, method, params });
     });
     const begun = ask('initialize', { clientInfo: { name: 'jacklings', title: 'Jacklings', version: '1' } }).then(() => write({ method: 'initialized' }));
-    return { process, ask: (method: string, params: object) => begun.then(() => ask(method, params)) };
+    return { process, ask: (method: string, params: object, refused?: (why: string) => void) => begun.then(() => ask(method, params, refused)) };
   }
 
   function asking<T>(questions: [method: string, params: object][]): Promise<T> {
     return new Promise((resolve, reject) => {
-      const server = appServer(undefined, () => {}, () => {});
+      const server = appServer(undefined, () => {}, { failed: () => {} });
       const done = (error: Error | null, answers?: unknown) => {
         clearTimeout(late);
         server.process.kill();
@@ -95,7 +99,7 @@ export function codex({ folder: ais, start, version, terminal }: Programs): Mind
       const done = new Promise<boolean>(resolve => finished = resolve);
       const server = appServer(undefined, message => {
         if (message.method === 'account/login/completed') finished(!!message.params?.success);
-      }, () => {});
+      }, { failed: () => {} });
       server.process.on('close', () => finished(false));
       const late = setTimeout(() => finished(false), 15 * 60_000);
       void done.then(() => {
@@ -136,7 +140,11 @@ export function codex({ folder: ais, start, version, terminal }: Programs): Mind
           }
         } else if (message.method === 'turn/completed') {
           const { turn } = message.params;
-          if (turn.status === 'failed') waking.failed(`${turn.error?.message ?? 'The turn failed.'}\n`);
+          if (turn.status === 'failed') {
+            const why = turn.error?.message ?? 'The turn failed.';
+            waking.failed(`${why}\n`);
+            waking.broke?.(why);
+          }
           waking.stopped();
         } else if (message.method === 'thread/tokenUsage/updated') {
           const total = message.params?.tokenUsage?.total;
@@ -148,18 +156,18 @@ export function codex({ folder: ais, start, version, terminal }: Programs): Mind
         } else if (message.method === 'error') {
           waking.failed(`${JSON.stringify(message.params)}\n`);
         }
-      }, waking.failed);
+      }, waking);
       void server.ask('account/read', {}).then((answer: { account: Account } | null) => {
         if (answer?.account) paid = answer.account.type === 'chatgpt' ? 'subscription' : 'api';
       });
-      const turn = (text: string) => server.ask('turn/start', { threadId: thread, input: [{ type: 'text', text, text_elements: [] }] });
+      const turn = (text: string) => server.ask('turn/start', { threadId: thread, input: [{ type: 'text', text, text_elements: [] }] }, waking.broke);
       void server.ask('thread/start', {
         model: waking.model || undefined, baseInstructions: waking.knows, cwd: waking.folder, ephemeral: true, approvalPolicy: 'never',
         // Should one of its own tools slip through, it could not write.
         sandbox: 'read-only',
         config: { mcp_servers: waking.tools ? { world: { url: waking.tools, default_tools_approval_mode: 'approve' } } : {},
                   ...waking.compactAt && { model_auto_compact_token_limit: waking.compactAt } },
-      }).then(answer => {
+      }, waking.broke).then(answer => {
         thread = answer?.thread?.id ?? null;
         if (!thread) return;
         for (const text of waiting.splice(0)) void turn(text);

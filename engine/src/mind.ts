@@ -1,6 +1,7 @@
 // What every AI program's adapter (a "mind") is: one process per jackling, told things and heard.
 // A role's model is "<mind>/<model as the mind names it>": claude/opus. Models are asked from each AI, never listed here.
 
+import type { ChildProcess } from 'node:child_process';
 import type { Readable } from 'node:stream';
 import { added, NO_USAGE, type Usage } from '@jacklings/scene';
 import type { Saving } from '@jacklings/record';
@@ -20,6 +21,8 @@ export interface Waking {
   /** A line of what the program says, as it says it. */
   transcript(line: string): void;
   failed(text: string): void;
+  /** The program itself says that it cannot go on: an error in place of an answer, tried again or not to be, or it ended unasked. Why, in its own words. */
+  broke?(why: string): void;
   /** Tokens since it last said. */
   used?(usage: Spent): void;
   /** In tokens (see COMPACT_AT). */
@@ -107,6 +110,23 @@ export const installs = (mind: MindKind): boolean => !!(mind.npmPackage || mind.
 export function parted(model: string): [kind: string, model: string] {
   const at = model.indexOf('/');
   return at < 0 ? [model, ''] : [model.slice(0, at), model.slice(at + 1)];
+}
+
+/** Of what a program says of its errors, the last lines, as a person reads them. */
+const lastSaid = (said: string): string => said.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').split('\n').map(line => line.trim()).filter(Boolean).slice(-3).join(' ');
+
+/** Hears of its errors, and that it did not start or ended. */
+export function watch(process: ChildProcess, { failed, broke }: Pick<Waking, 'failed' | 'broke'>): void {
+  let said = '';
+  process.stderr!.on('data', chunk => {
+    said = (said + chunk).slice(-2000);
+    failed(String(chunk));
+  });
+  process.on('error', error => {
+    failed(`${error}\n`);
+    broke?.(`Its program did not start: ${error.message}`);
+  });
+  process.on('close', code => broke?.(lastSaid(said) || `Its program ended${code === null ? '' : ` with code ${code}`}.`));
 }
 
 export function lines(stream: Readable, each: (line: string) => void): void {

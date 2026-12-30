@@ -2,7 +2,7 @@
 // (Gemini), Grok Build and others. One session per jackling; only the stage's tools are allowed, each by its exact name.
 
 import type { ChildProcess } from 'node:child_process';
-import { lines, type MindKind, type AiModel, type Provider, type Setup, type Waking } from '../mind.ts';
+import { lines, watch, type MindKind, type AiModel, type Provider, type Setup, type Waking } from '../mind.ts';
 import { neutralFolder, type Programs } from '../programs.ts';
 import { toolsAt } from './local.ts';
 
@@ -28,6 +28,7 @@ export interface Speaker {
   signIn?(methods: { id: string; name: string }[]): string | undefined;
 }
 
+type Hearing = Pick<Waking, 'failed' | 'broke'>;
 type Method = { id: string; name: string };
 type Session = { sessionId: string; models?: { availableModels?: { modelId: string; name?: string; description?: string | null }[]; currentModelId?: string };
                  configOptions?: { id: string; category?: string; currentValue?: string; options?: { value: string; name?: string; description?: string | null }[] }[] };
@@ -54,15 +55,14 @@ const WORLD = 'world';
 
 export function acp(speaker: Speaker, { start, version, terminal }: Pick<Programs, 'start' | 'version' | 'terminal'>): MindKind {
   function agentIn(folder: string, extra: { args?: string[]; env?: Record<string, string> },
-                   heard: (message: any) => void, failed: (text: string) => void, permit: (call: any) => boolean = () => false) {
+                   heard: (message: any) => void, waking: Hearing, permit: (call: any) => boolean = () => false) {
     const process: ChildProcess = start(speaker.program, [...speaker.args, ...extra.args ?? []],
                                         { cwd: folder, stdio: ['pipe', 'pipe', 'pipe'], env: extra.env });
     const asked = new Map<number, { answered: (result: any) => void; refused: (error: Error) => void }>();
     let next = 0;
     const write = (message: object) => process.stdin!.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
-    process.on('error', error => failed(`${error}\n`));
+    watch(process, waking);
     process.on('close', () => { for (const { refused } of asked.values()) refused(new Error(`${speaker.title} ended.`)); });
-    process.stderr!.on('data', chunk => failed(String(chunk)));
     lines(process.stdout!, line => {
       let message;
       try { message = JSON.parse(line); } catch { return; }
@@ -94,7 +94,7 @@ export function acp(speaker: Speaker, { start, version, terminal }: Pick<Program
 
   const bareAgent = () => {
     const folder = neutralFolder();
-    return { folder, agent: agentIn(folder, speaker.bare({ knows: '', folder }), () => {}, () => {}) };
+    return { folder, agent: agentIn(folder, speaker.bare({ knows: '', folder }), () => {}, { failed: () => {} }) };
   };
 
   const session = () => new Promise<{ methods: Method[]; session: Session }>((resolve, reject) => {
@@ -161,6 +161,7 @@ export function acp(speaker: Speaker, { start, version, terminal }: Pick<Program
       let names: string[] = [];
       // Tokens come with each prompt's answer; a cost, if said, is a running total of the session.
       let cost: number | undefined, costBefore = 0;
+      const broke = (why: string) => ended || waking.broke?.(why);
       const bare = speaker.bare(waking);
       const agent = agentIn(waking.folder, bare, message => {
         if (message.method !== 'session/update') return;
@@ -174,13 +175,15 @@ export function acp(speaker: Speaker, { start, version, terminal }: Pick<Program
         } else if (update.sessionUpdate === 'tool_call' || update.sessionUpdate === 'tool_call_update') {
           if (update.sessionUpdate === 'tool_call') flush();
           if (update.status !== 'failed' && (update.sessionUpdate === 'tool_call' || update.name !== undefined) && !speaker.stays.includes(update.name)) {
-            waking.failed(`${speaker.title} used a tool of its own (${update.name ?? update.title}), and was stopped.\n`);
+            const why = `${speaker.title} used a tool of its own (${update.name ?? update.title}), and was stopped.`;
+            waking.failed(`${why}\n`);
+            waking.broke?.(why);
             agent.process.kill();
           }
         } else if (update.sessionUpdate === 'usage_update' && typeof update.cost?.amount === 'number' && update.cost.currency === 'USD') {
           cost = update.cost.amount;
         }
-      }, text => ended || waking.failed(text), call => {
+      }, { failed: text => ended || waking.failed(text), broke }, call => {
         const called = speaker.calls(call);
         return called?.server === WORLD && names.includes(called.tool);
       });
@@ -199,6 +202,7 @@ export function acp(speaker: Speaker, { start, version, terminal }: Pick<Program
         }, (error: Error) => {
           flush();
           if (!ended) waking.failed(`${error.message}\n`);
+          broke(error.message);
         }).finally(() => {
           busy = false;
           if (ended) return;
@@ -218,6 +222,7 @@ export function acp(speaker: Speaker, { start, version, terminal }: Pick<Program
         turn(waiting.shift()!);
       })().catch((error: Error) => {
         waking.failed(`${error.message}\n`);
+        broke(error.message);
         waking.stopped();
       });
 

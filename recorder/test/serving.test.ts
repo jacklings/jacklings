@@ -2,7 +2,7 @@
 // one on another home is not, and what a recorder that is gone left there is no obstacle.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -122,10 +122,14 @@ test('jacklings serve --with-parent ends when its stdin closes, as the app that 
   assert.equal(existsSync(where.serving), false);
 });
 
-test('jacklings record without a recorder serves the home with one of its own while it runs: found like any other', async () => {
+test('jacklings record without a recorder serves the home with one of its own while it runs: found like any other', { skip: process.platform === 'win32' && 'a script' }, async () => {
   const where = freshHome(), project = realpathSync(folderOf({ 'package.json': '{}', 'stages/meadow/stage.ts': MEADOW }));
   writeFileSync(join(project, 'long.json'), JSON.stringify({ stage: 'meadow' }));
-  const { child, said: told, ended } = jacklings(where.folder, ['record', 'long.json', '--model', 'fake/big'], project);
+  // An AI that offers no model when asked for them, and that thinks as long as it is let when it plays.
+  const placed = join(where.ais, 'tools', 'bin');
+  mkdirSync(placed, { recursive: true });
+  writeFileSync(join(placed, 'claude'), `#!/usr/bin/env node\nif (process.argv.includes('--system-prompt')) process.stdin.resume();\nelse console.log('{"type":"control_response"}');\n`, { mode: 0o755 });
+  const { child, said: told, ended } = jacklings(where.folder, ['record', 'long.json', '--model', 'claude/x'], project);
   await until(() => told().includes('The stage starts'), 'the scene runs');
   assert.equal((await running(where))?.pid, child.pid);
   const second = jacklings(where.folder, ['serve', '--port', '0']);

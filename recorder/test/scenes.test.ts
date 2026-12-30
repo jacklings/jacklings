@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { lengthOf, type Line } from '@jacklings/record';
 import { after, before, test } from 'node:test';
+import { aisOf, type MindKind } from '@jacklings/engine';
 import { REFUSED } from '@jacklings/host';
 import { FORMAT, OLDEST, REVIEW, recordHash, unpack, checkedBundle, type About, named, wordsOf } from '@jacklings/scene';
 import type { Home } from '../src/home.ts';
@@ -241,6 +242,26 @@ test('a scene ended by hand has no lens follow it, also after the recorder start
   const run = await recorder.run(one, { lens: COUNTED, model: 'fake/small' });
   assert.equal('done' in run && await run.done, null);
   assert.deepEqual(lensesOf(recorder.scenes.layers(one)), [COUNTED]);
+});
+
+test('a scene whose AI cannot play is stopped and says why; no lens follows it', async () => {
+  const limited: MindKind = { ...fake.ais.kinds.fake!, title: 'Limited', wake(waking) {
+    setImmediate(() => { waking.broke?.('No credit left.'); waking.stopped(); });
+    return { tell: () => {}, end: () => {} };
+  } };
+  const own = freshHome();
+  await releaseInstalled(own);
+  const other = await Recorder.open({ says: () => {}, home: own, ais: aisOf({ ...fake.ais.kinds, limited }, { programs: { install: () => assert.fail('installed') } }), browser: null });
+  try {
+    const one = await other.start({ stage: GARDEN, lenses: runs([COUNTED]), settings: { minutes: 5 }, cast: [{ role: 'jackling', model: 'limited/x', prompt: '', count: 1 }] });
+    await until(() => other.scenes.about(one)!.state === 'done', 'it is stopped');
+    const { ended } = other.scenes.about(one)!;
+    assert.equal(ended!.by, 'unplayable');
+    assert.match(ended!.why, /^\S+ \(Limited\) could not play\. Its error: “No credit left\.”$/);
+    assert.deepEqual([other.scenes.work(one), other.scenes.layers(one), other.scenes.failed(one)], [null, [], []]);
+  } finally {
+    other.close('The test is over.');
+  }
 });
 
 test('used directly, nothing follows a scene unless asked: a start that names nothing gets the recorder\'s `after`, none unless it was opened with some; `after` names makers, on the usual AI, and a lens of them not here is said, and stops nothing', async () => {

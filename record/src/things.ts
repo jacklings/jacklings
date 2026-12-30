@@ -43,11 +43,13 @@ export interface StageState {
   ended?: string;
 }
 
-/** How a scene ended: its time was up, a person ended it, nobody was left, its stage's rules said so, it broke, or the recorder quit. */
-export const ENDED_BY = ['time', 'hand', 'empty', 'stage', 'broke', 'quit'] as const;
+/** How a scene ended: its time was up, a person ended it, nobody was left, its stage's rules said so, it broke, the recorder quit, or an AI of it could not play. */
+export const ENDED_BY = ['time', 'hand', 'empty', 'stage', 'broke', 'quit', 'unplayable'] as const;
 export type EndedBy = typeof ENDED_BY[number];
 /** Of these, why whoever runs the scene ends a phase, not the stage's rules. */
 export type Ending = Extract<EndedBy, 'time' | 'hand' | 'empty'>;
+/** It was cut off: nothing is made of it unasked. */
+export const isCutOff = (by: EndedBy | undefined): boolean => by === 'hand' || by === 'unplayable';
 export const isEndedBy = (how: unknown): how is EndedBy => (ENDED_BY as readonly unknown[]).includes(how);
 
 /** Whether a jackling is alive. More only when a stage needs them. */

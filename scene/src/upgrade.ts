@@ -58,7 +58,7 @@ const sitting = (scene: Raw): Raw => ({ ...scene, format: 23 });
 /** 23 to 24: a stage's look may pin facts over the scene. No scene before it does. */
 const pinned = (scene: Raw): Raw => ({ ...scene, format: 24 });
 
-/** 24 to 25: a host may have a place, where it is seen, and a film may be on it. None before has one. */
+/** 24 to 25: a host may have a place, where it is seen, and a film may be on it; a scene may have ended as an AI of it could not play. None before has either. */
 const placedHost = (scene: Raw): Raw => ({ ...scene, format: 25 });
 
 /** The first format a step starts from, and each step from one format to the next. */

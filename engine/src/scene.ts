@@ -6,7 +6,7 @@ import { jacklingLook, nameOf, NO_USAGE, type MindUsage, type About, type Editio
 import { problemSaid, problems, said, usual, usualParams, type ActAnswer, type Actor, type Briefing, type Host, type Jackling, type Mind, type Params, type Phase, type Placed,
          type Stage, type StageDefinition, type Telling, type Tool, type Written, given } from '@jacklings/host';
 import { timeSaid } from '@jacklings/stage';
-import { HOST, JACKLING, STAGE, checking, markOf, phasePlace, type EndedBy, type Ending, type Line, type ThingState } from '@jacklings/record';
+import { HOST, JACKLING, STAGE, checking, markOf, phaseOf, phasePlace, type EndedBy, type Ending, type Line, type ThingState } from '@jacklings/record';
 import { sum, type Spent } from './mind.ts';
 import { drawName } from './namelist.ts';
 import { chance, heldTime, realTime, type Time } from './time.ts';
@@ -69,6 +69,10 @@ interface Chat {
   acting: boolean;
   /** The line of the phase whose words it was told last. */
   toldOpening: number | undefined;
+  /** The line of the phase it woke in. */
+  wokeIn: number | undefined;
+  /** It used a tool, or tried to. */
+  tried: boolean;
   rests: number;
   resting: boolean;
   /** Inside an act that rests, until it is told something. */
@@ -227,7 +231,7 @@ export class Scene {
   }
 
   private chatted(chat: Pick<Chat, 'mind' | 'is' | 'entered' | 'in'>): Chat {
-    const made: Chat = { ...chat, knows: '', unread: [], stopWaiting: null, busy: Promise.resolve(), acting: false, toldOpening: undefined, rests: 0, resting: false, waiting: false };
+    const made: Chat = { ...chat, knows: '', unread: [], stopWaiting: null, busy: Promise.resolve(), acting: false, toldOpening: undefined, wokeIn: undefined, tried: false, rests: 0, resting: false, waiting: false };
     this.chats.set(chat.mind.id, made);
     return made;
   }
@@ -528,6 +532,7 @@ export class Scene {
   act(who: number, tool: string, args: unknown): Promise<string> {
     const chat = this.chatOf(who);
     if (!chat) return Promise.resolve(SAYS.nowhere);
+    chat.tried = true;
     const done = chat.busy.then(() => this.doAct(chat, who, tool, args));
     chat.busy = done.catch(() => {});
     return done;
@@ -640,6 +645,18 @@ export class Scene {
     return !!this.chatOf(who) && !this.ended;
   }
 
+  /** Whether the scene starts for it still: it woke in the first phase, and used no tool yet. */
+  starts(who: number): boolean {
+    const chat = this.chatOf(who);
+    return !!chat && !chat.tried && chat.wokeIn !== undefined && chat.wokeIn === this.lines.findIndex(line => phaseOf(line) !== undefined);
+  }
+
+  /** Its AI cannot play, and `how` that shows: the scene ends. */
+  cannotPlay(who: number, ai: string, how: string): void {
+    const chat = this.chatOf(who);
+    if (chat) this.end(`${'jackling' in chat.is ? chat.is.jackling.name : chat.is.name} (${ai}) could not play. ${how}`, 'unplayable');
+  }
+
   fromMind(who: number, kind: 'think' | 'write', text: string): void {
     if (this.own(who)) this.add({ type: kind, who, text });
   }
@@ -720,6 +737,7 @@ export class Scene {
     if (senses) this.under(line, () => this.writeTold(id, senses));
     const first = { knows: chat.knows, brief: lined(...this.read(chat)) };
     if (!first.brief && !senses) return this.broke(new Error(`The stage told jackling ${id} nothing.`));
+    chat.wokeIn = this.begun;
     this.inform(listener => listener.woke?.(chat.mind, first, senses));
   }
 

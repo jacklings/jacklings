@@ -1,7 +1,7 @@
 // Claude Code, with the person's own login. It gets the stage's tools and nothing else: none of
 // its own tools, no settings, skills or memory of the person's, and it keeps no session.
 
-import { lines, type MindKind, type Provider, type Spent } from '../mind.ts';
+import { lines, watch, type MindKind, type Provider, type Spent } from '../mind.ts';
 import type { Programs } from '../programs.ts';
 
 type Tokens = Pick<Spent, 'input' | 'cached' | 'output'>;
@@ -104,8 +104,7 @@ export const claude = ({ start, run, version, terminal }: Programs): MindKind =>
       '--include-partial-messages',
       ...(waking.compactAt ? ['--autocompact', String(waking.compactAt)] : []),
     ], { cwd: waking.folder, stdio: ['pipe', 'pipe', 'pipe'] });
-    process.stderr!.on('data', chunk => waking.failed(String(chunk)));
-    process.on('error', error => waking.failed(`${error}\n`));
+    watch(process, waking);
     // Who pays, the init event says: no API key means a subscription.
     let paid: 'api' | 'subscription' | undefined;
     // Usage is counted from the stream of each message to the AI: its start says the input, its end the output.
@@ -137,6 +136,7 @@ export const claude = ({ start, run, version, terminal }: Programs): MindKind =>
       } else if (event.type === 'system' && event.subtype === 'init') {
         paid = event.apiKeySource === 'none' ? 'subscription' : 'api';
       } else if (event.type === 'result') {
+        if (event.is_error) waking.broke?.(String(event.result || event.errors?.join(' ') || event.subtype));
         waking.stopped();
       }
     });

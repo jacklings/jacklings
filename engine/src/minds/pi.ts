@@ -4,7 +4,7 @@
 import type { ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lines, type MindKind, type Provider } from '../mind.ts';
+import { lines, watch, type MindKind, type Provider, type Waking } from '../mind.ts';
 import type { Programs } from '../programs.ts';
 import { writeSecret } from '../secrets.ts';
 
@@ -23,19 +23,18 @@ export function pi({ folder: ais, start, run, version, terminal }: Programs): Mi
   const keys = (): Record<string, { type: string; key?: string }> => (existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : {});
   const keepKeys = (all: Record<string, unknown>): void => writeSecret(kept, JSON.stringify(all, null, 2));
 
-  function rpc(args: string[], folder: string | undefined, heard: (record: any) => void, failed: (text: string) => void) {
+  function rpc(args: string[], folder: string | undefined, heard: (record: any) => void, waking: Pick<Waking, 'failed' | 'broke'>) {
     mkdirSync(home, { recursive: true });
     const process: ChildProcess = start(PROGRAM, [...BARE, ...args], { cwd: folder, stdio: ['pipe', 'pipe', 'pipe'],
                                                                      env: { PI_CODING_AGENT_DIR: home } });
     const asked = new Map<string, (data: any) => void>();
     let next = 0;
-    process.on('error', error => failed(`${error}\n`));
-    process.stderr!.on('data', chunk => failed(String(chunk)));
+    watch(process, waking);
     lines(process.stdout!, line => {
       let record;
       try { record = JSON.parse(line); } catch { return; }
       if (record.type === 'response') {
-        if (!record.success) failed(`${record.command}: ${record.error}\n`);
+        if (!record.success) waking.failed(`${record.command}: ${record.error}\n`);
         asked.get(record.id)?.(record.success ? record.data : null);
         asked.delete(record.id);
       }
@@ -85,7 +84,7 @@ export function pi({ folder: ais, start, run, version, terminal }: Programs): Mi
 
     providers() {
       return new Promise((resolve, reject) => {
-        const server = rpc(['--no-tools', '--no-mcp'], undefined, () => {}, () => {});
+        const server = rpc(['--no-tools', '--no-mcp'], undefined, () => {}, { failed: () => {} });
         const done = (error: Error | null, providers?: Provider[]) => {
           clearTimeout(late);
           server.process.kill();
@@ -123,6 +122,8 @@ export function pi({ folder: ais, start, run, version, terminal }: Programs): Mi
       const paid = login === 'api_key' ? 'api' as const : login ? 'subscription' as const : undefined;
       /** In tokens, as of the last answer. */
       let size = 0;
+      /** Of its last answer: it tries again by itself before it settles. */
+      let error: string | undefined;
       const server = rpc([
         '--approve', '--system-prompt', waking.knows,
         ...(waking.model ? ['--model', waking.model] : []),
@@ -134,12 +135,16 @@ export function pi({ folder: ais, start, run, version, terminal }: Programs): Mi
           const thought = blocks(record.message, 'thinking'), written = blocks(record.message, 'text');
           if (thought) waking.thinks(thought);
           if (written) waking.writes(written);
-          if (record.message.errorMessage) waking.failed(`${record.message.errorMessage}\n`);
+          error = record.message.errorMessage;
+          if (error) waking.failed(`${error}\n`);
           const usage = record.message.usage;
           if (usage) size = (usage.input ?? 0) + (usage.cacheWrite ?? 0) + (usage.cacheRead ?? 0) + (usage.output ?? 0);
           if (usage) waking.used?.({ input: (usage.input ?? 0) + (usage.cacheWrite ?? 0), cached: usage.cacheRead ?? 0, output: usage.output ?? 0,
                                      cost: typeof usage.cost?.total === 'number' ? usage.cost.total : undefined, paid });
+        } else if (record.type === 'response' && record.command === 'prompt' && !record.success) {
+          waking.broke?.(String(record.error));
         } else if (record.type === 'agent_settled') {
+          if (error) waking.broke?.(error);
           // pi cannot be told a size, but sums up when asked to: between turns is the only safe time.
           if (!waking.compactAt || size < waking.compactAt) return waking.stopped();
           const before = size;
@@ -149,7 +154,7 @@ export function pi({ folder: ais, start, run, version, terminal }: Programs): Mi
             waking.stopped();
           });
         }
-      }, waking.failed);
+      }, waking);
       const tell = (text: string) => void server.ask({ type: 'prompt', message: text });
       tell(waking.brief);
       return {
