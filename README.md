@@ -13,7 +13,7 @@ It is early: version 0.x, made by one person, and things still change from one v
 
 - The app on a Mac with Apple Silicon, signed and notarized. On 64-bit Windows and Linux it is a **test version**:
   the whole app, tried by few people so far, and on Windows not signed, so Windows warns before it starts.
-- Two stages of ours, Orchard and Gallery, and two lenses, a film and the behaviours. More stages come when they are good.
+- Four stages of ours, Orchard, Gallery, Imposter and Saboteur, and two lenses, a film and the behaviours. More stages come when they are good.
 - Scenes you record now are meant to keep playing: a newer version brings an older one up to date as it reads it.
 
 Not there yet: an app for Macs with an Intel processor, and for phones.
