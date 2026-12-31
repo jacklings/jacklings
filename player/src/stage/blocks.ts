@@ -8,6 +8,7 @@ import type { Position } from '@jacklings/record';
 import { holdsOn, type KindAt, type Standing } from '../staged.ts';
 import { Ghosts } from './ghost.ts';
 import { movingJoints } from './motions.ts';
+import { PRESSED, part as parted } from './parting.ts';
 import { geometry, painted, roundedBox, tint } from './paint.ts';
 import { Rig, shapeOf } from './rig.ts';
 import { COLOURS, SEA, SIXTEENTH, middleOf, orient, spot } from './space.ts';
@@ -168,7 +169,9 @@ export class Blocks {
     list.forEach((block, i) => {
       const [x, y, z] = block.at;
       mesh.setColorAt(i, shade.copy(colour).multiplyScalar((x + y + z) % 2 ? 1 : 0.9));
-      mesh.setMatrixAt(i, this.place(block, 1).matrix);
+      const { matrix } = this.place(block, 1);
+      if (block.nests?.some(nest => String(nest) === String(block.at))) matrix.premultiply(this.offset.makeScale(1, PRESSED, 1).setPosition(0, z * (1 - PRESSED), 0));
+      mesh.setMatrixAt(i, matrix);
     });
   }
 
@@ -203,23 +206,26 @@ export class Blocks {
     });
   }
 
-  /** What stands still is drawn at once; a part on a moving joint, or shown by its joints, with the block's rig. */
+  /** What stands still is drawn at once, as is growth that gives way; a part on a moving joint, or shown by its joints, with the block's rig. */
   private drawShaped(shape: Shape, list: Standing[]): void {
     const first = list[0]!, base = first.worn.colour ?? shape.colour ?? NO_COLOUR, opacity = first.worn.opacity ?? 1, tinted = new THREE.Color();
     const moving = movingJoints(shape), rigged = (part: Part) => (part.joint !== undefined && moving.has(part.joint)) || (!!part.when && 'away' in part.when);
     const shows = (part: Part, block: Standing) => !part.when || holdsOn(part.when, block.thing, this.kindAt);
     shape.parts.forEach(part => {
-      if (rigged(part)) return;
-      const there = list.filter(block => shows(part, block));
+      const there = list.filter(block => (block.nests || !rigged(part)) && shows(part, block));
       if (!there.length) return;
       const mesh = this.instanced(roundedBox(part.size, part.round), painted(tint(part, base, tinted), !!part.glows, opacity), there.length);
       this.offset.makeTranslation(...restOf(shape, part).map(far => far * SIXTEENTH) as Triple);
-      there.forEach((block, i) => mesh.setMatrixAt(i, this.place(block, 1).matrix.multiply(this.offset)));
+      there.forEach((block, i) => {
+        const { matrix } = this.place(block, 1);
+        matrix.multiply(this.offset);
+        mesh.setMatrixAt(i, block.nests ? parted(matrix, block.at[2], block.nests) : matrix);
+      });
     });
     if (!shape.parts.some(rigged) && !shape.motions?.length && !shape.gives?.length) return;
     for (const block of list) {
       const rig = new Rig(shape, { colour: base, opacity, seed: block.at[0] * 31 + block.at[1] * 7 + block.at[2],
-                                  has: part => rigged(part), holds: when => holdsOn(when, block.thing, this.kindAt) });
+                                  has: part => rigged(part) && !block.nests, holds: when => holdsOn(when, block.thing, this.kindAt) });
       rig.object.position.copy(middleOf(block.at));
       orient(rig.object, block.turn, block.tilt);
       this.lively.add(rig.object);

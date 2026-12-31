@@ -18,8 +18,8 @@ export interface Drawn { bars: Bar[]; writing?: string; ring?: number; sits?: nu
 
 interface Placed { thing: ThingState; key: string; at: Position; turn: number; tilt: number; worn: Worn; drawn: Drawn }
 
-/** A block or a growth, in its cell. `wears`: the same for all that are drawn alike. */
-export interface Standing extends Placed { look: BlockLook; wears: string }
+/** A block or a growth, in its cell. `wears`: the same for all that are drawn alike. `nests`: of a growth, its cell and those beside it where something lies in growth, if any. */
+export interface Standing extends Placed { look: BlockLook; wears: string; nests?: Position[] }
 export interface Lying extends Placed {}
 /** Drawn as a figure: a creature, or `figure`, the number of the jackling whose figure it is drawn as. `route`: the way it goes now, `since` a second until it `arrives`. */
 export interface Body extends Placed { dead: boolean; figure?: number; route?: Position[]; since?: number; arrives?: number; holds?: Held }
@@ -106,9 +106,29 @@ export function along(route: readonly Position[], part: number): Position {
 export const partOf = (since: number, until: number, seconds: number): number =>
   (until > since ? Math.min(1, Math.max(0, (seconds - since) / (until - since))) : 1);
 
+const cellOf = (at: Position): Position => at.map(Math.floor) as Position;
+
+/** Growth as it stands around what lies in it: `lies` are the places of all that does. Growth with nothing in or beside it is the same entry. */
+function nesting(): (growths: Standing[], lies: readonly Position[]) => Standing[] {
+  const made = new WeakMap<Standing, Standing>();
+  return (growths, lies) => {
+    const grown = new Set(growths.map(({ at }) => String(at))), nests = new Map(lies.map(cellOf).filter(at => grown.has(String(at))).map(at => [String(at), at]));
+    if (!nests.size) return growths;
+    return growths.map(growth => {
+      const [x, y, z] = growth.at, around = [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dy => nests.get(String([x + dx, y + dy, z]))).filter(nest => nest !== undefined));
+      if (!around.length) return growth;
+      const was = made.get(growth);
+      if (was && String(was.nests) === String(around)) return was;
+      const entry: Standing = { ...growth, nests: around };
+      made.set(growth, entry);
+      return entry;
+    });
+  };
+}
+
 /** Sorts the things of a moment into what is drawn, `members` the numbers of the scene's jacklings. What did not change since the time before is the same list, with the same entries. */
 export function staging(looks: Looks, members: readonly number[]): (things: ReadonlyMap<string, ThingState>, going?: readonly Going[]) => Staged {
-  const made = new WeakMap<ThingState, Standing | Lying | Sign>();
+  const made = new WeakMap<ThingState, Standing | Lying | Sign>(), nested = nesting();
   let before: Staged = { blocks: [], growths: [], items: [], figures: [], jacklings: [], signs: [], moved: [] };
   /** The jackling a thing is drawn as: a mind as itself, else the one its look's `figure` names. */
   const figureOf = (look: Look, thing: ThingState): number | undefined => {
@@ -188,7 +208,8 @@ export function staging(looks: Looks, members: readonly number[]): (things: Read
       const holds = hands.get(String(body.id));
       if (holds) body.holds = holds;
     }
-    return before = { blocks: kept(before.blocks, blocks), growths: kept(before.growths, growths), items: kept(before.items, items), figures, signs: kept(before.signs, signs), jacklings, moved };
+    const lies = [...blocks, ...items, ...[...figures, ...jacklings].filter(body => body.dead)].map(({ at }) => at);
+    return before = { blocks: kept(before.blocks, blocks), growths: kept(before.growths, nested(growths, lies)), items: kept(before.items, items), figures, signs: kept(before.signs, signs), jacklings, moved };
   };
 }
 

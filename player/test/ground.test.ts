@@ -2,6 +2,7 @@
 
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import * as THREE from 'three';
 import { box, shape } from '@jacklings/looks';
 import type { Position } from '@jacklings/record';
 import { Blocks } from '../src/stage/blocks.ts';
@@ -44,4 +45,22 @@ test('a field of growth, each in the cell over its ground, is drawn as one mesh 
   field.draw(at.map(([x, y]) => block([x, y, -1])), at.map(one => ({ ...block(one, {}, 'stalks'), thing: { what: 'growth', id: String(one), at: one, kind: 'wheat' } })), { stalks });
   assert.deepEqual((field.object.children as { count?: number }[]).map(mesh => mesh.count), [60, 60, 60]);
   assert.deepEqual([field.groundAt(0, 0, 0), field.kindAt([0, 0, 0], 'growth'), field.kindAt([0, 0, 0], 'block')], [0, 'wheat', undefined]);
+});
+
+test('growth gives way to what lies in it: pressed flat there, leaning away beside it, upright further off, in the same meshes', () => {
+  const field = new Blocks(), high = 12, stalks = shape([box([1, high, 1], [0, high / 2 - 8, 0]), box([1, 1, 1], [0, 0, 0], { joint: 'top' })], { joints: { top: { at: [0, 4, 0] } }, motions: [{ joint: 'top', does: 'turns', axis: 'x', by: 5, as: 'wave', every: 2 }] });
+  const nests: Position[] = [[0, 0, 0]], growth = [0, 1, 2].map((x): Standing => ({ ...block([x, 0, 0], {}, 'stalks'), ...x < 2 && { nests } }));
+  field.draw([], growth, { stalks });
+  const [stalk, top] = field.object.children as THREE.InstancedMesh[], up = (at: number) => { const matrix = new THREE.Matrix4(); stalk!.getMatrixAt(at, matrix); return new THREE.Vector3(0, 1, 0).transformDirection(matrix); };
+  assert.deepEqual([stalk!.count, top!.count], [3, 2], 'what moves by itself lies still where it gives way');
+  assert.ok(up(0).y < 0.2 && up(1).y < 0.95 && up(1).x > 0.3, 'away from what lies there');
+  assert.ok(up(2).y > 0.999);
+});
+
+test('growth without a shape is pressed to its floor by what lies in it, and stands beside it', () => {
+  const field = new Blocks(), nests: Position[] = [[0, 0, 3]];
+  field.draw([], [0, 1].map((x): Standing => ({ ...block([x, 0, 3]), nests })), {});
+  const box = (at: number) => { const matrix = new THREE.Matrix4(); (field.object.children[0] as THREE.InstancedMesh).getMatrixAt(at, matrix); return new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)).applyMatrix4(matrix); };
+  assert.deepEqual([box(0).min.y, box(1).min.y, box(1).max.y], [3, 3, 4]);
+  assert.ok(box(0).max.y < 3.1);
 });
