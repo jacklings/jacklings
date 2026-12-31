@@ -1,6 +1,6 @@
 {
   "name": "create-jacklings",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "npm create jacklings <name>: makes a project to write Jacklings stages in, with @jacklings/create.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",
@@ -25,6 +25,6 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/create": "^0.3.0"
+    "@jacklings/create": "^0.4.0"
   }
 }

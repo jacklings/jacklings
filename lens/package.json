@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/lens",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The Jacklings lens SDK: make a layer of a finished scene.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",
@@ -23,10 +23,10 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/host": "^0.3.0",
-    "@jacklings/looks": "^0.3.0",
-    "@jacklings/record": "^0.3.0",
-    "@jacklings/scene": "^0.3.0"
+    "@jacklings/host": "^0.4.0",
+    "@jacklings/looks": "^0.4.0",
+    "@jacklings/record": "^0.4.0",
+    "@jacklings/scene": "^0.4.0"
   },
   "sideEffects": false
 }

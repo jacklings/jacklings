@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/scene",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A finished Jacklings scene: what it holds, the layers lenses make of it, and the .jacky file with its check.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",
@@ -23,7 +23,7 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@jacklings/looks": "^0.3.0",
-    "@jacklings/record": "^0.3.0"
+    "@jacklings/looks": "^0.4.0",
+    "@jacklings/record": "^0.4.0"
   }
 }
