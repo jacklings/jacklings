@@ -159,7 +159,7 @@ phase alike.
 
 A thing is a trait of the kind thing, made with `trait.thing(name, about, define)`: what it is for
 (`about`), and what `define` says: whether it is a block, an item, a growth or a creature (`what`), what the
-jacklings call it (`called`), how it behaves
+jacklings call it (`called`), further words they may mean it by (`also`), how it behaves
 (`fixed`, `falls`, `liquid` …), how it looks, and its events (`on`).
 
 Things happen by **events**. A thing's events are `appears`, `changes`, `leaves`, `entered`, for a

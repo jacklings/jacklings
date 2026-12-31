@@ -130,6 +130,7 @@ function fitting(world: World, me: Piece, found: Found): Set<string> {
   if (thing.what === CREATURE) said.push('creature animal');
   if (thing.what === JACKLING) said.push(PEOPLE.join(' '));
   if (thing.what === BLOCK) said.push('block');
+  if (thing.def.also) said.push(thing.def.also);
   const name = world.names.of(me, thing);
   if (name) said.push(name);
   return new Set(words(said.join(' ')));

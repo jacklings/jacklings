@@ -157,6 +157,8 @@ export interface Without {
 export interface Thing<L extends Look = Look, Of extends Handle = Handle> {
   /** As the jacklings are told it: 'block of sand'. */
   called?: string;
+  /** Further words a jackling may mean it by, never told: 'trunk'. */
+  also?: string;
   /** Its letter on the map. */
   sign?: string;
   /** It cannot be taken. */
