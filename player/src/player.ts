@@ -17,7 +17,7 @@ import { BEGINNING, Opening, type Picture } from './opener.ts';
 import { icon } from './icons.ts';
 import { Panel } from './info/panel.ts';
 import type { InfoShown, More } from './info/shown.ts';
-import { cutBy, filmLayers, filmTitle, marksIn, ticksOf, withFilmFirst } from './layers.ts';
+import { cutBy, filmLayers, filmTitle, marksIn, sameFilm, ticksOf, withFilmFirst } from './layers.ts';
 import { Legend } from './legend.ts';
 import { LiveCamera } from './live-camera.ts';
 import { LiveMark } from './live-mark.ts';
@@ -75,6 +75,7 @@ export class Player {
   private readonly controls: HTMLElement;
   private readonly bits = {
     live: button('live chip', 'Go to the newest moment'), films: el('select', 'films chip'), directed: button('directed chip'),
+    ready: button('ready chip', 'Watch the film from its start', icon('clapperboard'), 'The film is ready. Watch it'),
     play: button('play ctl'), clock: el('span', 'clock'), speed: button('speed ctl text', 'Speed', '1×'), sound: button('sound ctl'),
     help: el('span', 'help'), side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
   };
@@ -110,6 +111,8 @@ export class Player {
   private shownGoing: readonly Going[] = [];
   private gists: Record<number, string> = {};
   private chosen: Layer | undefined;
+  /** A film that came while something else was watched: offered, until it is chosen. */
+  private ready: Layer | undefined;
   private screened: Screening = NO_FILM;
   private wantsFilm = true;
   private screen = 0;
@@ -139,7 +142,7 @@ export class Player {
   constructor(root: HTMLElement, options: PlayerOptions = {}) {
     this.options = options;
     const b = this.bits, stage = el('div', 'theatre');
-    b.live.hidden = b.directed.hidden = b.films.hidden = true;
+    b.live.hidden = b.directed.hidden = b.films.hidden = b.ready.hidden = true;
     b.films.title = 'Which film plays';
     b.live.setAttribute('aria-label', 'Live');
     this.timeline = new Timeline({
@@ -165,7 +168,7 @@ export class Player {
       moment: (step, clicked) => this.moment(step, clicked), redraw: () => this.drawInfo(), close: () => { this.info = false; },
     });
     this.openerNode.hidden = true;
-    const top = el('div', 'top', this.pinned.node, el('div', 'corner', b.films, b.directed, b.live, this.notes.toggle));
+    const top = el('div', 'top', this.pinned.node, el('div', 'corner', b.ready, b.films, b.directed, b.live, this.notes.toggle));
     this.view.append(this.legend.node, this.notes.list, this.conversation.side, this.panel.node, this.words.caption, this.words.introduction, this.announcements.node, this.words.over, this.words.card, this.openerNode,
       madeWith(), top, this.controls);
     options.below?.classList.add('below');
@@ -177,7 +180,7 @@ export class Player {
     this.theatre.camera.onUndirect = () => this.direct(false);
     this.theatre.onPick = body => this.pick(body);
     this.theatre.onNote = (text, at) => this.notes.readBig(text, at);
-    this.theatre.over = () => [this.pinned.node, this.legend.node, this.words.introduction, ...this.announcements.node.querySelectorAll<HTMLElement>('.told > div'), ...this.words.over.querySelectorAll<HTMLElement>('.text')];
+    this.theatre.over = () => [this.pinned.node, b.ready, this.legend.node, this.words.introduction, ...this.announcements.node.querySelectorAll<HTMLElement>('.told > div'), ...this.words.over.querySelectorAll<HTMLElement>('.text')];
     this.theatre.phaseLeft = (kind, seconds) => this.playback.phaseLeft(kind, seconds);
     const covers = new ResizeObserver(() => this.drawBeside());
     for (const box of [this.view, this.conversation.side, this.panel.node]) covers.observe(box);
@@ -288,6 +291,7 @@ export class Player {
     this.focus = null;
     this.shown = -2;
     const sent = this.step();
+    this.ready = undefined;
     this.choose(filmLayers(bundle.layers)[0]);
     if (moment !== undefined) this.intoFilm(sent);
     this.put(!moment && !this.live);
@@ -316,6 +320,7 @@ export class Player {
     if (!this.bundle || (changed.about && changed.about.id !== this.bundle.about.id)) return;
     // A page that asks again and again sends the same layers again: only new ones are shown anew.
     const relayered = changed.layers !== undefined && JSON.stringify(changed.layers) !== JSON.stringify(this.bundle.layers);
+    const before = filmLayers(this.bundle.layers);
     const reused = changed.usage !== undefined && JSON.stringify(changed.usage) !== JSON.stringify(this.bundle.usage);
     this.bundle = { ...this.bundle, ...changed.about && { about: changed.about }, ...relayered && { layers: changed.layers }, ...reused && { usage: changed.usage } };
     if (reused && !relayered) {
@@ -323,12 +328,9 @@ export class Player {
       this.draw();
     }
     if (relayered) {
-      const films = filmLayers(this.bundle.layers);
       this.gists = gistsOf(this.bundle.layers);
       this.forget();
-      const was = this.chosen?.shows.film, at = this.screen, same = films.find(layer => layer.lens === this.chosen?.lens && layer.made.at === this.chosen.made.at);
-      this.choose(same ?? films[0]);
-      if (same && JSON.stringify(same.shows.film) === JSON.stringify(was) && this.inFilm()) { this.screen = Math.min(at, this.screened.length); this.place(); }
+      this.refilm(before, filmLayers(this.bundle.layers));
       this.shown = -2;
       this.draw();
     }
@@ -411,9 +413,32 @@ export class Player {
     return value;
   }
 
+  /** The films changed: what is watched stays as it is, and one that is new is offered. Only where the player waits at the
+   *  beginning, the new one is there at once. */
+  private refilm(before: readonly Layer[], films: readonly Layer[]): void {
+    const was = this.chosen, at = this.screen, watched = this.inFilm();
+    const now = (film: Layer | undefined) => film && films.find(one => sameFilm(one, film));
+    const ready = films.find(one => !before.some(film => sameFilm(one, film))) ?? now(this.ready);
+    if (ready && this.wantsFilm && !this.playing && this.where() === 0) return this.choose(ready);
+    this.ready = ready;
+    this.choose(now(was) ?? (ready ? watched ? was : undefined : films[0]));
+    if (watched && was && this.chosen && sameFilm(this.chosen, was)) { this.screen = Math.min(at, this.screened.length); this.place(); }
+  }
+
+  private watchReady(): void {
+    this.wantsFilm = true;
+    this.live = false;
+    this.choose(this.ready);
+    this.go(0);
+    this.playing = true;
+    this.redraw();
+    this.drawInfo();
+  }
+
   private choose(layer: Layer | undefined): void {
     const bundle = this.bundle!;
     this.chosen = layer;
+    if (layer === this.ready) this.ready = undefined;
     this.screened = screening(layer?.shows.film, this.playback.lines, this.starring(), withFilmFirst({ ...bundle, jacklings: this.playback.jacklings }, layer));
     this.screen = 0;
     this.shot = -1;
@@ -690,7 +715,8 @@ export class Player {
   }
 
   private drawDirected(): void {
-    const b = this.bits, on = this.inFilm(), films = this.bundle ? filmLayers(this.bundle.layers) : [], none = !films.length || this.going();
+    const b = this.bits, on = this.inFilm(), films = this.bundle ? filmLayers(this.bundle.layers) : [], none = !this.chosen || this.going();
+    b.ready.hidden = !this.ready || this.going();
     b.directed.hidden = none;
     b.directed.classList.toggle('on', on);
     b.directed.replaceChildren(icon(on ? 'clapperboard' : 'film'), on ? 'Film' : 'Record');
@@ -698,7 +724,8 @@ export class Player {
       ? `The film, cut ${this.chosen ? cutBy(this.chosen) : ''}: ${clock(this.screened.length)} from ${clock(this.playback.length)} of record. Click to watch the whole record (D)`
       : 'The whole record, as it happened. Click to watch the film (D)';
     b.films.hidden = none || films.length < 2;
-    b.films.replaceChildren(...films.map((layer, at) => Object.assign(el('option', '', filmTitle(layer, at)), { value: String(at), selected: layer === this.chosen })));
+    b.films.replaceChildren(...films.map((layer, at) => Object.assign(el('option', '', filmTitle(layer, at)), { value: String(at) })));
+    b.films.selectedIndex = films.findIndex(layer => layer === this.chosen);
   }
 
   private drawSound(): void {
@@ -811,6 +838,7 @@ export class Player {
     b.live.onclick = () => this.goLive();
     b.camera.onclick = () => this.direct(!this.directing);
     b.directed.onclick = () => { this.raw = this.inFilm(); };
+    b.ready.onclick = () => this.watchReady();
     b.films.onchange = () => {
       const layer = this.bundle && filmLayers(this.bundle.layers)[Number(b.films.value)];
       if (!layer) return;

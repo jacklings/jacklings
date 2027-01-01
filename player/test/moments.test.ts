@@ -202,3 +202,42 @@ test('what falls waits for room among many effects, and is there as soon as they
   assert.equal(raining(player), 1);
   player.close();
 });
+
+const filmOf = (at: number, lens = 'local/cut') => ({ ...scene({ shots: [{ shot: 'take', from: 2, to: 11, seconds: 6 }] }).layers[0]!, lens, made: { at } });
+const offers = (player: InstanceType<typeof Player>) => !player['bits'].ready.hidden;
+
+test('a film that comes while the record is watched is offered, and the player stays; taken, it plays from its start', () => {
+  for (const play of [true, false]) {
+    const player = new Player(element());
+    player.load(scene(), { moment: 30, play });
+    player.update({ layers: [filmOf(1)] });
+    assert.deepEqual([player.at, player.film, player['playing'], offers(player)], [30, null, play, true]);
+    player.update({ layers: [filmOf(1), { ...filmOf(2, 'local/other'), shows: {} }] });
+    assert.deepEqual([player.at, offers(player)], [30, true], 'what another lens makes changes nothing of it');
+    player['watchReady']();
+    assert.deepEqual([player.film?.lens, player['inFilm'](), player['screen'], player['playing'], offers(player)], ['local/cut', true, 0, true, false]);
+    player.close();
+  }
+});
+
+test('a film that comes while the player waits at the beginning is there at once', () => {
+  const player = new Player(element());
+  player.load(scene());
+  player.update({ layers: [filmOf(1)] });
+  assert.deepEqual([player['inFilm'](), player['playing'], offers(player)], [true, false, false]);
+  player.close();
+});
+
+test('a film cut again while it is watched plays on as it was until the new one is taken', () => {
+  const player = new Player(element());
+  player.load({ ...scene(), layers: [filmOf(1)] }, { play: true });
+  player['go'](3);
+  player.update({ layers: [filmOf(2)] });
+  player.update({ layers: [filmOf(2), { ...filmOf(3, 'local/other'), shows: {} }] });
+  assert.deepEqual([player.film?.made.at, player['screen'], offers(player)], [1, 3, true]);
+  player['watchReady']();
+  assert.deepEqual([player.film?.made.at, player['screen'], offers(player)], [2, 0, false]);
+  player.update({ layers: [] });
+  assert.deepEqual([player.film, offers(player)], [null, false], 'a film taken away is gone');
+  player.close();
+});

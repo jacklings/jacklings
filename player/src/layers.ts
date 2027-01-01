@@ -17,6 +17,9 @@ export const focusesOf = (layers: readonly Layer[]): string[] => layers.flatMap(
 
 export const filmTitle = (layer: Layer, at: number): string => `${layer.shows.film?.title ?? `Film ${at + 1}`} · cut ${cutBy(layer)}`;
 
+/** Whether both are what one run of a lens made. */
+export const sameFilm = (one: Layer, other: Layer): boolean => one.lens === other.lens && one.made.at === other.made.at;
+
 export const withFilmFirst = <Scene extends { layers: readonly Layer[] }>(scene: Scene, film: Layer | undefined): Scene =>
   (film ? { ...scene, layers: [film, ...scene.layers.filter(layer => layer !== film)] } : scene);
 

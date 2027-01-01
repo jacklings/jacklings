@@ -46,7 +46,8 @@ red "Live" ends the scene, once it has asked.
 
 A page adds its own buttons to the bar (`buttons`), something under the player (`below`), and to
 the panel about the scene (`more`). A scene that is going grows with `grow(about, events, jacklings)`;
-new layers come with `update({ layers })`.
+new layers come with `update({ layers })`. A film that comes with them never takes the place of what is watched: the player
+offers it with "The film is ready. Watch it". Only where it still waits at the beginning, the film is there at once.
 
 A server that takes scene files needs no player: `@jacklings/player/file` is the format alone,
 with `unpack` (which checks a file, and stops at a size), `pack` and `checkedBundle`.
