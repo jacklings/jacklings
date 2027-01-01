@@ -175,3 +175,18 @@ test('what the stage highlights is marked: an act it names, with its answer, and
   moments.grow(playback, { ...looks, highlights: { acts: ['ring'], effects: ['rings'] } });
   assert.deepEqual(moments.list.map(({ t, kind, text }) => [t, kind, text]), [[1, 'act', 'Jackling 1 · ring: You ring the bell.'], [3, 'stage', 'The bell rings.']]);
 });
+
+test('the phases to come are the rest of the scene\'s line and the phase that waits; one the rules begin is none, and a scene that is over has only those that came', () => {
+  const playback = new Playback(), kinds = (seconds: number, grows: boolean) => playback.comingAfter(seconds, grows).map(phase => phase.kind);
+  const begins = (t: number, phase: string, more = {}): Line => ({ t, type: 'change', thing: STAGE, now: { phase, ...more } });
+  playback.add([
+    { ...start([]), phases: [{ kind: 'play', phases: [{ kind: 'meeting' }] }, { kind: 'epilogue' }, { kind: 'interview' }] } as Line,
+    begins(0, 'play'), begins(10, 'meeting'),
+  ]);
+  assert.deepEqual(kinds(5, true), ['epilogue', 'interview'], 'a meeting is not told ahead');
+  assert.deepEqual(kinds(10, true), ['play', 'epilogue', 'interview']);
+  playback.add([begins(20, 'play', { left: 30 }), begins(30, 'epilogue')]);
+  assert.deepEqual(kinds(30, true), ['interview']);
+  assert.deepEqual(kinds(10, false), ['play', 'epilogue']);
+  assert.deepEqual(kinds(30, false), []);
+});

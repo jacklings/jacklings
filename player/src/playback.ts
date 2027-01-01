@@ -2,7 +2,7 @@
 // is going on at it: changes that take their time, and effects that last. Going back folds the record anew.
 
 import { memberOf, type Member } from '@jacklings/scene';
-import { keyOf, lengthOf, lineAt, phaseLeft, scriptOf, startOf, stretchesOf, take, thingOf, viewing, type Change, type Effect, type Line, type Scripted, type Stretch, type ThingState } from '@jacklings/record';
+import { allPhases, keyOf, lengthOf, lineAt, phaseLeft, phasePlace, scriptOf, startOf, stretchesOf, take, thingOf, viewing, type Change, type Effect, type Line, type Phase, type Scripted, type Stretch, type ThingState } from '@jacklings/record';
 
 /** Seconds an effect is shown at most that does not say how long it lasts. */
 export const MOMENT = 2.5;
@@ -75,6 +75,23 @@ export class Playback {
   phaseAt(seconds: number): { phase: Stretch; since: number } | undefined {
     const phase = this.stretched().findLast(one => this.lines[one.from]!.t <= seconds);
     return phase && { phase, since: this.lines[phase.from]!.t };
+  }
+
+  /** Whether the scene has more than one phase. */
+  get phased(): boolean {
+    return allPhases(startOf(this.lines).phases).length > 1;
+  }
+
+  /** The phases to come after the one going on at a second, in order: the rest of the scene's line, and before it the phase that
+   *  waits for this one. A phase in another's own line comes only if the stage's rules begin it, so none is told ahead.
+   *  Of a scene that does not go on (`grows`), only those that came. */
+  comingAfter(seconds: number, grows: boolean): Phase[] {
+    const now = this.phaseAt(seconds)?.phase, line = startOf(this.lines).phases, coming: Phase[] = [];
+    if (!now) return coming;
+    let place = phasePlace(line, now.kind);
+    for (; place?.of; place = phasePlace(line, place.of.kind)) coming.push(place.of);
+    if (place) coming.push(...line.slice(line.indexOf(place.phase) + 1));
+    return grows ? coming : coming.filter(({ kind }) => this.stretched().some(one => one.kind === kind && one.from > now.from));
   }
 
   /** Seconds the phase of this kind has left at a second. */

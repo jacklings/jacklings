@@ -40,6 +40,10 @@ Full screen is the system's where it offers that for an element. Where it does n
 window, above the page, whose scrolling rests meanwhile. The same button leaves it, and so do Escape and the way back: for
 that the player adds a step to the page's history, at the same address. Where neither is possible there is no button.
 
+The bar shows the phase going on and those to come. While a scene is live, a page that can end what is recorded gives
+`recording: { endPhase, endScene }`, each answering whether it did: the phase going on then has a button that ends it, and a
+red "Live" ends the scene, once it has asked.
+
 A page adds its own buttons to the bar (`buttons`), something under the player (`below`), and to
 the panel about the scene (`more`). A scene that is going grows with `grow(about, events, jacklings)`;
 new layers come with `update({ layers })`.

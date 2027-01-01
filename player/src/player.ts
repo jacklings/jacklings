@@ -3,7 +3,7 @@
 
 import { compactionsOf, isLive, type About, type Bundle, type Member, fromItself, gistsOf, posterTake, type Layer } from '@jacklings/scene';
 import { NO_LOOKS } from '@jacklings/looks';
-import { STAGE, restsAt, thingOf, titleOf, type Line } from '@jacklings/record';
+import { STAGE, restsAt, thingOf, type Line } from '@jacklings/record';
 import { aboveAt, lastDoing, type Above } from './above.ts';
 import { Announcements } from './announcements.ts';
 import { billed, jacklingsIn, type Billed, type JacklingShown } from './jacklings.ts';
@@ -20,9 +20,11 @@ import type { InfoShown, More } from './info/shown.ts';
 import { cutBy, filmLayers, filmTitle, marksIn, ticksOf, withFilmFirst } from './layers.ts';
 import { Legend } from './legend.ts';
 import { LiveCamera } from './live-camera.ts';
+import { LiveMark } from './live-mark.ts';
 import { namesShown } from './names.ts';
 import { Notes } from './notes.ts';
 import { Pace } from './pace.ts';
+import { PhasePath, type PathShown } from './phases.ts';
 import { Pinned, pinsAt } from './pinned.ts';
 import { Playback, type Going } from './playback.ts';
 import { saidAt, wordsIn } from './words.ts';
@@ -36,6 +38,8 @@ import { RecordMoments, Timeline, type Moment } from './timeline.ts';
 export interface PlayerOptions {
   /** Put in the bar before the player's own: of the class `pill`, or `ctl` for one with only an icon. */
   buttons?: HTMLElement[];
+  /** Ends what is recorded of a live scene, where the page can: the bar offers both while it is. Each says whether it did. */
+  recording?: { endPhase(): Promise<boolean>; endScene(): Promise<boolean> };
   below?: HTMLElement;
   more?: More;
   onInfo?: (open: boolean) => void;
@@ -71,9 +75,11 @@ export class Player {
   private readonly controls: HTMLElement;
   private readonly bits = {
     live: button('live chip', 'Go to the newest moment'), films: el('select', 'films chip'), directed: button('directed chip'),
-    play: button('play ctl'), clock: el('span', 'clock'), countdown: el('span', 'countdown'), speed: button('speed ctl text', 'Speed', '1×'), sound: button('sound ctl'),
+    play: button('play ctl'), clock: el('span', 'clock'), speed: button('speed ctl text', 'Speed', '1×'), sound: button('sound ctl'),
     help: el('span', 'help'), side: button('side-toggle ctl'), camera: button('camera ctl'), info: button('info-button ctl', 'About this scene (I)', icon('info')), full: button('full ctl'),
   };
+  private readonly phases: PhasePath;
+  private readonly liveMark: LiveMark;
   private readonly theatre: Theatre;
   private readonly sound = new Sound(soundKept());
   private readonly conversation: Conversation;
@@ -141,9 +147,11 @@ export class Player {
       chapterAt: t => (this.inFilm() ? chapterAt(this.screened, t) : undefined),
       released: () => this.showControls(),
     });
+    this.phases = new PhasePath(async () => !!await options.recording?.endPhase());
+    this.liveMark = new LiveMark(async () => !!await options.recording?.endScene());
     this.controls = el('div', 'controls', this.timeline.node,
-      el('div', 'bar', b.play, b.clock, b.countdown, el('span', 'grow', b.help),
-        ...options.buttons ?? [], b.sound, b.speed, b.side, b.camera, b.info, b.full));
+      el('div', 'bar', b.play, b.clock, this.phases.node, el('span', 'grow', b.help),
+        ...options.buttons ?? [], this.liveMark.node, b.sound, b.speed, b.side, b.camera, b.info, b.full));
     this.view = el('div', 'view', stage);
     this.conversation = new Conversation(this.view, by => {
       const to = this.bundle && !this.inFilm() ? this.conversation.moved(this.goal, by, this.whole()) : undefined;
@@ -173,9 +181,12 @@ export class Player {
     this.theatre.phaseLeft = (kind, seconds) => this.playback.phaseLeft(kind, seconds);
     const covers = new ResizeObserver(() => this.drawBeside());
     for (const box of [this.view, this.conversation.side, this.panel.node]) covers.observe(box);
-    const tops = new ResizeObserver(() => this.view.style.setProperty('--top', `${top.offsetHeight}px`));
-    tops.observe(top);
-    this.closing.signal.addEventListener('abort', () => { covers.disconnect(); tops.disconnect(); });
+    const edges = new ResizeObserver(() => {
+      this.view.style.setProperty('--top', `${top.offsetHeight}px`);
+      this.view.style.setProperty('--controls', `${this.controls.offsetHeight}px`);
+    });
+    for (const edge of [top, this.controls]) edges.observe(edge);
+    this.closing.signal.addEventListener('abort', () => { covers.disconnect(); edges.disconnect(); });
     this.listen();
     this.drawSide();
     this.drawSound();
@@ -257,6 +268,8 @@ export class Player {
     this.playback = new Playback();
     this.playback.jacklings = bundle.jacklings;
     this.playback.add(bundle.record);
+    this.phases.forget();
+    this.liveMark.forget();
     this.stage = staging(bundle.looks, bundle.jacklings.map(member => member.number));
     this.staged = null;
     this.gists = gistsOf(bundle.layers);
@@ -439,11 +452,18 @@ export class Player {
   private span(): number { return this.inFilm() ? this.screened.length : this.whole(); }
   private where(): number { return this.inFilm() ? this.screen : this.goal; }
 
-  /** The time left of a phase that counts down, until the scene ends. */
-  private countdown(at: number): string {
-    const now = this.playback.phaseAt(at);
-    if (this.inFilm() || !now?.phase.countdown || thingOf(this.playback.at(at).things, STAGE)?.ended !== undefined) return '';
-    return `${titleOf(now.phase)} · ${clock(Math.ceil(this.playback.phaseLeft(now.phase.kind, at) ?? 0))} left`;
+  /** The phases as the bar shows them, until the scene ends. The only one there is says nothing, unless it counts down or can be ended. */
+  private path(at: number): PathShown | undefined {
+    const playback = this.playback, phase = playback.phaseAt(at)?.phase;
+    if (this.inFilm() || !phase || thingOf(playback.at(at).things, STAGE)?.ended !== undefined) return undefined;
+    const endable = this.recorded() && phase.to === playback.lines.length;
+    if (!endable && !phase.countdown && !playback.phased) return undefined;
+    return { phase, ...phase.countdown && { left: playback.phaseLeft(phase.kind, at) ?? 0 }, coming: playback.comingAfter(at, this.going()), endable };
+  }
+
+  /** It is being recorded, and the page can end it. */
+  private recorded(): boolean {
+    return !!this.options.recording && this.going();
   }
 
   private ticks(): Moment[] {
@@ -575,8 +595,8 @@ export class Player {
     this.timeline.draw(this.where(), this.span(), moments, `${bundle.about.id} ${this.layered} ${moments.length} ${filmed} ${this.chosen?.lens} ${this.chosen?.made.at}`);
     const time = `${clock(this.where())} / ${clock(Math.max(this.span(), 0.001))}`;
     this.drawn.changed('clock', time, () => { b.clock.textContent = time; });
-    const left = this.countdown(at);
-    this.drawn.changed('countdown', left, () => { b.countdown.textContent = left; b.countdown.hidden = !left; });
+    this.phases.draw(this.path(at));
+    this.liveMark.draw(this.recorded());
     this.drawn.changed('play', String(this.playing), () => {
       b.play.replaceChildren(icon(this.playing ? 'pause' : 'play'));
       b.play.setAttribute('aria-label', this.playing ? 'Pause (space)' : 'Play (space)');
@@ -737,7 +757,7 @@ export class Player {
     this.view.classList.remove('idle');
     clearTimeout(this.idle);
     this.idle = setTimeout(() => {
-      if (this.playing && !this.timeline.dragging && !this.controls.matches(':hover')) this.view.classList.add('idle');
+      if (this.playing && !this.timeline.dragging && !this.liveMark.asks && !this.controls.matches(':hover')) this.view.classList.add('idle');
     }, IDLE);
   }
 
@@ -824,6 +844,11 @@ export class Player {
       if (target?.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
       const step = key.shiftKey ? 30 : 5, pressed = key.key.length === 1 ? key.key.toLowerCase() : key.key;
       this.showControls();
+      if (this.liveMark.asks && pressed === 'Escape') {
+        this.liveMark.keep();
+        return key.preventDefault();
+      }
+      if (this.liveMark.holds(target)) return;
       if (this.opening.shows && !['f', 'Tab'].includes(pressed)) {
         this.skipOpener();
         return key.preventDefault();
