@@ -196,13 +196,20 @@ gh run watch <id>              # follow one that runs
 
 ### Releasing
 
-`.github/workflows/release.yml` publishes every package to npm. Raise the versions, push to `main`, then start it by hand:
+Raise the versions, push to `main`, then have `.github/workflows/release.yml` stage every package on npm
+([staged publishing](https://docs.npmjs.com/staged-publishing)), and let them out yourself once it is through:
 
 ```
 gh workflow run release.yml --ref main
+npm ci && npm run packages:approve     # on the same commit, after `npm login`
 ```
 
-It runs the CI on that commit, waits for approval in the GitHub environment `release`, and runs `npm run packages:publish`
-(`publish.ts`). npm trusts that workflow in that environment ([trusted publishing](https://docs.npmjs.com/trusted-publishers)), so there is no
-token. If it stops partway, run its failed job again: what is on npm already is passed over. A new package is published the first time by hand,
-with `npm login` and the same command, since npm can only trust a workflow for a package it has.
+The workflow runs the CI on that commit, waits for approval in the GitHub environment `release`, and runs `npm run packages:stage`.
+npm trusts it in that environment to stage and no more ([trusted publishing](https://docs.npmjs.com/trusted-publishers)), so there
+is no token, and nothing is public yet. Approving builds the packages again, stops unless npm holds the very same files, and then
+publishes each after those it needs. npm wants your second factor for each; where its page offers to skip that for five minutes,
+take it. Should npm still ask each time, its website approves what the command found the same as one batch, though in no order. If
+either step stops partway, run it again: it goes on from there (`publish.ts`).
+
+A new package is staged the first time by hand, with `npm login` and `npm run packages:stage`, since npm can only trust a workflow for
+a package it has. Node 26.3 is the first whose npm can stage, so the root `package.json` asks for it.
