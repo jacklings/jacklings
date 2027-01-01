@@ -1,11 +1,14 @@
 // The blocks of a stage, by place: which block fills which place, and what follows from that alone:
 // what is solid, open, or out of the world. An index of the world; what happened to a block is in the record.
 
-import { cellKey, placeKey, placeOf } from '@jacklings/record';
-import type { Cell, Thing, Place } from './sdk.ts';
+import { cellKey, placeKey, placeOf, SIDES } from '@jacklings/record';
+import { falls, type Cell, type Thing, type Place } from './sdk.ts';
 
 /** What the grid holds: any block thing. */
 export interface Filling { kind: string; def: Thing }
+
+/** Where a liquid flows to from where it is. */
+const FLOWS: readonly Place[] = [[0, 0, -1], ...Object.values(SIDES).map(([dx, dy]): Place => [dx, dy, 0])];
 
 /** Whether a cell so far off is in a round of this radius. */
 export const inDisc = (dx: number, dy: number, radius: number): boolean => dx * dx + dy * dy <= radius * radius + radius;
@@ -13,7 +16,9 @@ export const inDisc = (dx: number, dy: number, radius: number): boolean => dx * 
 export class Grid<Block extends Filling = Filling> {
   private readonly blocks = new Map<string, Block>();
   private readonly columns = new Map<string, Map<number, Block>>();
-  private readonly liquids = new Map<string, Place>();
+  /** The liquids beside or above a place without a block. */
+  private readonly spilling = new Map<string, Place>();
+  private readonly falling = new Map<string, Place>();
   /** Where a block came or went since whoever reads them took them away. */
   readonly changes: Place[] = [];
 
@@ -43,8 +48,9 @@ export class Grid<Block extends Filling = Filling> {
     let column = this.columns.get(cellKey([x, y]));
     if (!column) this.columns.set(cellKey([x, y]), column = new Map());
     column.set(z, block);
-    if (block.def.liquid) this.liquids.set(key, at);
-    else this.liquids.delete(key);
+    if (falls(block.def)) this.falling.set(key, at);
+    else this.falling.delete(key);
+    this.spills(at);
   }
 
   remove([x, y, z]: Place): Block | undefined {
@@ -52,11 +58,21 @@ export class Grid<Block extends Filling = Filling> {
     if (!block) return undefined;
     this.blocks.delete(key);
     this.changes.push([x, y, z]);
-    this.liquids.delete(key);
+    this.falling.delete(key);
     const column = this.columns.get(cellKey([x, y]))!;
     column.delete(z);
     if (!column.size) this.columns.delete(cellKey([x, y]));
+    this.spills([x, y, z]);
     return block;
+  }
+
+  /** A block came or went: what it is, and what may flow there, spills now or no more. */
+  private spills([x, y, z]: Place): void {
+    for (const [dx, dy, dz] of [[0, 0, 0], ...FLOWS] as const) {
+      const from: Place = [x - dx, y - dy, z - dz], key = placeKey(from);
+      if (this.blocks.get(key)?.def.liquid && FLOWS.some(([fx, fy, fz]) => !this.blocks.has(placeKey([from[0] + fx, from[1] + fy, from[2] + fz])))) this.spilling.set(key, from);
+      else this.spilling.delete(key);
+    }
   }
 
   column(cell: Cell): [number, string][] {
@@ -77,8 +93,14 @@ export class Grid<Block extends Filling = Filling> {
     return !!this.thingAt(at)?.liquid;
   }
 
-  liquidPlaces(): Place[] {
-    return [...this.liquids.values()];
+  /** Where the liquids are that have a place without a block to flow to. */
+  spillingPlaces(): Place[] {
+    return [...this.spilling.values()];
+  }
+
+  /** Where the blocks are that fall once nothing holds them. */
+  fallingPlaces(): Place[] {
+    return [...this.falling.values()];
   }
 
   solid(at: Place): boolean {

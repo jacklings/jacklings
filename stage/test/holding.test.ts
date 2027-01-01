@@ -82,6 +82,29 @@ test('a block put into a liquid that carries it on, into the next and then to dr
   }
 });
 
+test('a liquid flows to where it is free beside it, and on once a block in its way is gone; not to where somebody stands, nor over the edge', async () => {
+  const open = trait.verb('open', 'Open.', () => ({ does: stage => (stage.remove(stage.block([0, 0, 0])!), { told: 'You open it.' }) }));
+  const definition = defineStage({
+    title: 'Channel', about: 'A test.', teaser: 'Who wins?', rules: [], ends: '', minutes: { usual: 10, least: 1 }, settings: {},
+    roles: { jackling: { title: 'Jackling', least: 1, most: 1, brief: 'You are in a channel.' } },
+    phases: () => [{ kind: 'play', most: 60, verbs: [open()] }],
+    things: [trait.thing('water', 'Water.', () => ({ what: BLOCK, liquid: true }))(), trait.thing('floor', 'The floor.', () => ({ what: BLOCK, fixed: true, falls: false }))(), trait.thing('gate', 'A gate.', () => ({ what: BLOCK }))()],
+    on: {
+      appears(stage) {
+        for (const x of [-1, 0, 1, 2, 3]) stage.place('floor', [x, 0, -1]);
+        stage.place('gate', [0, 0, 0]);
+        stage.place('water', [1, 0, 0]);
+        stage.jacklings[0]!.enter([-1, 0]);
+      },
+    },
+  });
+  const { act, things } = played(definition);
+  const water = () => [...things().values()].filter(thing => thing.kind === 'water').map(thing => thing.at![0]).sort();
+  assert.deepEqual(water(), [1, 2, 3]);
+  await act(1, 'open');
+  assert.deepEqual(water(), [0, 1, 2, 3]);
+});
+
 test('the stage is told once what fell: let go in the air, or with nothing under it any more; not what is put where it lies', async () => {
   const fell: string[] = [];
   const act = (name: string, does: (stage: Stage) => void) => trait.verb(name, `${name}.`, () => ({ does: stage => (does(stage), { told: name }) }))();

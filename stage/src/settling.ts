@@ -15,9 +15,9 @@ function held(world: World): Set<string> {
     held.add(placeKey([x, y, z]));
     spreading.push([x, y, z]);
   };
-  for (const [[x, y, z], block] of grid.all()) {
-    if (!falls(block.def)) continue;
-    if (floating(world, [x, y, z], block.def) || world.bodyAt([x, y, z - 1]) || stands([x, y, z - 1]) || clings(world, [x, y, z], block.def).some(stands))
+  for (const [x, y, z] of grid.fallingPlaces()) {
+    const def = grid.thingAt([x, y, z])!;
+    if (stands([x, y, z - 1]) || floating(world, [x, y, z], def) || clings(world, [x, y, z], def).some(stands) || world.bodyAt([x, y, z - 1]))
       hold(x, y, z);
   }
   while (spreading.length) {
@@ -41,10 +41,8 @@ function fall(world: World): boolean {
   for (let round = 0; round < 10_000; round++) {
     const kept = held(world);
     let lowest: Piece | null = null;
-    for (const [[x, y, z], block] of grid.all()) {
-      if (!falls(block.def) || kept.has(placeKey([x, y, z]))) continue;
-      if (!lowest || z < lowest.at[2]) lowest = block;
-    }
+    for (const at of grid.fallingPlaces())
+      if (!kept.has(placeKey(at)) && (!lowest || at[2] < lowest.at[2])) lowest = grid.get(at)!;
     if (!lowest) return round > 0;
     const [x, y, z] = lowest.at;
     const came = world.drop(lowest, [x, y, z - 1]);
@@ -57,7 +55,7 @@ function flow(world: World): boolean {
   const { grid } = world;
   let flowed = false;
   const free = (at: Place) => grid.at(at) === undefined && !world.bodyAt(at);
-  for (const spreading = grid.liquidPlaces(); spreading.length;) {
+  for (const spreading = grid.spillingPlaces(); spreading.length;) {
     const at = spreading.pop()!, [x, y, z] = at, block = grid.get(at);
     if (!block?.def.liquid) continue;
     const below: Place = [x, y, z - 1];
@@ -68,7 +66,7 @@ function flow(world: World): boolean {
     }
     for (const [dx, dy] of Object.values(SIDES)) {
       const beside: Place = [x + dx, y + dy, z];
-      if (!free(beside) || !rest(world, beside)) continue;
+      if (grid.at(beside) !== undefined || grid.beyond(beside) || !free(beside) || !rest(world, beside)) continue;
       world.place(block.kind, beside);
       spreading.push(beside);
       flowed = true;
