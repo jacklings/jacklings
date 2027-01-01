@@ -1,5 +1,5 @@
-// Publishes every package here to npm: `node publish.ts [--registry <url>]`, by hand in a terminal, where npm asks for
-// what it needs to let you (a one-time code, or its page). All are built first; each then goes after those it depends
+// Publishes every package here to npm: `node publish.ts [--registry <url>]`. Who may is npm's to settle as it publishes
+// each: the release workflow by its identity, a person by `npm login`. All are built first; each then goes after those it depends
 // on. It stops at the first that fails, and run again goes on there: a version already on npm is passed over.
 
 import { execFileSync } from 'node:child_process';
@@ -32,12 +32,8 @@ export async function isThere(registry: string, name: string, version: string): 
 }
 
 async function publishAll(given: string | undefined): Promise<void> {
-  const registry = given ?? execFileSync('npm', ['config', 'get', 'registry'], { encoding: 'utf8' }).trim(), to = ['--registry', registry];
-  try {
-    console.log(`To ${registry}, as ${execFileSync('npm', ['whoami', ...to], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()}.`);
-  } catch {
-    throw new Error(`You are not logged in at ${registry}. First:  npm login --registry ${registry}`);
-  }
+  const registry = given ?? execFileSync('npm', ['config', 'get', 'registry'], { encoding: 'utf8' }).trim();
+  console.log(`To ${registry}.`);
   const out = mkdtempSync(join(tmpdir(), 'publish-'));
   try {
     for (const { about: { name, version }, file } of inOrder(packAll(out))) {
@@ -46,7 +42,7 @@ async function publishAll(given: string | undefined): Promise<void> {
         continue;
       }
       try {
-        execFileSync('npm', ['publish', file, '--access', 'public', ...to], { stdio: 'inherit' });
+        execFileSync('npm', ['publish', file, '--access', 'public', '--registry', registry], { stdio: 'inherit' });
       } catch {
         throw new Error(`${name} ${version} was not published, nor what comes after it. Run this again to go on from here.`);
       }

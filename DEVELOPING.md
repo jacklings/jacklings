@@ -193,3 +193,16 @@ gh run list --limit 5          # the last runs and how they ended
 gh run view <id> --log-failed  # the steps that failed, with their output
 gh run watch <id>              # follow one that runs
 ```
+
+### Releasing
+
+`.github/workflows/release.yml` publishes every package to npm. Raise the versions, push to `main`, then start it by hand:
+
+```
+gh workflow run release.yml --ref main
+```
+
+It runs the CI on that commit, waits for approval in the GitHub environment `release`, and runs `npm run packages:publish`
+(`publish.ts`). npm trusts that workflow in that environment ([trusted publishing](https://docs.npmjs.com/trusted-publishers)), so there is no
+token. If it stops partway, run its failed job again: what is on npm already is passed over. A new package is published the first time by hand,
+with `npm login` and the same command, since npm can only trust a workflow for a package it has.
