@@ -106,7 +106,7 @@ export class Player {
   private bundle: Bundle | null = null;
   private by: By | undefined;
   private playback = new Playback();
-  private stage: ReturnType<typeof staging> = staging(NO_LOOKS, []);
+  private stage: ReturnType<typeof staging> = staging(NO_LOOKS, () => []);
   private staged: Staged | null = null;
   private shownGoing: readonly Going[] = [];
   private gists: Record<number, string> = {};
@@ -273,7 +273,7 @@ export class Player {
     this.playback.add(bundle.record);
     this.phases.forget();
     this.liveMark.forget();
-    this.stage = staging(bundle.looks, bundle.jacklings.map(member => member.number));
+    this.stage = staging(bundle.looks, () => this.playback.jacklings);
     this.staged = null;
     this.gists = gistsOf(bundle.layers);
     this.forget();

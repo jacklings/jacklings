@@ -56,7 +56,7 @@ const record: Line[] = [
 ];
 
 test('what is staged at a moment is the things viewers see, by their looks; what did not change stays the same list', () => {
-  const playback = new Playback(), stage = staging(looks, [1]);
+  const playback = new Playback(), stage = staging(looks, () => members(1));
   playback.add(record);
   const blocks = (seconds: number) => stage(playback.at(seconds).things, playback.at(seconds).going).blocks.map(block => `${block.at} ${block.worn.colour}`).sort();
   assert.deepEqual(blocks(0), ['0,0,0 #3a3', '1,0,0 #3a3']);
@@ -78,7 +78,7 @@ test('what is staged at a moment is the things viewers see, by their looks; what
 test('a thing whose look draws a jackling\'s figure is staged as that jackling, from the record and the members alone: also once it left', () => {
   const playback = new Playback(), corpse = { figure: 'of', lying: true };
   playback.jacklings = members(1, 2);
-  const stage = staging({ ...looks, items: { corpse, sleeper: { colour: '#fff', states: [{ when: { is: 'asleep' }, lying: true }] } } }, playback.jacklings.map(member => member.number));
+  const stage = staging({ ...looks, items: { corpse, sleeper: { colour: '#fff', states: [{ when: { is: 'asleep' }, lying: true }] } } }, () => playback.jacklings);
   playback.add([
     start([{ what: 'jackling', id: 1, at: [0, 0, 1] }, { what: 'jackling', id: 2, at: [1, 0, 1] }], [{ what: 'block', kind: 'grass', at: [0, 0, 0] }]),
     { t: 4, type: 'change', thing: jackling(1), now: { status: 'dead', why: 'drowned' } },
@@ -99,7 +99,7 @@ test('a host with a place stands among the jacklings, in its own look; one witho
   const playback = new Playback(), host = (id: number, more: object = {}): Line => ({ t: 1, type: 'enter', thing: { what: 'host', id, name: 'Interviewer', setting: 'interviewer', ...more } });
   playback.jacklings = members(1, 2, 3);
   playback.add([start([{ what: 'jackling', id: 1, at: [0, 0, 1] }]), host(2), host(3, { at: [1, 0, 1], turn: 90 })]);
-  const staged = staging(looks, [1, 2, 3])(playback.at(2).things);
+  const staged = staging(looks, () => playback.jacklings)(playback.at(2).things);
   assert.deepEqual(staged.jacklings.map(one => [one.id, one.figure, one.dead]), [[1, 1, false], [3, 3, false]]);
   assert.deepEqual(staged.figures, []);
 });
@@ -107,7 +107,7 @@ test('a host with a place stands among the jacklings, in its own look; one witho
 test('a jackling sits by the fact its look names, as high as it says, and stands without one', () => {
   const playback = new Playback();
   playback.jacklings = members(1);
-  const stage = staging({ ...looks, jackling: { sits: 'sits' } }, [1]), sits = (seconds: number) => stage(playback.at(seconds).things).jacklings[0]!.drawn.sits;
+  const stage = staging({ ...looks, jackling: { sits: 'sits' } }, () => playback.jacklings), sits = (seconds: number) => stage(playback.at(seconds).things).jacklings[0]!.drawn.sits;
   playback.add([
     start([{ what: 'jackling', id: 1, at: [0, 0, 1] }], [{ what: 'block', kind: 'grass', at: [0, 0, 0] }]),
     { t: 2, type: 'change', thing: jackling(1), now: { sits: 0.375 } },

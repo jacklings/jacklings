@@ -129,6 +129,17 @@ test('a film that cuts past the moment the rain began is filmed in the rain, and
   player.close();
 });
 
+test('a host that comes while its scene is watched live is drawn as a jackling, in its own look', () => {
+  const player = new Player(element()), { about, jacklings, ...rest } = scene(), live = { ...about, state: 'recording' } as const;
+  player.load({ ...rest, about: live, jacklings, record: record.slice(0, 4) });
+  player.grow(live, [{ t: 11, type: 'enter', thing: { what: 'host', id: 2, name: 'Interviewer', setting: 'interviewer', at: [4, 0, 0] } }],
+    [...jacklings, { number: 2, name: 'Interviewer', setting: 'interviewer', model: '', look: jacklingLook('Interviewer') }]);
+  for (let i = 0; i < 400 && player['theatre']['figures'].all.size < 2; i++) player['tick'](0.05);
+  const host = [...player['theatre']['figures'].all.values()].find(figure => figure.number === 2);
+  assert.ok(host?.jack, 'a jackling\'s figure, not a plain creature');
+  player.close();
+});
+
 test('its page plays and pauses it, and is told each time once', () => {
   const said: string[] = [], player = new Player(element(), { onPlay: () => said.push('plays'), onStop: () => said.push('stops') });
   player.load(scene(), { play: true });

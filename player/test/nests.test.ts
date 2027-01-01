@@ -10,7 +10,7 @@ const looks: Looks = { ...NO_LOOKS, blocks: { stone: { colour: '#777' } }, items
 const barley = Array.from({ length: 5 }, (_, x): ThingState => ({ what: 'growth', kind: 'barley', id: x, at: [x, 0, 0] }));
 const stone = (at: Position): ThingState => ({ what: 'block', kind: 'stone', at }), apple: ThingState = { what: 'item', kind: 'apple', id: 9, at: [4, 0, 0] };
 const me = (status: string): ThingState => ({ what: 'jackling', id: 1, status, at: [2, 0, 0] });
-const stage = staging(looks, [1]);
+const stage = staging(looks, () => []);
 const grown = (...things: ThingState[]) => stage(new Map([...barley, ...things].map(thing => [keyOf(thing), thing]))).growths;
 const nests = (...things: ThingState[]) => grown(...things).map(growth => growth.nests?.map(([x]) => x) ?? []);
 

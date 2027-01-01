@@ -26,7 +26,7 @@ test('the example scene unpacks and plays to its end', async () => {
   const playback = new Playback();
   playback.jacklings = bundle.jacklings;
   playback.add(bundle.record);
-  const end = playback.at(playback.length), staged = staging(bundle.looks, bundle.jacklings.map(member => member.number))(end.things, end.going);
+  const end = playback.at(playback.length), staged = staging(bundle.looks, () => bundle.jacklings)(end.things, end.going);
   assert.ok(staged.blocks.length > 100);
   assert.deepEqual(staged.jacklings.filter(one => !one.dead).map(one => one.id), [1, 2, 3]);
   for (const { worn } of [...staged.blocks, ...staged.items]) assert.ok(worn.shape === undefined || bundle.looks.shapes[worn.shape], `the shape ${worn.shape} comes with the scene`);

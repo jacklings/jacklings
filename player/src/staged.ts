@@ -5,6 +5,7 @@
 
 import { clockSaid, holds, isColour, lookOf, type BlockLook, type Icon, type Look, type Looks, type When } from '@jacklings/looks';
 import { BLOCK, GROWTH, JACKLING, SIDES, STAGE, hasBody, isDead, isMind, keyOf, thingOf, type Id, type Position, type ThingState } from '@jacklings/record';
+import type { Member } from '@jacklings/scene';
 import type { Going } from './playback.ts';
 import { turnedSide } from './stage/space.ts';
 
@@ -126,14 +127,14 @@ function nesting(): (growths: Standing[], lies: readonly Position[]) => Standing
   };
 }
 
-/** Sorts the things of a moment into what is drawn, `members` the numbers of the scene's jacklings. What did not change since the time before is the same list, with the same entries. */
-export function staging(looks: Looks, members: readonly number[]): (things: ReadonlyMap<string, ThingState>, going?: readonly Going[]) => Staged {
+/** Sorts the things of a moment into what is drawn, `members` its minds as they are by then: a host joins a running scene later. What did not change since the time before is the same list, with the same entries. */
+export function staging(looks: Looks, members: () => readonly Member[]): (things: ReadonlyMap<string, ThingState>, going?: readonly Going[]) => Staged {
   const made = new WeakMap<ThingState, Standing | Lying | Sign>(), nested = nesting();
   let before: Staged = { blocks: [], growths: [], items: [], figures: [], jacklings: [], signs: [], moved: [] };
   /** The jackling a thing is drawn as: a mind as itself, else the one its look's `figure` names. */
   const figureOf = (look: Look, thing: ThingState): number | undefined => {
     const number = isMind(thing.what) ? thing.id : look.figure === undefined ? undefined : thing[look.figure];
-    return members.includes(number as number) ? number as number : undefined;
+    return members().find(member => member.number === number)?.number;
   };
   const kept = <Entry>(was: Entry[], now: Entry[]): Entry[] => (was.length === now.length && now.every((entry, at) => entry === was[at]) ? was : now);
 
