@@ -323,7 +323,7 @@ test('publish refuses when the project\'s tests fail, with what they said, and u
   const { code, said } = await jacklings(loggedInHome(), ['publish', join(project(false), 'stages', 'meadow')]);
   assert.equal(code, 1);
   assert.match(said, /meadow tested/);
-  assert.match(said, /The tests fail: it is not published\./);
+  assert.match(said, /The tests fail: nothing is published\./);
   assert.ok(!asked.some(one => one.method === 'POST'));
 });
 
@@ -430,7 +430,7 @@ test('publish --release runs the tests, which do not see what GitHub is asked wi
   });
   const home = loggedInHome(), { code, said } = await jacklings(home, ['publish', join(folder, 'stages', 'meadow'), '--release', 'jacklings'], address, RELEASE_JOB());
   assert.equal(code, 0, said);
-  assert.match(said, /The tests pass\.\nThe stage jacklings\/meadow v3, \d+ bytes: "Meadow"/);
+  assert.match(said, /The stage jacklings\/meadow v3, \d+ bytes: "Meadow".*\nnpm test in .*\nThe tests pass\./);
   assert.match(said, /Uploaded: https:\/\/platform\.example\/stages\/jacklings\/meadow\/3/);
   assert.doesNotMatch(said, new RegExp(`${OIDC}|${REQUEST}`));
   const [platform, tokens] = [address, issuerAddress].map(one => new URL(one).host);
@@ -503,12 +503,12 @@ test('publish sends nothing where the newest version there is what it would send
   reset({ 'GET /api/stages/mia/meadow': there.row, 'GET /api/stages/mia/meadow/1/file': there.file });
   const again = await jacklings(home, ['publish', folder]);
   assert.equal(again.code, 0, again.said);
-  assert.match(again.said, /\nmia\/meadow is already there as v1\.\n$/);
+  assert.equal(again.said, 'mia/meadow is already there as v1.\n', 'nothing to publish, so no tests run');
   assert.deepEqual(asked.map(one => [one.method, one.url, one.authorization]), [
     ['GET', '/api/me', `Bearer ${TOKEN}`], ['GET', '/api/stages/mia/meadow', `Bearer ${TOKEN}`], ['GET', '/api/stages/mia/meadow/1/file', `Bearer ${TOKEN}`],
   ], 'the newest version is seen with the login, and nothing is uploaded');
   const dry = await jacklings(home, ['publish', folder, '--dry-run']);
-  assert.match(dry.said, /\nmia\/meadow is already there as v1\.\n$/);
+  assert.equal(dry.said, 'mia/meadow is already there as v1.\n');
 
   const covered = Buffer.from(await (await toFile({ ...await fromFile(new Blob([new Uint8Array(first)])), card: { ...(await fromFile(new Blob([new Uint8Array(first)]))).card, cover: 'data:image/jpeg;base64,/9j/AA==' } })).arrayBuffer());
   const files: [what: string, file: Answer][] = [['the same rules, another cover', [200, covered]], ['a file the platform no longer has', [404, { error: 'There is no such stage.' }]]];
@@ -538,7 +538,7 @@ test('the release sends nothing where the newest version there is what it would 
     reset({ [`GET /api/${path}`]: there.row, [`GET /api/${path}/1/file`]: there.file });
     const again = await jacklings(freshHome(), ['publish', folder, '--release', 'jacklings'], address, RELEASE_JOB());
     assert.equal(again.code, 0, again.said);
-    assert.match(again.said, new RegExp(`\\n${path.split('/').slice(1).join('/')} is already there as v1\\.\\n$`));
+    assert.match(again.said, new RegExp(`^${path.split('/').slice(1).join('/')} is already there as v1\\.\\n$`));
     assert.deepEqual(asked.map(one => [one.url, one.authorization]), [[`/api/${path}`, undefined], [`/api/${path}/1/file`, undefined]], 'no token is asked, and no login is needed');
   }
 });

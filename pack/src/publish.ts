@@ -1,5 +1,5 @@
-// A folder published on the platform: checked first (its project's tests, a JackPack's scope), packed under its author,
-// and uploaded, by a person logged in or by the Jacklings release; never again what the platform has already.
+// A folder published on the platform: packed under its author, unless the platform has it already, checked by its project's
+// tests, and uploaded, by a person logged in or by the Jacklings release.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,13 +39,13 @@ const blobOf = (bytes: Buffer): Blob => new Blob([new Uint8Array(bytes)]);
 export const packSaid = ({ name, version }: PackRef): string => `${name} ${versionSaid(version)}`;
 
 /** Runs the tests of the project a folder is in, and refuses if they fail. */
-async function tested(folder: string, say: (line: string) => void): Promise<void> {
+export async function tested(folder: string, say: (line: string) => void): Promise<void> {
   let project: string;
   try { project = projectOf(folder); } catch (error) { return say(`No tests ran: ${(error as Error).message}`); }
   const about = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { scripts?: { test?: string } };
   if (!about.scripts?.test) return say(`No tests ran: ${project} has no test script.`);
   say(`npm test in ${project} …`);
-  try { await npm(project, ['test']); } catch (error) { throw new Error(`${(error as Error).message}\nThe tests fail: it is not published.`); }
+  try { await npm(project, ['test']); } catch (error) { throw new Error(`${(error as Error).message}\nThe tests fail: nothing is published.`); }
   say('The tests pass.');
 }
 
@@ -88,23 +88,33 @@ async function publishedFile(at: Platform, author: string, folder: string, to: S
   return { file, carries, said: `The ${WORDS[to].one} ${id} ${versionSaid(version)}, ${file.length} bytes: "${card.title}"${holds ? `, with ${holds}` : ''}` };
 }
 
-/** How a folder is published: by whom, asked once the folder is known to be one to publish; `dryRun`: all but the upload,
- * saying what the file carries; `say` hears each step. */
-export interface Publishing { publisher: () => Promise<Publisher>; dryRun?: boolean; say: (line: string) => void }
+/** How a folder is published: by whom, asked once the folder is known to be one to publish; `say` hears each step. */
+export interface Publishing { publisher: () => Promise<Publisher>; say: (line: string) => void }
 
-/** Publishes a stage, a lens or a JackPack written in a folder, as `publisher`'s. */
-export async function publish(folder: string, { publisher, dryRun, say }: Publishing): Promise<void> {
+/** A folder packed as its next version on the platform, not uploaded yet. */
+export interface Ready { at: Platform; carries: string; upload: () => Promise<void> }
+
+/** Packs a stage, a lens or a JackPack written in a folder as `publisher`'s next version; none where the platform has it already. */
+export async function readied(folder: string, { publisher, say }: Publishing): Promise<Ready | undefined> {
   const to = shelfOf(folder, 'publish'), { at, author, upload } = await publisher();
   notOfCheckout(folder, at);
-  await tested(folder, say);
   const published = await publishedFile(at, author, folder, to);
-  if ('already' in published) return say(published.already);
+  if ('already' in published) return void say(published.already);
   const { file, said, carries } = published;
   say(said);
-  if (dryRun) {
-    say(carries);
-    return say(`Nothing is uploaded (--dry-run). It would go to ${hostOf(at)}.`);
-  }
-  const { id, version, url, added } = await upload(to, file);
-  say(added ? `Uploaded: ${url}` : `${id} is already there as ${versionSaid(version)}.`);
+  return { at, carries, async upload() {
+    const { id, version, url, added } = await upload(to, file);
+    say(added ? `Uploaded: ${url}` : `${id} is already there as ${versionSaid(version)}.`);
+  } };
+}
+
+/** Publishes a stage, a lens or a JackPack written in a folder, once its project's tests pass; `dryRun`: all but the upload,
+ * saying what the file carries. */
+export async function publish(folder: string, { dryRun, ...publishing }: Publishing & { dryRun?: boolean }): Promise<void> {
+  const ready = await readied(folder, publishing), { say } = publishing;
+  if (!ready) return;
+  await tested(folder, say);
+  if (!dryRun) return ready.upload();
+  say(ready.carries);
+  say(`Nothing is uploaded (--dry-run). It would go to ${hostOf(ready.at)}.`);
 }

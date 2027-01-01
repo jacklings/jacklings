@@ -34,8 +34,6 @@ npx jacklings publish stages/meadow     # or --dry-run: says what would be uploa
 `jacklings publish <folder>` takes a folder with a `stage.ts` or a `lens.ts`, or a JackPack (below).
 Only what is written in your project is published: not a file you installed or downloaded.
 
-- First the project's tests run (`npm test`): if one fails, nothing is published, and their output
-  is printed. A project with no test script is said to have run none.
 - It is published as yours: your author, the name you chose once on the platform, and its folder's
   name (`mia/meadow`).
 - Each upload is the next version of that id there, v1, v2, v3 … (v1 for a new one), public at once; the command
@@ -43,6 +41,8 @@ Only what is written in your project is published: not a file you installed or d
 - Where the newest version there is what it would send, apart from its version (the same rules,
   texts, settings and card), it sends nothing and says so: "mia/meadow is already there as
   v3.". A new version means something changed.
+- Before something new is sent, the project's tests run (`npm test`): if one fails, nothing is published, and their output
+  is printed. A project with no test script is said to have run none.
 - `--dry-run` stops before the upload and says what would go: the id, the version, the bytes,
   what it holds, and each part its file carries, read from the file itself; or that it is already there.
 - Not logged in, it offers to log in; not agreed to the platform's terms, or without a name there

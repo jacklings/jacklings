@@ -5,5 +5,5 @@ export { foldersIn, idOfFolder, isJackPackFolder, isOwnFolder, isProject, noProj
 export { described, jackpackAt, jackpackFile, jackpackSaid, OWN_NAME, packedJackPack, traitSaid } from './jackpack.ts';
 export { withoutValue, withValue } from './json.ts';
 export { isAuthors, pack, packed, shared, shelfOf, type Packing, type SharedAs } from './shared.ts';
-export { packSaid, publish, releaseBringing, releaseOf, type Publisher, type Publishing } from './publish.ts';
+export { packSaid, publish, readied, releaseBringing, releaseOf, tested, type Publisher, type Publishing, type Ready } from './publish.ts';
 export { CONNECT, fileThere, forget, hostOf, latest, loggedIn, loggedOut, me, platformAddress, platformOf, Refused, releaseBrings, uploaded, versionsThere, type Brought, type Me, type Platform, type Uploaded } from './platform.ts';
