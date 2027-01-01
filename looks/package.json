@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/looks",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "What a Jacklings stage looks like, as data: the shape language, the looks a scene carries, and their checks.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",
@@ -22,6 +22,6 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@jacklings/record": "^0.4.0"
+    "@jacklings/record": "^0.4.1"
   }
 }

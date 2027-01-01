@@ -1,6 +1,6 @@
 {
   "name": "@jacklings/record",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The record of a Jacklings scene: its lines, and the pure reading of them.",
   "license": "MIT",
   "homepage": "https://jacklings.ai",
